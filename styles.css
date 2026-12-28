@@ -3269,6 +3269,77 @@ body.immersive .immersive-hud {
   }
 }
 
+/* 앱 설치 · QR · 저작권 */
+.topbar-right {
+  flex: 0 0 auto;
+}
+
+.topbar-right .icon-btn {
+  flex-shrink: 0;
+}
+
+.ys-btn {
+  gap: 0;
+  white-space: pre;
+  flex-shrink: 0;
+}
+
+.ys-credit {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--ink-muted);
+}
+
+.ys-credit a {
+  font-size: inherit;
+  white-space: nowrap;
+}
+
+@media (max-width: 1279px) {
+  .ys-wide,
+  .topbar .desktop-only-btn .btn-label {
+    display: none;
+  }
+}
+
+@media (min-width: 961px) and (max-width: 1080px) {
+  .brand-title,
+  .brand-sub {
+    display: none;
+  }
+}
+
+/* 휴대폰: 맨 윗줄에 설치·QR, 둘째 줄에 화 고르기와 보기 방식 */
+@media (max-width: 560px) {
+  .topbar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 6px 8px;
+    row-gap: 6px;
+  }
+
+  .topbar-left {
+    display: contents;
+  }
+
+  .topbar-right {
+    margin-left: auto;
+    gap: 4px;
+  }
+
+  .topbar .ep-select {
+    order: 4;
+    flex: 1 1 calc(100% - 130px);
+    max-width: none;
+  }
+
+  .topbar-center {
+    order: 5;
+  }
+}
+
 /* Print Styles for Certificate */
 @media print {
   body * {

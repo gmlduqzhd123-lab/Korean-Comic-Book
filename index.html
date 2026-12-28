@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-qr-url="https://gmlduqzhd123-lab.github.io/Korean-Comic-Book/" data-qr-name="오타 몬스터">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
@@ -9,6 +9,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="오타 몬스터">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gmlduqzhd123-lab.github.io/Korean-Comic-Book/">
+<meta property="og:title" content="오타 몬스터 우리말 학습만화">
+<meta property="og:description" content="헷갈리는 맞춤법 11가지를 100컷 만화와 퀴즈로 익혀요">
+<meta property="og:image" content="https://gmlduqzhd123-lab.github.io/Korean-Comic-Book/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://gmlduqzhd123-lab.github.io/Korean-Comic-Book/og-image.jpg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563EB'/%3E%3Cstop offset='100%25' stop-color='%230EA5E9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='43' font-family='sans-serif' font-size='34' font-weight='900' fill='white' text-anchor='middle'%3E%EC%98%A4%3C/text%3E%3C/svg%3E">
@@ -49,6 +58,8 @@
     </div>
 
     <div class="topbar-right">
+      <button class="icon-btn ys-btn" type="button" data-ys-install aria-label="앱 설치">📲 <span class="ys-wide">앱 </span>설치</button>
+      <button class="icon-btn ys-btn" type="button" data-qr aria-label="QR 코드로 접속">📱 QR</button>
       <button class="icon-btn desktop-only-btn" id="btnStudyTip" type="button" title="현재 화 맞춤법 핵심 비법 (T)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
         <span class="btn-label btn-label-lg">비법</span>
@@ -180,9 +191,6 @@
             <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>양면(2컷) 펼침 보기</span>
             <span class="kbd-hint">S</span>
           </button>
-          <button class="popover-item" id="menuInstallPwa" type="button" role="menuitem" style="display:none;">
-            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>홈 화면에 앱 설치</span>
-          </button>
           <button class="popover-item" id="menuCertOpen" type="button" role="menuitem">
             <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>말끝 수호대 임명장</span>
           </button>
@@ -235,6 +243,7 @@
             <a id="driveRootLink" href="https://drive.google.com/drive/folders/1jkDVg5VGt96BULblJZ85_a4Z_ma_8-WD" target="_blank" rel="noopener noreferrer">드라이브 ↗</a>
           </div>
         </div>
+        <p class="ys-credit">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></p>
       </div>
     </aside>
 
@@ -318,7 +327,7 @@
                   <div class="error-icon">!</div>
                   <div class="error-title">이미지를 바로 불러오지 못했어요</div>
                   <div class="error-desc">
-                    구글 드라이브 폴더의 공유 권한이 <strong>‘제한됨’</strong>이거나 일시적 네트워크 지연일 수 있어요. 다시 시도하거나 구글 드라이브에서 원본을 바로 열어 보세요.
+                    인터넷 연결을 확인하고 다시 시도해 주세요. 한 번 본 컷은 인터넷 없이도 볼 수 있어요.
                   </div>
                   <div class="error-actions">
                     <button class="icon-btn active" id="btnRetryImg" type="button">다시 시도</button>
@@ -564,6 +573,8 @@
   <button class="toast-action" id="toastAction" type="button" style="display:none;"></button>
 </div>
 
+<script src="ys-install.js"></script>
+<script src="ys-qr.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>

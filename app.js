@@ -37,31 +37,16 @@ function getDriveViewUrl(fileId) {
   return `https://drive.google.com/file/d/${fileId}/view?usp=drivesdk`;
 }
 
-function getRawDriveCandidates(fileId, width = 1600, bustCache = false) {
-  const cb = bustCache ? Date.now() : "";
-  return [
-    {
-      origIdx: 0,
-      url: `https://lh3.googleusercontent.com/d/${fileId}=w${width}${cb ? `?t=${cb}` : ""}`
-    },
-    {
-      origIdx: 1,
-      url: `https://drive.google.com/thumbnail?id=${fileId}&sz=w${width}${cb ? `&t=${cb}` : ""}`
-    },
-    {
-      origIdx: 2,
-      url: `https://drive.google.com/uc?export=view&id=${fileId}${cb ? `&t=${cb}` : ""}`
-    }
-  ];
-}
-
+// 앱 안의 그림(cuts/)을 먼저 쓰고, 불러오지 못할 때만 구글 드라이브 원본을 차례로 시도한다.
 function getOrderedImageCandidates(fileId, width = 1600, bustCache = false) {
-  const raw = getRawDriveCandidates(fileId, width, bustCache);
-  const pref = state.preferredUrlIdx;
-  if (pref > 0 && pref < raw.length) {
-    return [raw[pref], ...raw.filter((_, i) => i !== pref)];
-  }
-  return raw;
+  const cb = bustCache ? Date.now() : "";
+  const cut = CUTS.find(c => c.id === fileId);
+  return [
+    ...(cut ? [{ url: `cuts/${width <= 320 ? "small/" : ""}${pad3(cut.num)}.webp${cb ? `?t=${cb}` : ""}` }] : []),
+    { url: `https://lh3.googleusercontent.com/d/${fileId}=w${width}${cb ? `?t=${cb}` : ""}` },
+    { url: `https://drive.google.com/thumbnail?id=${fileId}&sz=w${width}${cb ? `&t=${cb}` : ""}` },
+    { url: `https://drive.google.com/uc?export=view&id=${fileId}${cb ? `&t=${cb}` : ""}` }
+  ];
 }
 
 // --------------------------------------------------------------------------
@@ -91,7 +76,6 @@ const state = {
   wtAutoAppend: true,
   studentName: "",
   celebratedAllRead: false,
-  preferredUrlIdx: 0,
   savedLastCut: 1,
   resumePending: false,
   reviewMode: false,
@@ -166,9 +150,6 @@ function loadState() {
       if (typeof data.wtAutoAppend === "boolean") state.wtAutoAppend = data.wtAutoAppend;
       if (typeof data.studentName === "string") state.studentName = data.studentName;
       if (typeof data.celebratedAllRead === "boolean") state.celebratedAllRead = data.celebratedAllRead;
-      if (typeof data.preferredUrlIdx === "number" && data.preferredUrlIdx >= 0 && data.preferredUrlIdx <= 2) {
-        state.preferredUrlIdx = data.preferredUrlIdx;
-      }
     }
   } catch (e) {}
 }
@@ -192,8 +173,7 @@ function saveState(opts = {}) {
       wtWidth: state.wtWidth,
       wtAutoAppend: state.wtAutoAppend,
       studentName: state.studentName,
-      celebratedAllRead: state.celebratedAllRead,
-      preferredUrlIdx: state.preferredUrlIdx
+      celebratedAllRead: state.celebratedAllRead
     }));
   } catch (e) {}
 }
@@ -259,7 +239,6 @@ const el = {
   menuFullscreen: document.getElementById("menuFullscreen"),
   menuImmersive: document.getElementById("menuImmersive"),
   menuSpreadMode: document.getElementById("menuSpreadMode"),
-  menuInstallPwa: document.getElementById("menuInstallPwa"),
   menuCertOpen: document.getElementById("menuCertOpen"),
   menuAutoplay: document.getElementById("menuAutoplay"),
   menuAutoplayText: document.getElementById("menuAutoplayText"),
@@ -1030,10 +1009,6 @@ function loadSlideImageSlot(slot, cut, attempt = 0, bustCache = false) {
     const curToken = isSecond ? state.loadToken2 : state.loadToken;
     if (token !== curToken) return;
     clearLoadTimer(slot);
-    if (state.preferredUrlIdx !== cand.origIdx) {
-      state.preferredUrlIdx = cand.origIdx;
-      saveState({ preserveLastCut: state.resumePending });
-    }
     loadingEl.classList.add("hidden");
     errEl.classList.remove("show");
     imgEl.classList.remove("hidden");
@@ -1060,7 +1035,7 @@ const preloadCache = new Set();
 function preloadAdjacent(num) {
   [num + 1, num + 2, num + 3, num - 1].forEach(n => {
     if (n < 1 || n > TOTAL_CUTS) return;
-    const key = `${n}-${state.preferredUrlIdx}`;
+    const key = `${n}`;
     if (preloadCache.has(key)) return;
     preloadCache.add(key);
     const img = new Image();
@@ -1422,10 +1397,6 @@ function loadWebtoonCardImage(img, attempt = 0, bustCache = false) {
   img.onload = () => {
     if (img.dataset.token !== token) return;
     clearTimeout(timer);
-    if (state.preferredUrlIdx !== cand.origIdx) {
-      state.preferredUrlIdx = cand.origIdx;
-      saveState({ preserveLastCut: state.resumePending });
-    }
     if (loadingEl) loadingEl.classList.add("hidden");
     if (wrap) wrap.classList.add("loaded");
 
@@ -2853,6 +2824,9 @@ function bindEvents() {
 
   // Keyboard Shortcuts (Respects modifier keys, inputs, focused buttons, modal focus trap & layered Esc)
   document.addEventListener("keydown", e => {
+    // 앱 설치·QR 창이 떠 있으면 만화 단축키를 쓰지 않는다
+    if (document.querySelector(".yq-back, .ysi-back")) return;
+
     // Modal Focus Trap on Tab
     const openM = getOpenModal();
     if (openM && e.key === "Tab") {
@@ -3178,27 +3152,6 @@ function bindEvents() {
     if (e.deltaY > 0) stepCut(1);
     else stepCut(-1);
   }, { passive: false });
-
-  // PWA Install Prompt Handling
-  let deferredInstallPrompt = null;
-  window.addEventListener("beforeinstallprompt", e => {
-    e.preventDefault();
-    deferredInstallPrompt = e;
-    el.menuInstallPwa.style.display = "flex";
-  });
-  el.menuInstallPwa.addEventListener("click", async () => {
-    closeMoreMenu();
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    try {
-      const choice = await deferredInstallPrompt.userChoice;
-      if (choice && choice.outcome === "accepted") {
-        showToast("홈 화면에 오타 몬스터 앱을 설치했어요! 📱");
-      }
-    } catch (e) {}
-    deferredInstallPrompt = null;
-    el.menuInstallPwa.style.display = "none";
-  });
 
   // Window resize & Hashchange
   let resizeRaf = null;
