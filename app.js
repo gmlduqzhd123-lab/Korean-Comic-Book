@@ -67,6 +67,7 @@ const state = {
   bookmarks: new Set(),
   notes: {}, // { [cutNum]: string }
   quizPassed: {}, // { [epId|"all"]: { best: number, total: number } }
+  wrongQuizzes: { choice: [], dictation: [] }, // { choice: ["epId:idx"], dictation: ["epId:idx"] }
   hideMode: 0, // 0: show all, 1: hide cut title, 2: hide cut title + ep topic
   peekCutNum: null,
   presenter: false,
@@ -106,14 +107,22 @@ const state = {
   gridSearch: "",
   gridShowThumbs: false,
 
-  // Classroom Draw / Annotation & Speech-Bubble Masks
+  // Classroom Draw / Annotation, Speech-Bubble Masks, Spotlight & Scoreboard
   drawActive: false,
   drawPen: "highlighter",
-  drawTool: "pen", // "pen" | "mask"
+  drawTool: "pen", // "pen" | "mask" | "spotlight"
   drawPersistPerCut: true,
   drawStrokes: [],
-  drawByCut: {}, // { [cutNum]: Stroke[] }
-  masksByCut: {}, // { [cutNum]: MaskBox[] }
+  drawByCut: {}, // { [annotationKey]: Stroke[] }
+  masksByCut: {}, // { [annotationKey]: MaskBox[] }
+  classGame: {
+    teamAName: "청팀",
+    teamBName: "백팀",
+    scoreA: 0,
+    scoreB: 0,
+    timerPreset: 15,
+    bigTimer: true
+  },
 
   // Slideshow Autoplay
   autoplayActive: false,
@@ -129,6 +138,23 @@ const state = {
 // --------------------------------------------------------------------------
 // Safe localStorage Persistence (with automatic v1 -> v2 migration)
 // --------------------------------------------------------------------------
+function compactDrawByCutForStorage(map) {
+  const out = {};
+  const keys = Object.keys(map || {}).slice(-36);
+  keys.forEach(k => {
+    const strokes = map[k];
+    if (!Array.isArray(strokes) || !strokes.length) return;
+    out[k] = strokes.slice(-40).map(s => ({
+      pen: s.pen,
+      points: (s.points || []).map(p => ({
+        x: Math.round(p.x * 1000) / 1000,
+        y: Math.round(p.y * 1000) / 1000
+      }))
+    }));
+  });
+  return out;
+}
+
 function loadState() {
   try {
     let raw = localStorage.getItem(STORAGE_KEY_V2);
@@ -156,6 +182,22 @@ function loadState() {
     if (!isV1) {
       if (data.notes && typeof data.notes === "object") state.notes = data.notes;
       if (data.quizPassed && typeof data.quizPassed === "object") state.quizPassed = data.quizPassed;
+      if (data.wrongQuizzes && typeof data.wrongQuizzes === "object") {
+        state.wrongQuizzes = {
+          choice: Array.isArray(data.wrongQuizzes.choice) ? data.wrongQuizzes.choice.filter(x => typeof x === "string") : [],
+          dictation: Array.isArray(data.wrongQuizzes.dictation) ? data.wrongQuizzes.dictation.filter(x => typeof x === "string") : []
+        };
+      }
+      if (data.masksByCut && typeof data.masksByCut === "object") state.masksByCut = data.masksByCut;
+      if (data.drawByCut && typeof data.drawByCut === "object") state.drawByCut = data.drawByCut;
+      if (data.classGame && typeof data.classGame === "object") {
+        if (typeof data.classGame.teamAName === "string") state.classGame.teamAName = data.classGame.teamAName;
+        if (typeof data.classGame.teamBName === "string") state.classGame.teamBName = data.classGame.teamBName;
+        if (typeof data.classGame.scoreA === "number" && data.classGame.scoreA >= 0) state.classGame.scoreA = data.classGame.scoreA;
+        if (typeof data.classGame.scoreB === "number" && data.classGame.scoreB >= 0) state.classGame.scoreB = data.classGame.scoreB;
+        if ([10, 15, 30, 60].includes(data.classGame.timerPreset)) state.classGame.timerPreset = data.classGame.timerPreset;
+        if (typeof data.classGame.bigTimer === "boolean") state.classGame.bigTimer = data.classGame.bigTimer;
+      }
       if (data.theme === "dark" || data.theme === "light" || data.theme === "sepia") state.theme = data.theme;
       if (typeof data.brightness === "number" && data.brightness >= 55 && data.brightness <= 100) state.brightness = data.brightness;
       if (typeof data.blueLight === "boolean") state.blueLight = data.blueLight;
@@ -183,6 +225,10 @@ function saveState(opts = {}) {
       bookmarks: Array.from(state.bookmarks),
       notes: state.notes,
       quizPassed: state.quizPassed,
+      wrongQuizzes: state.wrongQuizzes,
+      masksByCut: state.masksByCut,
+      drawByCut: compactDrawByCutForStorage(state.drawByCut),
+      classGame: state.classGame,
       theme: state.theme,
       brightness: state.brightness,
       blueLight: state.blueLight,
@@ -250,9 +296,11 @@ const el = {
   rsWtWidthGroup: document.getElementById("rsWtWidthGroup"),
   chkWtSeamless: document.getElementById("chkWtSeamless"),
   chkWtAutoAppend: document.getElementById("chkWtAutoAppend"),
-  rsQualityVal: document.getElementById("rsQualityVal"),
-  rsQualityGroup: document.getElementById("rsQualityGroup"),
+  offlineCacheStatus: document.getElementById("offlineCacheStatus"),
+  offlineProgressFill: document.getElementById("offlineProgressFill"),
   btnPreloadEpisode: document.getElementById("btnPreloadEpisode"),
+  btnOfflineCacheAll: document.getElementById("btnOfflineCacheAll"),
+  btnOfflineCacheClear: document.getElementById("btnOfflineCacheClear"),
   chkSfxEnabled: document.getElementById("chkSfxEnabled"),
 
   btnThemeToggle: document.getElementById("btnThemeToggle"),
@@ -302,6 +350,8 @@ const el = {
   reviewText: document.getElementById("reviewText"),
   btnExitReview: document.getElementById("btnExitReview"),
   classGameBar: document.getElementById("classGameBar"),
+  btnClassBigTimer: document.getElementById("btnClassBigTimer"),
+  timerBigPopup: document.getElementById("timerBigPopup"),
   homeView: document.getElementById("homeView"),
 
   // Slide View
@@ -352,8 +402,10 @@ const el = {
   drawCanvas: document.getElementById("drawCanvas"),
   maskLayer: document.getElementById("maskLayer"),
   maskPreviewRect: document.getElementById("maskPreviewRect"),
+  spotlightOverlay: document.getElementById("spotlightOverlay"),
   drawToolbar: document.getElementById("drawToolbar"),
   btnDrawMaskTool: document.getElementById("btnDrawMaskTool"),
+  btnDrawSpotlight: document.getElementById("btnDrawSpotlight"),
   btnDrawPersist: document.getElementById("btnDrawPersist"),
   btnDrawUndo: document.getElementById("btnDrawUndo"),
   btnDrawClear: document.getElementById("btnDrawClear"),
@@ -423,6 +475,7 @@ const el = {
   btnResetClose: document.getElementById("btnResetClose"),
   btnResetReadOnly: document.getElementById("btnResetReadOnly"),
   btnResetQuizzesOnly: document.getElementById("btnResetQuizzesOnly"),
+  btnResetClassroomOnly: document.getElementById("btnResetClassroomOnly"),
   btnResetEverything: document.getElementById("btnResetEverything"),
 
   bestiaryModal: document.getElementById("bestiaryModal"),
@@ -430,6 +483,7 @@ const el = {
   btnBestiaryClose: document.getElementById("btnBestiaryClose"),
 
   sheetModal: document.getElementById("sheetModal"),
+  sheetModeGroup: document.getElementById("sheetModeGroup"),
   sheetBody: document.getElementById("sheetBody"),
   btnPrintSheet: document.getElementById("btnPrintSheet"),
   btnSheetClose: document.getElementById("btnSheetClose"),
@@ -508,6 +562,7 @@ function openModal(modalEl) {
 function closeModal(modalEl) {
   if (!modalEl) return;
   modalEl.classList.remove("show");
+  if (window.otaHooks && window.otaHooks.stopSpeech) window.otaHooks.stopSpeech();
   if (!getOpenModal() && lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === "function") {
     lastFocusedBeforeModal.focus();
     lastFocusedBeforeModal = null;
@@ -534,7 +589,12 @@ function closeMoreMenu() {
 }
 
 function setReadSettingsOpen(open) {
-  if (open) closeMoreMenu();
+  if (open) {
+    closeMoreMenu();
+    if (window.otaHooks && window.otaHooks.refreshOfflineCacheStatus) {
+      window.otaHooks.refreshOfflineCacheStatus();
+    }
+  }
   el.readSettingsPopover.classList.toggle("show", open);
   el.btnReadSettings.setAttribute("aria-expanded", String(open));
   el.btnReadSettings.classList.toggle("active", open);
@@ -616,15 +676,11 @@ function applyBlueLight() {
   el.chkBlueLight.checked = Boolean(state.blueLight);
 }
 
-function applyQualityUI() {
-  const isSaver = state.imgQuality === "saver";
-  el.rsQualityVal.textContent = isSaver ? "절약 (800px)" : "고화질 (1600px)";
-  el.rsQualityGroup.querySelectorAll("[data-img-quality]").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.imgQuality === state.imgQuality);
-  });
-}
-
 function preloadCurrentEpisode() {
+  if (window.otaHooks && window.otaHooks.cacheCurrentEpisodeOffline) {
+    window.otaHooks.cacheCurrentEpisodeOffline();
+    return;
+  }
   const ep = getEpById(getCutByNum(state.currentNum).ep);
   const epCuts = CUTS.filter(c => c.ep === ep.id);
   let loaded = 0;
@@ -707,6 +763,11 @@ function isSpreadActive() {
   return state.spreadMode && state.mode === "slide" && !state.reviewMode && window.innerWidth > 760;
 }
 
+function getAnnotationKey(cutNum = state.currentNum, spreadOverride = null) {
+  const spread = typeof spreadOverride === "boolean" ? spreadOverride : Boolean(state.spreadRightCutNum);
+  return spread ? `spread-${cutNum}` : String(cutNum);
+}
+
 function getSpreadPair(num) {
   const clamped = Math.max(1, Math.min(TOTAL_CUTS, parseInt(num, 10) || 1));
   if (!isSpreadActive()) return { left: clamped, right: null };
@@ -758,7 +819,6 @@ function syncReadingSettingControls() {
   applyTheme();
   applyBrightness();
   applyBlueLight();
-  applyQualityUI();
   applyWebtoonComfortUI();
   el.chkSpreadMode.checked = state.spreadMode;
   el.menuSpreadMode.classList.toggle("active-item", state.spreadMode);
@@ -856,6 +916,22 @@ function populateEpSelect() {
   if (currentVal) el.epSelect.value = currentVal;
 }
 
+function updateQuizModeOptions() {
+  const prevVal = el.quizModeSelect.value;
+  const wrongList = state.quizType === "dictation"
+    ? (state.wrongQuizzes.dictation || [])
+    : (state.wrongQuizzes.choice || []);
+  const wrongCount = wrongList.length;
+  el.quizModeSelect.innerHTML = [
+    ...EPISODES.map(ep => `<option value="ep-${ep.id}">${ep.label} · ${escapeHtml(ep.shortTopic)}</option>`),
+    `<option value="all">🏆 전체 종합 테스트 (11문제)</option>`,
+    `<option value="wrong">🎯 오답 집중 복습 (${wrongCount}문항)</option>`
+  ].join("");
+  if (prevVal && el.quizModeSelect.querySelector(`option[value="${prevVal}"]`)) {
+    el.quizModeSelect.value = prevVal;
+  }
+}
+
 function initStaticBindings() {
   el.totalCutsBadge.textContent = `${TOTAL_CUTS}컷`;
   el.totalCutsBottom.textContent = `/ ${TOTAL_CUTS}`;
@@ -873,10 +949,7 @@ function initStaticBindings() {
     `<option value="${ep.id}">${ep.label} · ${escapeHtml(ep.topic)}</option>`
   ).join("");
 
-  el.quizModeSelect.innerHTML = [
-    ...EPISODES.map(ep => `<option value="ep-${ep.id}">${ep.label} · ${escapeHtml(ep.shortTopic)}</option>`),
-    `<option value="all">🏆 전체 종합 테스트 (11문제)</option>`
-  ].join("");
+  updateQuizModeOptions();
 }
 
 // --------------------------------------------------------------------------
@@ -1393,6 +1466,8 @@ function updateEpEndChip() {
 
 function goToCut(num, opts = {}) {
   const prevCutNum = state.currentNum;
+  const prevSpread = Boolean(state.spreadRightCutNum);
+  const prevKey = getAnnotationKey(prevCutNum, prevSpread);
   const rawClamped = Math.max(1, Math.min(TOTAL_CUTS, parseInt(num, 10) || 1));
   if (state.homeOpen && !opts.keepHome && window.otaHooks && window.otaHooks.setHomeOpen) {
     window.otaHooks.setHomeOpen(false, { silent: true });
@@ -1401,6 +1476,7 @@ function goToCut(num, opts = {}) {
   lastSpreadActive = spreadOn;
   const pair = spreadOn ? getSpreadPair(rawClamped) : { left: rawClamped, right: null };
   const clamped = pair.left;
+  const nextKey = getAnnotationKey(clamped, Boolean(pair.right));
   const changed = clamped !== state.currentNum || pair.right !== state.spreadRightCutNum;
 
   state.currentNum = clamped;
@@ -1448,18 +1524,20 @@ function goToCut(num, opts = {}) {
 
   if (!opts.skipHash) syncHash(false);
 
-  if (changed) {
+  if (prevKey !== nextKey || !state.drawStrokes.length) {
     if (state.drawPersistPerCut) {
-      if (state.drawStrokes.length) {
-        state.drawByCut[prevCutNum] = state.drawStrokes.slice();
-      } else {
-        delete state.drawByCut[prevCutNum];
+      if (prevKey !== nextKey) {
+        if (state.drawStrokes.length) {
+          state.drawByCut[prevKey] = state.drawStrokes.slice();
+        } else {
+          delete state.drawByCut[prevKey];
+        }
       }
-      state.drawStrokes = state.drawByCut[clamped] ? state.drawByCut[clamped].slice() : [];
-    } else {
+      state.drawStrokes = state.drawByCut[nextKey] ? state.drawByCut[nextKey].slice() : [];
+    } else if (changed) {
       state.drawStrokes = [];
     }
-    redrawStrokes();
+    requestAnimationFrame(() => resizeDrawCanvas(true));
   }
 
   if (state.mode === "slide") {
@@ -2022,12 +2100,13 @@ function openGridModal() {
 }
 
 // --------------------------------------------------------------------------
-// Study Tip Modal (Episode Spelling Rules & Examples)
+// Study Tip Modal (Episode Spelling Rules & Examples + Korean TTS)
 // --------------------------------------------------------------------------
 function renderStudyTip(epId) {
   const ep = getEpById(epId);
   el.tipEpSelect.value = String(ep.id);
   const tipCutObj = getCutByNum(ep.tipCut);
+  if (window.otaHooks && window.otaHooks.stopSpeech) window.otaHooks.stopSpeech();
 
   el.tipBody.innerHTML = `
     <div class="tip-rule-banner">
@@ -2036,9 +2115,12 @@ function renderStudyTip(epId) {
     </div>
     <p class="tip-summary">${escapeHtml(ep.summary)}</p>
     <div class="tip-compare-grid">
-      ${ep.comparisons.map(item => `
+      ${ep.comparisons.map((item, idx) => `
         <div class="tip-compare-card">
-          <div class="tip-word-title">${escapeHtml(item.word)}</div>
+          <div class="tip-ex-row">
+            <div class="tip-word-title">${escapeHtml(item.word)}</div>
+            <button class="tts-btn" type="button" data-tip-tts="${idx}" title="바른 예문 음성으로 듣기">🔊 듣기</button>
+          </div>
           <div class="tip-word-desc">${escapeHtml(item.meaning)}</div>
           <div class="tip-ex good">✓ ${escapeHtml(item.good)}</div>
           <div class="tip-ex bad">✕ ${escapeHtml(item.bad)}</div>
@@ -2055,6 +2137,16 @@ function renderStudyTip(epId) {
     </div>
   `;
 
+  el.tipBody.querySelectorAll("[data-tip-tts]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const item = ep.comparisons[parseInt(btn.dataset.tipTts, 10)];
+      if (item && window.otaHooks && window.otaHooks.speakKorean) {
+        const cleanGood = item.good.replace(/\([^)]*\)/g, "").trim();
+        window.otaHooks.speakKorean(cleanGood, 0.96);
+      }
+    });
+  });
+
   document.getElementById("btnTipJumpCut").addEventListener("click", () => {
     closeModal(el.tipModal);
     goToCut(ep.tipCut);
@@ -2070,10 +2162,33 @@ function openStudyTipModal(epId = getCutByNum(state.currentNum).ep) {
 }
 
 // --------------------------------------------------------------------------
-// Purification Quiz Modal (Per Episode & Comprehensive 11-Question Test)
+// Purification Quiz Modal (Per Episode, Comprehensive & Wrong-Answer Focus Queue)
 // --------------------------------------------------------------------------
+function recordQuizWrongState(type, wrongId, isCorrect) {
+  if (!wrongId) return;
+  if (!state.wrongQuizzes || typeof state.wrongQuizzes !== "object") {
+    state.wrongQuizzes = { choice: [], dictation: [] };
+  }
+  const arr = type === "dictation" ? state.wrongQuizzes.dictation : state.wrongQuizzes.choice;
+  const idx = arr.indexOf(wrongId);
+  let changed = false;
+  if (isCorrect && idx !== -1) {
+    arr.splice(idx, 1);
+    changed = true;
+  } else if (!isCorrect && idx === -1) {
+    arr.push(wrongId);
+    changed = true;
+  }
+  if (changed) {
+    saveState({ preserveLastCut: state.resumePending });
+    updateQuizModeOptions();
+  }
+}
+
 function startQuizSession(modeKey) {
+  updateQuizModeOptions();
   el.quizModeSelect.value = modeKey;
+  if (window.otaHooks && window.otaHooks.stopSpeech) window.otaHooks.stopSpeech();
   if (state.quizType === "dictation" && window.otaHooks && window.otaHooks.startDictationSession) {
     window.otaHooks.startDictationSession(modeKey);
     return;
@@ -2083,18 +2198,29 @@ function startQuizSession(modeKey) {
   let title = "";
   let recordKey = modeKey;
 
-  if (modeKey === "all") {
+  if (modeKey === "wrong") {
+    title = "🎯 객관식 오답 집중 복습";
+    recordKey = "wrong";
+    questions = (state.wrongQuizzes.choice || []).map(wid => {
+      const [epStr, idxStr] = wid.split(":");
+      const ep = EPISODES.find(e => e.id === parseInt(epStr, 10));
+      const qIdx = parseInt(idxStr, 10);
+      if (!ep || !ep.quizzes[qIdx]) return null;
+      return { ...ep.quizzes[qIdx], epLabel: `${ep.label} · ${ep.shortTopic}`, epId: ep.id, wrongId: wid };
+    }).filter(Boolean);
+  } else if (modeKey === "all") {
     title = "🏆 전체 11화 종합 정화 테스트";
     questions = EPISODES.map(ep => {
-      const pick = ep.quizzes[Math.floor(Math.random() * ep.quizzes.length)];
-      return { ...pick, epLabel: `${ep.label} · ${ep.shortTopic}`, epId: ep.id };
+      const pickIdx = Math.floor(Math.random() * ep.quizzes.length);
+      const pick = ep.quizzes[pickIdx];
+      return { ...pick, epLabel: `${ep.label} · ${ep.shortTopic}`, epId: ep.id, wrongId: `${ep.id}:${pickIdx}` };
     });
   } else {
     const epId = parseInt(modeKey.replace("ep-", ""), 10) || 1;
     const ep = getEpById(epId);
     recordKey = ep.id;
     title = `${ep.label} · ${ep.monster} 정화 퀴즈`;
-    questions = ep.quizzes.map(q => ({ ...q, epLabel: `${ep.label} · ${ep.topic}`, epId: ep.id }));
+    questions = ep.quizzes.map((q, idx) => ({ ...q, epLabel: `${ep.label} · ${ep.topic}`, epId: ep.id, wrongId: `${ep.id}:${idx}` }));
   }
 
   state.quizSession = {
@@ -2116,19 +2242,45 @@ function renderQuizStep() {
     ? window.otaHooks.getQuizTypeTabsHtml()
     : "";
 
+  if (s.modeKey === "wrong" && s.questions.length === 0) {
+    el.quizBody.innerHTML = `${tabsHtml}
+      <div class="quiz-result-box">
+        <div style="font-size:44px;margin-bottom:4px;">🎉✨</div>
+        <div class="quiz-result-msg">틀린 객관식 문제가 하나도 없어요!</div>
+        <p style="margin:0 0 16px;font-size:13px;color:var(--ink-muted);font-weight:600;">
+          전체 11화 종합 테스트나 마법 연필 받아쓰기에 도전해 볼까요?
+        </p>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button class="nav-btn-mobile" type="button" id="btnEmptyWrongAll">🏆 전체 종합 테스트</button>
+          <button class="nav-btn-mobile secondary" type="button" id="btnEmptyWrongDict">✏️ 받아쓰기 오답 보기</button>
+        </div>
+      </div>
+    `;
+    if (window.otaHooks && window.otaHooks.bindQuizTypeTabs) window.otaHooks.bindQuizTypeTabs(s.modeKey);
+    document.getElementById("btnEmptyWrongAll").addEventListener("click", () => startQuizSession("all"));
+    document.getElementById("btnEmptyWrongDict").addEventListener("click", () => {
+      state.quizType = "dictation";
+      startQuizSession("wrong");
+    });
+    return;
+  }
+
   if (s.index >= s.questions.length) {
-    const prev = state.quizPassed[s.recordKey];
-    const best = Math.max(prev ? prev.best : 0, s.score);
-    state.quizPassed[s.recordKey] = { best, total: s.questions.length };
-    saveState({ preserveLastCut: state.resumePending });
-    updateProgressUI();
-    renderSidebar();
+    if (s.recordKey !== "wrong") {
+      const prev = state.quizPassed[s.recordKey];
+      const best = Math.max(prev ? prev.best : 0, s.score);
+      state.quizPassed[s.recordKey] = { best, total: s.questions.length };
+      saveState({ preserveLastCut: state.resumePending });
+      updateProgressUI();
+      renderSidebar();
+    }
 
     const perfect = s.score === s.questions.length;
     if (window.otaHooks && window.otaHooks.playSfx) {
       window.otaHooks.playSfx(perfect ? "fanfare" : "correct");
     }
     const nextEpId = typeof s.recordKey === "number" && s.recordKey < EPISODES.length ? s.recordKey + 1 : null;
+    const remainWrong = (state.wrongQuizzes.choice || []).length;
 
     el.quizBody.innerHTML = `${tabsHtml}
       <div class="quiz-result-box">
@@ -2136,12 +2288,15 @@ function renderQuizStep() {
         <div style="font-size:13px;font-weight:800;color:var(--ink-muted);">${escapeHtml(s.title)}</div>
         <div class="quiz-result-score">${s.score} / ${s.questions.length}</div>
         <div class="quiz-result-msg">
-          ${perfect
-            ? "완벽해요! 오타 몬스터를 완전히 정화했어요! ★"
-            : "아쉽지만 잘했어요! 핵심 비법을 다시 보고 한 번 더 도전해 볼까요?"}
+          ${s.recordKey === "wrong"
+            ? (perfect ? "오답을 모두 완벽하게 정복했어요! 🎓" : `맞힌 문제는 오답함에서 졸업했어요! 남은 오답 ${remainWrong}문항을 다시 도전해 볼까요?`)
+            : (perfect
+              ? "완벽해요! 오타 몬스터를 완전히 정화했어요! ★"
+              : "아쉽지만 잘했어요! 틀린 문제는 오답 복습함에 자동 저장되었어요.")}
         </div>
         <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
           <button class="nav-btn-mobile secondary" type="button" id="btnQuizRetry">다시 풀기</button>
+          ${remainWrong > 0 && s.recordKey !== "wrong" ? `<button class="nav-btn-mobile" type="button" id="btnQuizGoWrong">🎯 오답 ${remainWrong}문항 복습</button>` : ""}
           ${typeof s.recordKey === "number" ? `<button class="nav-btn-mobile secondary" type="button" id="btnQuizViewTip">핵심 비법 보기</button>` : ""}
           ${nextEpId ? `<button class="nav-btn-mobile" type="button" id="btnQuizNextEp">${nextEpId}화 퀴즈 도전 →</button>` : `<button class="nav-btn-mobile mint" type="button" id="btnQuizOpenCert">🏅 수호대 임명장 보기</button>`}
         </div>
@@ -2152,6 +2307,8 @@ function renderQuizStep() {
       window.otaHooks.bindQuizTypeTabs(s.modeKey);
     }
     document.getElementById("btnQuizRetry").addEventListener("click", () => startQuizSession(s.modeKey));
+    const wrongBtn = document.getElementById("btnQuizGoWrong");
+    if (wrongBtn) wrongBtn.addEventListener("click", () => startQuizSession("wrong"));
     const tipBtn = document.getElementById("btnQuizViewTip");
     if (tipBtn) tipBtn.addEventListener("click", () => openStudyTipModal(s.recordKey));
     const nextBtn = document.getElementById("btnQuizNextEp");
@@ -2163,8 +2320,15 @@ function renderQuizStep() {
 
   const q = s.questions[s.index];
   const pct = Math.round((s.index / s.questions.length) * 100);
+  const wrongCnt = (state.wrongQuizzes.choice || []).length;
+  const wrongBannerHtml = s.modeKey !== "wrong" && wrongCnt > 0
+    ? `<div class="wrong-review-banner">
+        <span>🎯 틀린 객관식 ${wrongCnt}문항이 오답 복습함에 있어요</span>
+        <button class="icon-btn compact active" type="button" id="btnQuizQuickWrong">오답만 다시 풀기</button>
+      </div>`
+    : "";
 
-  el.quizBody.innerHTML = `${tabsHtml}
+  el.quizBody.innerHTML = `${tabsHtml}${wrongBannerHtml}
     <div class="quiz-progress-row">
       <span>${escapeHtml(s.title)}</span>
       <span>문제 ${s.index + 1} / ${s.questions.length} · 현재 ${s.score}점</span>
@@ -2188,6 +2352,8 @@ function renderQuizStep() {
   if (window.otaHooks && window.otaHooks.bindQuizTypeTabs) {
     window.otaHooks.bindQuizTypeTabs(s.modeKey);
   }
+  const quickWrong = document.getElementById("btnQuizQuickWrong");
+  if (quickWrong) quickWrong.addEventListener("click", () => startQuizSession("wrong"));
 
   const choicesWrap = document.getElementById("quizChoices");
   const feedbackEl = document.getElementById("quizFeedback");
@@ -2200,6 +2366,7 @@ function renderQuizStep() {
     const picked = parseInt(btn.dataset.choice, 10);
     const isCorrect = picked === q.answer;
     if (isCorrect) s.score++;
+    recordQuizWrongState("choice", q.wrongId, isCorrect);
     if (window.otaHooks && window.otaHooks.playSfx) {
       window.otaHooks.playSfx(isCorrect ? "correct" : "wrong");
     }
@@ -2446,20 +2613,23 @@ function redrawStrokes() {
 
 function syncCurrentCutStrokes() {
   if (!state.drawPersistPerCut) return;
+  const key = getAnnotationKey();
   if (state.drawStrokes.length) {
-    state.drawByCut[state.currentNum] = state.drawStrokes.slice();
+    state.drawByCut[key] = state.drawStrokes.slice();
   } else {
-    delete state.drawByCut[state.currentNum];
+    delete state.drawByCut[key];
   }
+  saveState({ preserveLastCut: state.resumePending });
 }
 
 function clearDrawCanvas(includeMasks = false) {
   state.drawStrokes = [];
-  delete state.drawByCut[state.currentNum];
+  delete state.drawByCut[getAnnotationKey()];
   redrawStrokes();
   if (includeMasks && window.otaHooks && window.otaHooks.clearMasksForCurrentCut) {
     window.otaHooks.clearMasksForCurrentCut();
   }
+  saveState({ preserveLastCut: state.resumePending });
 }
 
 function setDrawMode(on) {
@@ -2689,25 +2859,8 @@ function bindEvents() {
     showToast(state.wtAutoAppend ? "다음 화 자동 이어보기를 켰어요" : "다음 화 자동 이어보기를 껐어요");
   });
 
-  el.rsQualityGroup.addEventListener("click", e => {
-    const btn = e.target.closest("[data-img-quality]");
-    if (!btn || btn.dataset.imgQuality === state.imgQuality) return;
-    state.imgQuality = btn.dataset.imgQuality;
-    applyQualityUI();
-    preloadCache.clear();
-    saveState({ preserveLastCut: state.resumePending });
-    if (state.mode === "slide") {
-      loadSlideImageSlot(1, getCutByNum(state.currentNum), 0, false);
-      if (state.spreadRightCutNum) loadSlideImageSlot(2, getCutByNum(state.spreadRightCutNum), 0, false);
-    } else {
-      el.webtoonView.querySelectorAll("img[data-file-id]").forEach(img => loadWebtoonCardImage(img, 0, false));
-    }
-    showToast(state.imgQuality === "saver" ? "데이터 절약 화질(800px)로 전환했어요" : "고화질(1600px)로 전환했어요");
-  });
-
   el.btnPreloadEpisode.addEventListener("click", () => {
     preloadCurrentEpisode();
-    closeReadSettings();
   });
 
   el.chkSfxEnabled.addEventListener("change", () => {
@@ -2725,6 +2878,11 @@ function bindEvents() {
     setMoreMenuOpen(!el.morePopover.classList.contains("show"));
   });
   document.addEventListener("click", e => {
+    if (e.target && e.target.closest && e.target.closest("[data-qr], [data-ys-install]")) {
+      closeMoreMenu();
+      closeReadSettings();
+      return;
+    }
     if (!el.morePopover.contains(e.target) && e.target !== el.btnMoreMenu && !el.btnMoreMenu.contains(e.target)) {
       closeMoreMenu();
     }
@@ -3099,24 +3257,45 @@ function bindEvents() {
   });
   el.btnResetQuizzesOnly.addEventListener("click", () => {
     state.quizPassed = {};
+    state.wrongQuizzes = { choice: [], dictation: [] };
     saveState({ preserveLastCut: state.resumePending });
+    updateQuizModeOptions();
     updateProgressUI();
     renderSidebar();
     closeModal(el.resetModal);
-    showToast("퀴즈 정화 기록을 초기화했어요");
+    showToast("퀴즈 정화 및 오답 복습 기록을 초기화했어요");
+  });
+  el.btnResetClassroomOnly.addEventListener("click", () => {
+    state.drawByCut = {};
+    state.masksByCut = {};
+    state.drawStrokes = [];
+    state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true };
+    redrawStrokes();
+    if (window.otaHooks && window.otaHooks.onClassroomReset) window.otaHooks.onClassroomReset();
+    saveState({ preserveLastCut: state.resumePending });
+    closeModal(el.resetModal);
+    showToast("수업용 가림막·판서·점수판을 모두 초기화했어요");
   });
   el.btnResetEverything.addEventListener("click", () => {
     state.readSet.clear();
     state.bookmarks.clear();
     state.notes = {};
     state.quizPassed = {};
+    state.wrongQuizzes = { choice: [], dictation: [] };
+    state.drawByCut = {};
+    state.masksByCut = {};
+    state.drawStrokes = [];
+    state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true };
     state.studentName = "";
     state.savedLastCut = 1;
     state.celebratedAllRead = false;
     state.reviewMode = false;
+    redrawStrokes();
+    if (window.otaHooks && window.otaHooks.onClassroomReset) window.otaHooks.onClassroomReset();
+    updateQuizModeOptions();
     closeModal(el.resetModal);
     goToCut(1);
-    showToast("모든 학습 기록을 깨끗하게 초기화했어요");
+    showToast("모든 학습 및 수업 기록을 깨끗하게 초기화했어요");
   });
 
   // Keyboard Shortcuts (Respects modifier keys, inputs, focused buttons, modal focus trap & layered Esc)

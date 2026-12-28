@@ -1,14 +1,15 @@
 /* ==========================================================================
-   오타 몬스터 우리말 학습만화 뷰어 (100컷) - Wave 3 Modular Features
-   Package A (Webtoon Dock, Backup/Sync) + Package B (Home Bookcase, Monster
-   Bestiary, Magic Pencil Dictation, Printable Study Sheet, Web Audio SFX) +
-   Package C (Speech-Bubble Masks, Drawing PNG Export, Classroom Team Scoreboard
-   & Timer, Speech-Bubble Magnifier Loupe)
+   오타 몬스터 우리말 학습만화 뷰어 (100컷) - Modular Features (Wave 3 + Wave 4)
+   Web Audio SFX, Korean TTS, Offline Cache Manager, Webtoon Floating Dock,
+   Bookcase Home View, 11-Monster Bestiary, Magic Pencil Dictation + Wrong-Answer
+   Focus Queue, Printable Student/Teacher Study Sheet, Backup/Sync, Persistent
+   Speech-Bubble Masks, Classroom Spotlight, Drawing PNG Export, Persistent
+   2-Team Scoreboard + 5s Big Countdown Timer, Speech-Bubble Magnifier Loupe
    ========================================================================== */
 
 (function initOtaFeatures() {
   // ------------------------------------------------------------------------
-  // 1. Web Audio SFX Engine (0KB synthesized chimes, default OFF)
+  // 1. Web Audio SFX Engine (0KB synthesized chimes, default OFF) + Korean TTS
   // ------------------------------------------------------------------------
   let audioCtx = null;
 
@@ -54,6 +55,8 @@
         playTone(ctx, 659.25, 0.11, 0.14, "triangle", 0.13);
         playTone(ctx, 783.99, 0.22, 0.16, "triangle", 0.14);
         playTone(ctx, 1046.5, 0.34, 0.36, "triangle", 0.15);
+      } else if (kind === "tick") {
+        playTone(ctx, 720, 0, 0.07, "sine", 0.08);
       } else if (kind === "timer") {
         playTone(ctx, 880, 0, 0.16, "sine", 0.15);
         playTone(ctx, 880, 0.22, 0.16, "sine", 0.15);
@@ -62,8 +65,199 @@
     } catch (e) {}
   }
 
+  function stopSpeech() {
+    try {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    } catch (e) {}
+  }
+
+  function speakKorean(text, rate = 1.0) {
+    if (!text) return;
+    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+      showToast("이 브라우저에서는 음성 읽어주기를 지원하지 않아요.");
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(String(text));
+      utter.lang = "ko-KR";
+      utter.rate = Math.max(0.6, Math.min(1.4, rate));
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      const koVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("ko"));
+      if (koVoice) utter.voice = koVoice;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {
+      showToast("음성을 재생하지 못했어요.");
+    }
+  }
+
   // ------------------------------------------------------------------------
-  // 2. Webtoon Floating Navigation Dock (#wtFloatDock)
+  // 2. Offline Full-Book Cache Manager (Cache API synced with sw.js)
+  // ------------------------------------------------------------------------
+  const SW_CACHE_PREFIX = "ota-monster-shell-v";
+  const SW_DEFAULT_CACHE = SW_CACHE_PREFIX + "5";
+  let offlineBulkRunning = false;
+  let offlineBulkAbort = false;
+
+  function canUseOfflineCache() {
+    return typeof caches !== "undefined" && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1");
+  }
+
+  async function openActiveCache() {
+    const keys = await caches.keys();
+    const matched = keys.filter(k => k.startsWith(SW_CACHE_PREFIX)).sort().pop();
+    return caches.open(matched || SW_DEFAULT_CACHE);
+  }
+
+  async function refreshOfflineCacheStatus() {
+    if (!el.offlineCacheStatus) return;
+    if (!canUseOfflineCache()) {
+      el.offlineCacheStatus.textContent = "단일 파일 모드";
+      if (el.offlineProgressFill) el.offlineProgressFill.style.width = "0%";
+      if (el.btnOfflineCacheAll) el.btnOfflineCacheAll.style.display = "none";
+      if (el.btnOfflineCacheClear) el.btnOfflineCacheClear.style.display = "none";
+      return;
+    }
+    try {
+      const cache = await openActiveCache();
+      const reqs = await cache.keys();
+      const cachedNums = new Set();
+      reqs.forEach(r => {
+        const m = r.url.match(/\/cuts\/(\d{3})\.webp(?:$|\?)/);
+        if (m) cachedNums.add(parseInt(m[1], 10));
+      });
+      const count = cachedNums.size;
+      const pct = Math.round((count / TOTAL_CUTS) * 100);
+      el.offlineCacheStatus.textContent = `저장됨 ${count} / ${TOTAL_CUTS}컷`;
+      if (el.offlineProgressFill) el.offlineProgressFill.style.width = `${pct}%`;
+    } catch (e) {
+      el.offlineCacheStatus.textContent = "오프라인 대기";
+    }
+  }
+
+  async function cacheCutNumbers(cutNums, label) {
+    if (!canUseOfflineCache()) {
+      // Standalone file:// fallback: preload images into browser memory
+      let loaded = 0;
+      cutNums.forEach(num => {
+        const img = new Image();
+        img.onload = () => {
+          loaded++;
+          if (loaded === cutNums.length) showToast(`⚡ ${label} (${cutNums.length}컷) 미리 불러오기 완료!`);
+        };
+        img.src = getOrderedImageCandidates(getCutByNum(num).id, null, false)[0].url;
+      });
+      showToast(`⚡ ${label} (${cutNums.length}컷) 이미지를 미리 불러오는 중...`);
+      return;
+    }
+
+    const cache = await openActiveCache();
+    let done = 0;
+    let failed = 0;
+    let cursor = 0;
+    const total = cutNums.length;
+
+    const worker = async () => {
+      while (cursor < total && !offlineBulkAbort) {
+        const num = cutNums[cursor++];
+        const urls = [
+          new URL(`cuts/${pad3(num)}.webp`, location.href).href,
+          new URL(`cuts/small/${pad3(num)}.webp`, location.href).href
+        ];
+        try {
+          for (const url of urls) {
+            const existing = await cache.match(url, { ignoreSearch: true });
+            if (!existing) {
+              const res = await fetch(url);
+              if (res && res.ok) await cache.put(url, res.clone());
+            }
+          }
+        } catch (e) {
+          failed++;
+        }
+        done++;
+        if (el.offlineCacheStatus) {
+          el.offlineCacheStatus.textContent = `저장 중 ${done} / ${total}컷...`;
+        }
+        if (el.offlineProgressFill && total === TOTAL_CUTS) {
+          el.offlineProgressFill.style.width = `${Math.round((done / TOTAL_CUTS) * 100)}%`;
+        }
+      }
+    };
+
+    const workers = [];
+    for (let i = 0; i < Math.min(6, total); i++) workers.push(worker());
+    await Promise.all(workers);
+
+    await refreshOfflineCacheStatus();
+    if (offlineBulkAbort) {
+      showToast("오프라인 전체 저장을 중지했어요");
+    } else if (failed > 0) {
+      showToast(`${label} 저장 완료 (일부 ${failed}컷 실패 — 네트워크 확인 후 다시 시도해 주세요)`);
+    } else {
+      showToast(`📥 ${label} (${total}컷) 오프라인 저장 완료! 인터넷 없이도 읽을 수 있어요.`);
+    }
+  }
+
+  async function cacheCurrentEpisodeOffline() {
+    if (offlineBulkRunning) {
+      showToast("이미 전체 오프라인 저장이 진행 중이에요!");
+      return;
+    }
+    const ep = getEpById(getCutByNum(state.currentNum).ep);
+    const nums = CUTS.filter(c => c.ep === ep.id).map(c => c.num);
+    offlineBulkAbort = false;
+    await cacheCutNumbers(nums, ep.label);
+  }
+
+  if (el.btnOfflineCacheAll) {
+    el.btnOfflineCacheAll.addEventListener("click", async () => {
+      if (offlineBulkRunning) {
+        offlineBulkAbort = true;
+        el.btnOfflineCacheAll.textContent = "📥 전체 100컷 (14MB)";
+        return;
+      }
+      offlineBulkRunning = true;
+      offlineBulkAbort = false;
+      el.btnOfflineCacheAll.textContent = "⏹ 저장 중지";
+      try {
+        const allNums = CUTS.map(c => c.num);
+        await cacheCutNumbers(allNums, "전체 100컷");
+      } finally {
+        offlineBulkRunning = false;
+        offlineBulkAbort = false;
+        el.btnOfflineCacheAll.textContent = "📥 전체 100컷 (14MB)";
+      }
+    });
+  }
+
+  if (el.btnOfflineCacheClear) {
+    el.btnOfflineCacheClear.addEventListener("click", async () => {
+      if (!canUseOfflineCache()) return;
+      if (offlineBulkRunning) {
+        offlineBulkAbort = true;
+        return;
+      }
+      try {
+        const cache = await openActiveCache();
+        const reqs = await cache.keys();
+        let removed = 0;
+        for (const r of reqs) {
+          if (r.url.includes("/cuts/")) {
+            await cache.delete(r);
+            removed++;
+          }
+        }
+        await refreshOfflineCacheStatus();
+        showToast(removed > 0 ? "오프라인 컷 캐시를 깨끗하게 비웠어요 🗑" : "비울 오프라인 컷 캐시가 없어요");
+      } catch (e) {
+        showToast("캐시를 비우지 못했어요");
+      }
+    });
+  }
+
+  // ------------------------------------------------------------------------
+  // 3. Webtoon Floating Navigation Dock (#wtFloatDock)
   // ------------------------------------------------------------------------
   function updateWebtoonDock() {
     if (!el.wtFloatDock) return;
@@ -73,7 +267,7 @@
     el.btnWtDockPrev.disabled = ep.id <= 1;
     el.btnWtDockNext.disabled = ep.id >= EPISODES.length;
 
-    const shouldShow = state.mode === "webtoon" && !state.homeOpen && el.webtoonView.scrollTop > 220;
+    const shouldShow = state.mode === "webtoon" && !state.homeOpen && !state.immersive && el.webtoonView.scrollTop > 220;
     el.wtFloatDock.classList.toggle("show", shouldShow);
   }
 
@@ -94,7 +288,7 @@
   });
 
   // ------------------------------------------------------------------------
-  // 3. Visual Bookcase / Cover Home View (#homeView)
+  // 4. Visual Bookcase / Cover Home View (#homeView)
   // ------------------------------------------------------------------------
   function renderHomeView() {
     const readCount = state.readSet.size;
@@ -198,6 +392,7 @@
   }
 
   function setHomeOpen(on, opts = {}) {
+    const wasOpen = state.homeOpen;
     state.homeOpen = Boolean(on);
     if (state.homeOpen) {
       closeMoreMenu();
@@ -219,6 +414,9 @@
         applyTransform();
         resizeDrawCanvas(true);
       });
+      if (wasOpen && !opts.silent && el.brandHome && typeof el.brandHome.focus === "function") {
+        el.brandHome.focus();
+      }
     }
     el.menuHomeView.classList.toggle("active-item", state.homeOpen);
     updateWebtoonDock();
@@ -237,7 +435,7 @@
   });
 
   // ------------------------------------------------------------------------
-  // 4. 오타 몬스터 11종 도감 (#bestiaryModal, shortcut C)
+  // 5. 오타 몬스터 11종 도감 (#bestiaryModal, shortcut C)
   // ------------------------------------------------------------------------
   function renderBestiary() {
     let seenCount = 0;
@@ -285,16 +483,27 @@
       </article>`;
     }).join("");
 
+    const totalWrong = (state.wrongQuizzes.choice || []).length + (state.wrongQuizzes.dictation || []).length;
     el.bestiaryBody.innerHTML = `
       <div class="bestiary-summary">
         <div style="font-size:13.5px;font-weight:800;color:var(--ink);">
           도감 수집 현황: <strong style="color:var(--primary);">발견 ${seenCount} / ${EPISODES.length}</strong> · <strong style="color:var(--mint);">정화 완료 ${purifiedCount} / ${EPISODES.length}</strong>
         </div>
-        <button class="nav-btn-mobile mint" id="btnBestiaryAllQuiz" type="button">🏆 전체 11종 종합 정화 도전</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${totalWrong > 0 ? `<button class="nav-btn-mobile secondary" id="btnBestiaryWrongQuiz" type="button">🎯 오답 복습 (${totalWrong})</button>` : ""}
+          <button class="nav-btn-mobile mint" id="btnBestiaryAllQuiz" type="button">🏆 전체 11종 종합 정화 도전</button>
+        </div>
       </div>
       <div class="bestiary-grid" id="bestiaryGrid">${cardsHtml}</div>
     `;
 
+    const wrongBtn = document.getElementById("btnBestiaryWrongQuiz");
+    if (wrongBtn) {
+      wrongBtn.addEventListener("click", () => {
+        state.quizType = (state.wrongQuizzes.choice || []).length > 0 ? "choice" : "dictation";
+        openQuizModal("wrong");
+      });
+    }
     document.getElementById("btnBestiaryAllQuiz").addEventListener("click", () => {
       openQuizModal("all");
     });
@@ -325,7 +534,7 @@
   el.btnBestiaryClose.addEventListener("click", () => closeModal(el.bestiaryModal));
 
   // ------------------------------------------------------------------------
-  // 5. '마법 연필' 직접 입력 받아쓰기 퀴즈 모드 (inside #quizModal)
+  // 6. '마법 연필' 직접 입력 받아쓰기 퀴즈 모드 (+ TTS & 오답 집중 복습)
   // ------------------------------------------------------------------------
   const CHOSEONG = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
 
@@ -349,9 +558,11 @@
 
   function getQuizTypeTabsHtml() {
     const isChoice = state.quizType !== "dictation";
+    const cWrong = (state.wrongQuizzes.choice || []).length;
+    const dWrong = (state.wrongQuizzes.dictation || []).length;
     return `<div class="quiz-type-tabs" id="quizTypeTabs" role="tablist" aria-label="퀴즈 유형 선택">
-      <button class="quiz-type-btn ${isChoice ? "active" : ""}" type="button" data-quiz-type="choice" role="tab" aria-selected="${isChoice}">⚡ 객관식 정화 퀴즈</button>
-      <button class="quiz-type-btn ${!isChoice ? "active" : ""}" type="button" data-quiz-type="dictation" role="tab" aria-selected="${!isChoice}">✏️ 마법 연필 받아쓰기</button>
+      <button class="quiz-type-btn ${isChoice ? "active" : ""}" type="button" data-quiz-type="choice" role="tab" aria-selected="${isChoice}">⚡ 객관식 정화${cWrong ? ` (오답 ${cWrong})` : ""}</button>
+      <button class="quiz-type-btn ${!isChoice ? "active" : ""}" type="button" data-quiz-type="dictation" role="tab" aria-selected="${!isChoice}">✏️ 마법 연필 받아쓰기${dWrong ? ` (오답 ${dWrong})` : ""}</button>
     </div>`;
   }
 
@@ -362,6 +573,7 @@
       const btn = e.target.closest("[data-quiz-type]");
       if (!btn || btn.dataset.quizType === state.quizType) return;
       state.quizType = btn.dataset.quizType;
+      updateQuizModeOptions();
       startQuizSession(modeKey);
     });
   }
@@ -369,24 +581,38 @@
   let dictationSession = null;
 
   function startDictationSession(modeKey) {
+    updateQuizModeOptions();
     el.quizModeSelect.value = modeKey;
+    stopSpeech();
     let items = [];
     let title = "";
     let recordKey = modeKey;
 
-    if (modeKey === "all") {
+    if (modeKey === "wrong") {
+      title = "🎯 마법 연필 받아쓰기 오답 집중 복습";
+      recordKey = "wrong";
+      items = (state.wrongQuizzes.dictation || []).map(wid => {
+        const [epStr, idxStr] = wid.split(":");
+        const ep = EPISODES.find(e => e.id === parseInt(epStr, 10));
+        const dIdx = parseInt(idxStr, 10);
+        if (!ep || !ep.dictations || !ep.dictations[dIdx]) return null;
+        return { ...ep.dictations[dIdx], epLabel: `${ep.label} · ${ep.shortTopic}`, epId: ep.id, wrongId: wid };
+      }).filter(Boolean);
+    } else if (modeKey === "all") {
       title = "✏️ 전체 11화 마법 연필 종합 받아쓰기";
       items = EPISODES.map(ep => {
         const list = ep.dictations || [];
-        const pick = list[Math.floor(Math.random() * list.length)] || list[0];
-        return { ...pick, epLabel: `${ep.label} · ${ep.shortTopic}`, epId: ep.id };
+        const pickIdx = Math.floor(Math.random() * list.length);
+        const pick = list[pickIdx] || list[0];
+        if (!pick) return null;
+        return { ...pick, epLabel: `${ep.label} · ${ep.shortTopic}`, epId: ep.id, wrongId: `${ep.id}:${pickIdx}` };
       }).filter(Boolean);
     } else {
       const epId = parseInt(modeKey.replace("ep-", ""), 10) || 1;
       const ep = getEpById(epId);
       recordKey = ep.id;
       title = `${ep.label} · 마법 연필 받아쓰기`;
-      items = (ep.dictations || []).map(d => ({ ...d, epLabel: `${ep.label} · ${ep.topic}`, epId: ep.id }));
+      items = (ep.dictations || []).map((d, idx) => ({ ...d, epLabel: `${ep.label} · ${ep.topic}`, epId: ep.id, wrongId: `${ep.id}:${idx}` }));
     }
 
     dictationSession = {
@@ -405,7 +631,31 @@
   function renderDictationStep() {
     const s = dictationSession;
     if (!s) return;
+    stopSpeech();
     const tabsHtml = getQuizTypeTabsHtml();
+
+    if (s.modeKey === "wrong" && s.items.length === 0) {
+      el.quizBody.innerHTML = `${tabsHtml}
+        <div class="quiz-result-box">
+          <div style="font-size:44px;margin-bottom:4px;">✏️✨</div>
+          <div class="quiz-result-msg">틀린 받아쓰기 문제가 하나도 없어요!</div>
+          <p style="margin:0 0 16px;font-size:13px;color:var(--ink-muted);font-weight:600;">
+            전체 11화 종합 받아쓰기에 도전해 볼까요?
+          </p>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <button class="nav-btn-mobile" type="button" id="btnEmptyDictAll">✏️ 전체 11화 받아쓰기</button>
+            <button class="nav-btn-mobile secondary" type="button" id="btnEmptyDictChoice">⚡ 객관식 오답 보기</button>
+          </div>
+        </div>
+      `;
+      bindQuizTypeTabs(s.modeKey);
+      document.getElementById("btnEmptyDictAll").addEventListener("click", () => startDictationSession("all"));
+      document.getElementById("btnEmptyDictChoice").addEventListener("click", () => {
+        state.quizType = "choice";
+        startQuizSession("wrong");
+      });
+      return;
+    }
 
     if (s.index >= s.items.length) {
       const perfect = s.score === s.items.length;
@@ -422,6 +672,7 @@
       }
       playSfx(perfect ? "fanfare" : "correct");
       const nextEpId = typeof s.recordKey === "number" && s.recordKey < EPISODES.length ? s.recordKey + 1 : null;
+      const remainWrong = (state.wrongQuizzes.dictation || []).length;
 
       el.quizBody.innerHTML = `${tabsHtml}
         <div class="quiz-result-box">
@@ -429,12 +680,15 @@
           <div style="font-size:13px;font-weight:800;color:var(--ink-muted);">${escapeHtml(s.title)}</div>
           <div class="quiz-result-score">${s.score} / ${s.items.length}</div>
           <div class="quiz-result-msg">
-            ${perfect
-              ? "마법 연필 완벽 성공! 직접 써서 오타 몬스터를 정화했어요! ★"
-              : "아주 잘했어요! 헷갈린 표현을 한 번 더 써 보면서 익혀 볼까요?"}
+            ${s.recordKey === "wrong"
+              ? (perfect ? "받아쓰기 오답을 모두 완벽하게 정복했어요! 🎓" : `맞힌 문장은 오답함에서 졸업했어요! 남은 오답 ${remainWrong}문항을 다시 써 볼까요?`)
+              : (perfect
+                ? "마법 연필 완벽 성공! 직접 써서 오타 몬스터를 정화했어요! ★"
+                : "아주 잘했어요! 틀린 표현은 오답 복습함에 자동 저장되었어요.")}
           </div>
           <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
             <button class="nav-btn-mobile secondary" type="button" id="btnDictRetry">다시 쓰기</button>
+            ${remainWrong > 0 && s.recordKey !== "wrong" ? `<button class="nav-btn-mobile" type="button" id="btnDictGoWrong">🎯 오답 ${remainWrong}문항 복습</button>` : ""}
             ${typeof s.recordKey === "number" ? `<button class="nav-btn-mobile secondary" type="button" id="btnDictTip">핵심 비법 보기</button>` : ""}
             ${nextEpId ? `<button class="nav-btn-mobile" type="button" id="btnDictNextEp">${nextEpId}화 받아쓰기 →</button>` : `<button class="nav-btn-mobile mint" type="button" id="btnDictCert">🏅 수호대 임명장 보기</button>`}
           </div>
@@ -443,6 +697,8 @@
 
       bindQuizTypeTabs(s.modeKey);
       document.getElementById("btnDictRetry").addEventListener("click", () => startDictationSession(s.modeKey));
+      const wrongBtn = document.getElementById("btnDictGoWrong");
+      if (wrongBtn) wrongBtn.addEventListener("click", () => startDictationSession("wrong"));
       const tipBtn = document.getElementById("btnDictTip");
       if (tipBtn) tipBtn.addEventListener("click", () => openStudyTipModal(s.recordKey));
       const nextBtn = document.getElementById("btnDictNextEp");
@@ -455,9 +711,17 @@
     const item = s.items[s.index];
     const pct = Math.round((s.index / s.items.length) * 100);
     const primaryAnswer = item.answers[0];
+    const spokenSentence = `${item.before}${primaryAnswer}${item.after}`.trim();
     const hintText = `초성 힌트: ${getKoreanInitials(primaryAnswer)} (${primaryAnswer.length}글자)`;
+    const wrongCnt = (state.wrongQuizzes.dictation || []).length;
+    const wrongBannerHtml = s.modeKey !== "wrong" && wrongCnt > 0
+      ? `<div class="wrong-review-banner">
+          <span>🎯 틀린 받아쓰기 ${wrongCnt}문항이 오답 복습함에 있어요</span>
+          <button class="icon-btn compact active" type="button" id="btnDictQuickWrong">오답만 다시 쓰기</button>
+        </div>`
+      : "";
 
-    el.quizBody.innerHTML = `${tabsHtml}
+    el.quizBody.innerHTML = `${tabsHtml}${wrongBannerHtml}
       <div class="quiz-progress-row">
         <span>${escapeHtml(s.title)}</span>
         <span>문제 ${s.index + 1} / ${s.items.length} · 현재 ${s.score}점</span>
@@ -471,6 +735,10 @@
         <p class="quiz-q-text">
           ${escapeHtml(item.before)}<span class="dictation-wrong-mark">${escapeHtml(item.wrong)}</span>${escapeHtml(item.after)}
         </p>
+        <div class="dictation-tts-row">
+          <button class="tts-btn" id="btnDictSpeak" type="button" title="바른 문장 소리 내어 듣기">🔊 문장 듣기</button>
+          <button class="tts-btn" id="btnDictSpeakSlow" type="button" title="천천히 또박또박 듣기">🐢 천천히 듣기</button>
+        </div>
       </div>
       <div class="dictation-input-row">
         <input type="text" class="dictation-input" id="dictationInput" autocomplete="off" spellcheck="false" placeholder="바른 표현을 직접 입력하고 Enter...">
@@ -489,6 +757,11 @@
     `;
 
     bindQuizTypeTabs(s.modeKey);
+    const quickWrong = document.getElementById("btnDictQuickWrong");
+    if (quickWrong) quickWrong.addEventListener("click", () => startDictationSession("wrong"));
+
+    document.getElementById("btnDictSpeak").addEventListener("click", () => speakKorean(spokenSentence, 0.98));
+    document.getElementById("btnDictSpeakSlow").addEventListener("click", () => speakKorean(spokenSentence, 0.78));
 
     const inputEl = document.getElementById("dictationInput");
     const submitBtn = document.getElementById("btnDictationSubmit");
@@ -521,6 +794,7 @@
       const accepted = item.answers.map(normalizeKoreanAnswer);
       const isCorrect = accepted.includes(userVal);
       if (isCorrect) s.score++;
+      recordQuizWrongState("dictation", item.wrongId, isCorrect);
       playSfx(isCorrect ? "correct" : "wrong");
 
       inputEl.disabled = true;
@@ -551,11 +825,22 @@
   }
 
   // ------------------------------------------------------------------------
-  // 6. 11화 맞춤법 핵심 요약 학습지 인쇄 (#sheetModal)
+  // 7. 11화 맞춤법 핵심 요약 학습지 인쇄 (학생용 / 교사용 정답지 토글)
   // ------------------------------------------------------------------------
+  let sheetMode = "student"; // "student" | "teacher"
+
   function renderStudySheet() {
     const todayStr = new Date().toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
     const studentLine = state.studentName.trim() || "________________";
+    const isTeacher = sheetMode === "teacher";
+
+    if (el.sheetModeGroup) {
+      el.sheetModeGroup.querySelectorAll("[data-sheet-mode]").forEach(btn => {
+        const active = btn.dataset.sheetMode === sheetMode;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", String(active));
+      });
+    }
 
     const rowsHtml = EPISODES.map(ep => {
       const examplesHtml = ep.comparisons.map(c =>
@@ -570,17 +855,31 @@
     }).join("");
 
     const practiceEps = [1, 2, 5, 7, 11];
-    const practiceHtml = practiceEps.map(epId => {
+    const practiceItems = practiceEps.map(epId => {
       const ep = getEpById(epId);
-      const q = ep.quizzes[0];
-      return `<li>${escapeHtml(q.q)} &nbsp;[ ${q.choices.map(escapeHtml).join(" / ")} ]</li>`;
-    }).join("");
+      return { ep, q: ep.quizzes[0] };
+    });
+
+    const practiceHtml = practiceItems.map(({ q }) =>
+      `<li>${escapeHtml(q.q)} &nbsp;[ ${q.choices.map(escapeHtml).join(" / ")} ]</li>`
+    ).join("");
+
+    const teacherAnswerHtml = isTeacher
+      ? `<div class="sheet-answer-key" id="sheetAnswerKey">
+          <h5>✅ 교사용 정답 및 해설</h5>
+          <ol>
+            ${practiceItems.map(({ ep, q }) =>
+              `<li><strong>${escapeHtml(q.choices[q.answer])}</strong> (${ep.label}) — ${escapeHtml(q.explain)}</li>`
+            ).join("")}
+          </ol>
+        </div>`
+      : "";
 
     el.sheetBody.innerHTML = `
       <div class="study-sheet-paper" id="studySheetPaper">
         <div class="sheet-header">
-          <h4>오타 몬스터 우리말 맞춤법 핵심 요약 학습지 (11화 총정리)</h4>
-          <p>날짜: ${escapeHtml(todayStr)} &nbsp;&nbsp;|&nbsp;&nbsp; 학년·반 / 이름: ${escapeHtml(studentLine)}</p>
+          <h4>오타 몬스터 우리말 맞춤법 핵심 요약 학습지 (11화 총정리${isTeacher ? " · 교사용" : ""})</h4>
+          <p>날짜: ${escapeHtml(todayStr)} &nbsp;&nbsp;|&nbsp;&nbsp; ${isTeacher ? "교사용 (정답·해설 포함)" : `학년·반 / 이름: ${escapeHtml(studentLine)}`}</p>
         </div>
 
         <table class="sheet-table">
@@ -601,6 +900,7 @@
           <h5>✏️ 말끝 수호대 실력 확인 미니 문제 (알맞은 말에 ○표 하세요)</h5>
           <ol>${practiceHtml}</ol>
         </div>
+        ${teacherAnswerHtml}
       </div>
     `;
   }
@@ -621,6 +921,15 @@
     setTimeout(cleanup, 1200);
   }
 
+  if (el.sheetModeGroup) {
+    el.sheetModeGroup.addEventListener("click", e => {
+      const btn = e.target.closest("[data-sheet-mode]");
+      if (!btn || btn.dataset.sheetMode === sheetMode) return;
+      sheetMode = btn.dataset.sheetMode;
+      renderStudySheet();
+    });
+  }
+
   el.menuStudySheet.addEventListener("click", () => {
     closeMoreMenu();
     openStudySheet();
@@ -629,7 +938,7 @@
   el.btnPrintSheet.addEventListener("click", printStudySheet);
 
   // ------------------------------------------------------------------------
-  // 7. Serverless Progress Backup / Restore & Short Sync Code (#backupModal)
+  // 8. Serverless Progress Backup / Restore & Short Sync Code (#backupModal)
   // ------------------------------------------------------------------------
   function utf8ToBase64Url(str) {
     let binary = "";
@@ -659,6 +968,7 @@
       r: Array.from(state.readSet).sort((a, b) => a - b),
       b: Array.from(state.bookmarks).sort((a, b) => a - b),
       q: state.quizPassed,
+      w: state.wrongQuizzes,
       n: state.studentName,
       t: state.theme
     };
@@ -671,6 +981,7 @@
     const readArr = isFullJson ? data.read : data.r;
     const bmArr = isFullJson ? data.bookmarks : data.b;
     const quizObj = isFullJson ? data.quizPassed : data.q;
+    const wrongObj = isFullJson ? data.wrongQuizzes : data.w;
     const nameStr = isFullJson ? data.studentName : data.n;
     const themeStr = isFullJson ? data.theme : data.t;
     const lastCut = isFullJson ? data.lastCut : data.c;
@@ -690,14 +1001,27 @@
     if (quizObj && typeof quizObj === "object") {
       state.quizPassed = quizObj;
     }
+    if (wrongObj && typeof wrongObj === "object") {
+      state.wrongQuizzes = {
+        choice: Array.isArray(wrongObj.choice) ? wrongObj.choice.filter(x => typeof x === "string") : [],
+        dictation: Array.isArray(wrongObj.dictation) ? wrongObj.dictation.filter(x => typeof x === "string") : []
+      };
+    }
     if (typeof nameStr === "string") state.studentName = nameStr;
     if (themeStr === "light" || themeStr === "sepia" || themeStr === "dark") state.theme = themeStr;
 
     if (isFullJson) {
       if (data.notes && typeof data.notes === "object") state.notes = data.notes;
+      if (data.masksByCut && typeof data.masksByCut === "object") {
+        state.masksByCut = data.masksByCut;
+        syncMaskIdSeq();
+      }
+      if (data.classGame && typeof data.classGame === "object") {
+        Object.assign(state.classGame, data.classGame);
+        syncClassGameUI();
+      }
       if (typeof data.brightness === "number") state.brightness = Math.max(55, Math.min(100, data.brightness));
       if (typeof data.blueLight === "boolean") state.blueLight = data.blueLight;
-      if (data.imgQuality === "high" || data.imgQuality === "saver") state.imgQuality = data.imgQuality;
       if (typeof data.sfxEnabled === "boolean") state.sfxEnabled = data.sfxEnabled;
       if (typeof data.spreadMode === "boolean") state.spreadMode = data.spreadMode;
       if (typeof data.wtSeamless === "boolean") state.wtSeamless = data.wtSeamless;
@@ -706,9 +1030,11 @@
     }
 
     syncReadingSettingControls();
+    updateQuizModeOptions();
     saveState();
     const targetCut = typeof lastCut === "number" && lastCut >= 1 && lastCut <= TOTAL_CUTS ? lastCut : state.currentNum;
     goToCut(targetCut);
+    renderMasksForCurrentCut();
   }
 
   function openBackupModal() {
@@ -759,11 +1085,13 @@
       bookmarks: Array.from(state.bookmarks).sort((a, b) => a - b),
       notes: state.notes,
       quizPassed: state.quizPassed,
+      wrongQuizzes: state.wrongQuizzes,
+      masksByCut: state.masksByCut,
+      classGame: state.classGame,
       studentName: state.studentName,
       theme: state.theme,
       brightness: state.brightness,
       blueLight: state.blueLight,
-      imgQuality: state.imgQuality,
       sfxEnabled: state.sfxEnabled,
       spreadMode: state.spreadMode,
       wtSeamless: state.wtSeamless,
@@ -801,26 +1129,49 @@
   });
 
   // ------------------------------------------------------------------------
-  // 8. Classroom Speech-Bubble Cover Masks (#maskLayer & #btnDrawMaskTool)
+  // 9. Persistent Speech-Bubble Cover Masks & Classroom Spotlight
   // ------------------------------------------------------------------------
   let maskCreating = false;
   let maskStart = null;
   let maskIdSeq = 1;
 
+  function syncMaskIdSeq() {
+    let maxId = 0;
+    Object.values(state.masksByCut || {}).forEach(list => {
+      if (!Array.isArray(list)) return;
+      list.forEach(b => {
+        if (b && typeof b.id === "number" && b.id > maxId) maxId = b.id;
+      });
+    });
+    maskIdSeq = maxId + 1;
+  }
+  syncMaskIdSeq();
+
   function syncDrawToolUI() {
     const isMaskTool = state.drawActive && state.drawTool === "mask";
+    const isSpotTool = state.drawActive && state.drawTool === "spotlight";
+    const isPenTool = state.drawActive && state.drawTool === "pen";
+
     el.btnDrawMaskTool.classList.toggle("active", isMaskTool);
     el.btnDrawMaskTool.setAttribute("aria-pressed", String(isMaskTool));
+    if (el.btnDrawSpotlight) {
+      el.btnDrawSpotlight.classList.toggle("active", isSpotTool);
+      el.btnDrawSpotlight.setAttribute("aria-pressed", String(isSpotTool));
+    }
     el.maskLayer.classList.toggle("creating", isMaskTool);
-    el.drawCanvas.style.pointerEvents = state.drawActive && state.drawTool === "pen" ? "auto" : "none";
+    if (el.spotlightOverlay) {
+      el.spotlightOverlay.classList.toggle("active", isSpotTool);
+    }
+    el.drawCanvas.style.pointerEvents = isPenTool ? "auto" : "none";
     el.drawToolbar.querySelectorAll(".pen-swatch").forEach(s => {
-      s.classList.toggle("active", !isMaskTool && s.dataset.pen === state.drawPen);
+      s.classList.toggle("active", isPenTool && s.dataset.pen === state.drawPen);
     });
   }
 
   function renderMasksForCurrentCut() {
     el.maskLayer.querySelectorAll(".mask-box").forEach(node => node.remove());
-    const list = state.masksByCut[state.currentNum] || [];
+    const key = getAnnotationKey();
+    const list = state.masksByCut[key] || [];
     list.forEach((box, idx) => {
       const div = document.createElement("div");
       div.className = `mask-box${box.revealed ? " revealed" : ""}`;
@@ -835,16 +1186,19 @@
   }
 
   function undoMask() {
-    const list = state.masksByCut[state.currentNum];
+    const key = getAnnotationKey();
+    const list = state.masksByCut[key];
     if (!list || !list.length) return false;
     list.pop();
-    if (!list.length) delete state.masksByCut[state.currentNum];
+    if (!list.length) delete state.masksByCut[key];
+    saveState({ preserveLastCut: state.resumePending });
     renderMasksForCurrentCut();
     return true;
   }
 
   function clearMasksForCurrentCut() {
-    delete state.masksByCut[state.currentNum];
+    delete state.masksByCut[getAnnotationKey()];
+    saveState({ preserveLastCut: state.resumePending });
     renderMasksForCurrentCut();
   }
 
@@ -856,14 +1210,42 @@
     }
   });
 
+  if (el.btnDrawSpotlight) {
+    el.btnDrawSpotlight.addEventListener("click", () => {
+      state.drawTool = state.drawTool === "spotlight" ? "pen" : "spotlight";
+      syncDrawToolUI();
+      if (state.drawTool === "spotlight") {
+        showToast("🔦 말풍선 집중 조명을 켰어요! 강조할 위치로 커서나 손가락을 움직여 보세요.");
+      }
+    });
+  }
+
+  if (el.spotlightOverlay) {
+    const updateSpotlightPos = e => {
+      const rect = el.spotlightOverlay.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const px = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+      const py = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+      el.spotlightOverlay.style.setProperty("--sx", `${px.toFixed(1)}%`);
+      el.spotlightOverlay.style.setProperty("--sy", `${py.toFixed(1)}%`);
+    };
+    el.spotlightOverlay.addEventListener("pointermove", updateSpotlightPos);
+    el.spotlightOverlay.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      updateSpotlightPos(e);
+    });
+  }
+
   el.maskLayer.addEventListener("click", e => {
+    const key = getAnnotationKey();
     const delBtn = e.target.closest("[data-mask-del]");
     if (delBtn) {
       e.stopPropagation();
       const id = parseInt(delBtn.dataset.maskDel, 10);
-      const list = state.masksByCut[state.currentNum] || [];
-      state.masksByCut[state.currentNum] = list.filter(b => b.id !== id);
-      if (!state.masksByCut[state.currentNum].length) delete state.masksByCut[state.currentNum];
+      const list = state.masksByCut[key] || [];
+      state.masksByCut[key] = list.filter(b => b.id !== id);
+      if (!state.masksByCut[key].length) delete state.masksByCut[key];
+      saveState({ preserveLastCut: state.resumePending });
       renderMasksForCurrentCut();
       return;
     }
@@ -871,10 +1253,11 @@
     if (boxEl) {
       e.stopPropagation();
       const id = parseInt(boxEl.dataset.maskId, 10);
-      const list = state.masksByCut[state.currentNum] || [];
+      const list = state.masksByCut[key] || [];
       const found = list.find(b => b.id === id);
       if (found) {
         found.revealed = !found.revealed;
+        saveState({ preserveLastCut: state.resumePending });
         renderMasksForCurrentCut();
       }
     }
@@ -927,8 +1310,17 @@
     const h = Math.abs(cur.y - maskStart.y);
     maskStart = null;
     if (w >= 0.035 && h >= 0.035) {
-      if (!state.masksByCut[state.currentNum]) state.masksByCut[state.currentNum] = [];
-      state.masksByCut[state.currentNum].push({ id: maskIdSeq++, x, y, w, h, revealed: false });
+      const key = getAnnotationKey();
+      if (!state.masksByCut[key]) state.masksByCut[key] = [];
+      state.masksByCut[key].push({
+        id: maskIdSeq++,
+        x: Math.round(x * 1000) / 1000,
+        y: Math.round(y * 1000) / 1000,
+        w: Math.round(w * 1000) / 1000,
+        h: Math.round(h * 1000) / 1000,
+        revealed: false
+      });
+      saveState({ preserveLastCut: state.resumePending });
       renderMasksForCurrentCut();
     }
   };
@@ -940,7 +1332,7 @@
   });
 
   // ------------------------------------------------------------------------
-  // 9. Drawing + Mask PNG Snapshot Export (#btnDrawExport)
+  // 10. Drawing + Mask PNG Snapshot Export (#btnDrawExport)
   // ------------------------------------------------------------------------
   function renderStrokesAndMasksToCtx(ctx, w, h) {
     state.drawStrokes.forEach(s => {
@@ -960,7 +1352,7 @@
       ctx.restore();
     });
 
-    const masks = state.masksByCut[state.currentNum] || [];
+    const masks = state.masksByCut[getAnnotationKey()] || [];
     masks.forEach((m, idx) => {
       ctx.save();
       ctx.fillStyle = m.revealed ? "rgba(16, 185, 129, 0.14)" : "rgba(30, 41, 59, 0.94)";
@@ -1027,9 +1419,10 @@
   });
 
   // ------------------------------------------------------------------------
-  // 10. Classroom 2-Team Scoreboard & Countdown Timer (#classGameBar)
+  // 11. Persistent Classroom 2-Team Scoreboard & Big 5s Countdown Timer
   // ------------------------------------------------------------------------
-  const teamScores = { a: 0, b: 0 };
+  const teamANameEl = document.getElementById("teamAName");
+  const teamBNameEl = document.getElementById("teamBName");
   const teamAScoreEl = document.getElementById("teamAScore");
   const teamBScoreEl = document.getElementById("teamBScore");
   const timerDisplayEl = document.getElementById("classTimerDisplay");
@@ -1039,8 +1432,30 @@
   const btnScoreReset = document.getElementById("btnClassScoreReset");
   const btnGameClose = document.getElementById("btnClassGameClose");
 
-  let classTimerSec = 15;
+  let classTimerSec = state.classGame.timerPreset || 15;
   let classTimerId = null;
+  let bigPopupHideTimer = null;
+
+  function hideBigTimerPopup() {
+    clearTimeout(bigPopupHideTimer);
+    if (!el.timerBigPopup) return;
+    el.timerBigPopup.classList.remove("show", "ended");
+    el.timerBigPopup.setAttribute("aria-hidden", "true");
+  }
+
+  function showBigTimerPopup(text, isEnded = false) {
+    if (!el.timerBigPopup || !state.classGame.bigTimer) return;
+    clearTimeout(bigPopupHideTimer);
+    el.timerBigPopup.textContent = text;
+    el.timerBigPopup.classList.remove("show", "ended");
+    void el.timerBigPopup.offsetWidth;
+    el.timerBigPopup.classList.add("show");
+    if (isEnded) el.timerBigPopup.classList.add("ended");
+    el.timerBigPopup.setAttribute("aria-hidden", "false");
+    if (isEnded) {
+      bigPopupHideTimer = setTimeout(hideBigTimerPopup, 1600);
+    }
+  }
 
   function renderClassTimer() {
     const mm = String(Math.floor(classTimerSec / 60)).padStart(2, "0");
@@ -1049,19 +1464,36 @@
     timerDisplayEl.classList.toggle("urgent", classTimerSec > 0 && classTimerSec <= 5);
   }
 
-  function stopClassTimer() {
+  function syncClassGameUI() {
+    teamANameEl.value = state.classGame.teamAName || "청팀";
+    teamBNameEl.value = state.classGame.teamBName || "백팀";
+    teamAScoreEl.textContent = String(state.classGame.scoreA || 0);
+    teamBScoreEl.textContent = String(state.classGame.scoreB || 0);
+    timerPresetEl.value = String(state.classGame.timerPreset || 15);
+    if (el.btnClassBigTimer) {
+      el.btnClassBigTimer.classList.toggle("active", Boolean(state.classGame.bigTimer));
+      el.btnClassBigTimer.setAttribute("aria-pressed", String(Boolean(state.classGame.bigTimer)));
+    }
+    if (!classTimerId) {
+      classTimerSec = state.classGame.timerPreset || 15;
+      renderClassTimer();
+    }
+  }
+
+  function stopClassTimer(clearPopup = true) {
     if (classTimerId) {
       clearInterval(classTimerId);
       classTimerId = null;
     }
     btnTimerStart.textContent = "시작";
+    if (clearPopup) hideBigTimerPopup();
   }
 
   function toggleClassGameBar(forceVal) {
     const next = typeof forceVal === "boolean" ? forceVal : !el.classGameBar.classList.contains("show");
     el.classGameBar.classList.toggle("show", next);
     el.menuClassGame.classList.toggle("active-item", next);
-    if (!next) stopClassTimer();
+    if (!next) stopClassTimer(true);
     requestAnimationFrame(() => {
       clampPan();
       applyTransform();
@@ -1075,63 +1507,94 @@
   });
   btnGameClose.addEventListener("click", () => toggleClassGameBar(false));
 
+  teamANameEl.addEventListener("input", () => {
+    state.classGame.teamAName = teamANameEl.value;
+    saveState({ preserveLastCut: state.resumePending });
+  });
+  teamBNameEl.addEventListener("input", () => {
+    state.classGame.teamBName = teamBNameEl.value;
+    saveState({ preserveLastCut: state.resumePending });
+  });
+
   el.classGameBar.addEventListener("click", e => {
     const btn = e.target.closest("[data-team][data-delta]");
     if (!btn) return;
     const team = btn.dataset.team;
     const delta = parseInt(btn.dataset.delta, 10) || 0;
-    teamScores[team] = Math.max(0, (teamScores[team] || 0) + delta);
-    teamAScoreEl.textContent = String(teamScores.a);
-    teamBScoreEl.textContent = String(teamScores.b);
+    if (team === "a") {
+      state.classGame.scoreA = Math.max(0, (state.classGame.scoreA || 0) + delta);
+    } else {
+      state.classGame.scoreB = Math.max(0, (state.classGame.scoreB || 0) + delta);
+    }
+    syncClassGameUI();
+    saveState({ preserveLastCut: state.resumePending });
     if (delta > 0) playSfx("correct");
   });
 
   btnScoreReset.addEventListener("click", () => {
-    teamScores.a = 0;
-    teamScores.b = 0;
-    teamAScoreEl.textContent = "0";
-    teamBScoreEl.textContent = "0";
+    state.classGame.scoreA = 0;
+    state.classGame.scoreB = 0;
+    syncClassGameUI();
+    saveState({ preserveLastCut: state.resumePending });
     showToast("팀 점수를 0점으로 초기화했어요");
   });
 
+  if (el.btnClassBigTimer) {
+    el.btnClassBigTimer.addEventListener("click", () => {
+      state.classGame.bigTimer = !state.classGame.bigTimer;
+      syncClassGameUI();
+      if (!state.classGame.bigTimer) hideBigTimerPopup();
+      saveState({ preserveLastCut: state.resumePending });
+      showToast(state.classGame.bigTimer ? "마지막 5초 대형 카운트다운을 켰어요" : "대형 카운트다운을 껐어요");
+    });
+  }
+
   timerPresetEl.addEventListener("change", () => {
-    stopClassTimer();
-    classTimerSec = parseInt(timerPresetEl.value, 10) || 15;
+    stopClassTimer(true);
+    state.classGame.timerPreset = parseInt(timerPresetEl.value, 10) || 15;
+    classTimerSec = state.classGame.timerPreset;
     renderClassTimer();
+    saveState({ preserveLastCut: state.resumePending });
   });
 
   btnTimerReset.addEventListener("click", () => {
-    stopClassTimer();
-    classTimerSec = parseInt(timerPresetEl.value, 10) || 15;
+    stopClassTimer(true);
+    classTimerSec = state.classGame.timerPreset || parseInt(timerPresetEl.value, 10) || 15;
     renderClassTimer();
   });
 
   btnTimerStart.addEventListener("click", () => {
     if (classTimerId) {
-      stopClassTimer();
+      stopClassTimer(true);
       return;
     }
     if (classTimerSec <= 0) {
-      classTimerSec = parseInt(timerPresetEl.value, 10) || 15;
+      classTimerSec = state.classGame.timerPreset || parseInt(timerPresetEl.value, 10) || 15;
       renderClassTimer();
     }
     btnTimerStart.textContent = "일시정지";
+    if (classTimerSec <= 5 && classTimerSec > 0) showBigTimerPopup(String(classTimerSec), false);
     classTimerId = setInterval(() => {
       classTimerSec--;
       if (classTimerSec <= 0) {
         classTimerSec = 0;
         renderClassTimer();
-        stopClassTimer();
+        stopClassTimer(false);
+        showBigTimerPopup("시간 종료!", true);
         playSfx("timer");
         showToast("⏱ 퀴즈 제한 시간이 종료되었어요!");
         return;
       }
       renderClassTimer();
+      if (classTimerSec <= 5) {
+        showBigTimerPopup(String(classTimerSec), false);
+        playSfx("tick");
+      }
     }, 1000);
   });
 
   // ------------------------------------------------------------------------
-  // 11. Speech-Bubble Magnifier Loupe (#loupeLens, L key & 450ms long-press)
+  // 12. Speech-Bubble Magnifier Loupe (#loupeLens, L key & 450ms long-press)
   // ------------------------------------------------------------------------
   const LOUPE_ZOOM = 2.2;
   const LOUPE_RADIUS = 82;
@@ -1265,10 +1728,14 @@
   el.imgFrame.addEventListener("touchcancel", endTouchLoupe, { passive: true });
 
   // ------------------------------------------------------------------------
-  // 12. Register Hooks on window.otaHooks for app.js
+  // 13. Register Hooks on window.otaHooks for core viewer
   // ------------------------------------------------------------------------
   window.otaHooks = {
     playSfx,
+    speakKorean,
+    stopSpeech,
+    refreshOfflineCacheStatus,
+    cacheCurrentEpisodeOffline,
     setHomeOpen,
     toggleHomeView,
     openBestiary,
@@ -1282,10 +1749,17 @@
     clearMasksForCurrentCut,
     setLoupeMode,
     wasLongPressLoupe: () => Date.now() - longPressConsumedAt < 400,
+    onClassroomReset: () => {
+      stopClassTimer(true);
+      syncMaskIdSeq();
+      syncClassGameUI();
+      renderMasksForCurrentCut();
+    },
     onCutChanged: (cutNum, changed) => {
       hideLoupeLens();
       if (changed && !state.drawPersistPerCut) {
         state.masksByCut = {};
+        saveState({ preserveLastCut: state.resumePending });
       }
       renderMasksForCurrentCut();
       updateWebtoonDock();
@@ -1296,9 +1770,10 @@
     }
   };
 
-  // Initial sync after app.js init()
+  // Initial sync after core viewer init()
   syncDrawToolUI();
+  syncClassGameUI();
   renderMasksForCurrentCut();
   updateWebtoonDock();
-  renderClassTimer();
+  refreshOfflineCacheStatus();
 })();

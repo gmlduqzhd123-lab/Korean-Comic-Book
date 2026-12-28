@@ -158,12 +158,15 @@
           </div>
 
           <div class="rs-section">
-            <div class="rs-label"><span>화질 · 데이터 &amp; 효과음</span><span id="rsQualityVal">고화질</span></div>
-            <div class="rs-seg" style="grid-template-columns:1fr 1fr;" id="rsQualityGroup">
-              <button class="rs-seg-btn active" data-img-quality="high" type="button">고화질 (1600px)</button>
-              <button class="rs-seg-btn" data-img-quality="saver" type="button">절약 (800px)</button>
+            <div class="rs-label"><span>오프라인 저장 &amp; 효과음</span><span id="offlineCacheStatus">확인 중...</span></div>
+            <div class="offline-progress-rail" aria-hidden="true">
+              <div class="offline-progress-fill" id="offlineProgressFill"></div>
             </div>
-            <button class="icon-btn compact" id="btnPreloadEpisode" type="button" style="width:100%;">⚡ 현재 화 이미지 미리 불러오기</button>
+            <div class="offline-actions-grid">
+              <button class="icon-btn compact" id="btnPreloadEpisode" type="button">⚡ 현재 화 저장</button>
+              <button class="icon-btn compact active" id="btnOfflineCacheAll" type="button">📥 전체 100컷 (14MB)</button>
+            </div>
+            <button class="icon-btn compact" id="btnOfflineCacheClear" type="button" style="width:100%;font-size:11.5px;">🗑 오프라인 컷 캐시 비우기</button>
             <label class="rs-toggle-row">
               <span>퀴즈·정화 효과음 (SFX)<span class="rs-toggle-desc">정답·완독·타이머 종료 시 경쾌한 알림음</span></span>
               <input type="checkbox" class="rs-switch" id="chkSfxEnabled">
@@ -335,11 +338,15 @@
             </select>
             <button class="icon-btn compact active" id="btnClassTimerStart" type="button">시작</button>
             <button class="icon-btn compact" id="btnClassTimerReset" type="button">초기화</button>
+            <button class="icon-btn compact active" id="btnClassBigTimer" type="button" title="마지막 5초 대형 카운트다운 표시" aria-pressed="true">큰 숫자</button>
           </div>
           <button class="icon-btn compact" id="btnClassScoreReset" type="button" title="점수 초기화">점수 리셋</button>
           <button class="icon-btn compact" id="btnClassGameClose" type="button" title="점수판 닫기">닫기</button>
         </div>
       </div>
+
+      <!-- Large 5-Second Countdown Overlay for Classroom TV -->
+      <div class="timer-big-popup" id="timerBigPopup" aria-live="assertive" aria-hidden="true">5</div>
 
       <!-- Home / Visual Bookcase View -->
       <div class="home-view" id="homeView" aria-label="표지 및 11화 책장 홈"></div>
@@ -361,7 +368,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
               <span class="tool-text-sm" id="hideTitleLabel">가리기</span>
             </button>
-            <button class="icon-btn compact" id="btnLoupeToggle" type="button" title="말풍선 돋보기 켜기/끄기 (L · 모바일 길게 누르기)" aria-pressed="false">
+            <button class="icon-btn compact desktop-only-btn" id="btnLoupeToggle" type="button" title="말풍선 돋보기 켜기/끄기 (L · 모바일 길게 누르기)" aria-pressed="false">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>
               <span class="tool-text-sm">돋보기</span>
             </button>
@@ -370,7 +377,7 @@
               <span class="tool-text-sm">메모</span>
               <span class="btn-dot" aria-hidden="true"></span>
             </button>
-            <button class="icon-btn compact" id="btnDrawToggle" type="button" title="수업용 형광펜 · 판서 · 말풍선 가림막 (D)" aria-pressed="false">
+            <button class="icon-btn compact" id="btnDrawToggle" type="button" title="수업용 형광펜 · 판서 · 말풍선 가림막 · 조명 (D)" aria-pressed="false">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
               <span class="tool-text-sm">판서</span>
             </button>
@@ -453,6 +460,7 @@
             <div class="mask-layer" id="maskLayer" aria-label="말풍선 가림막 영역">
               <div class="mask-preview-rect" id="maskPreviewRect"></div>
             </div>
+            <div class="spotlight-overlay" id="spotlightOverlay" aria-hidden="true"></div>
 
             <div class="autoplay-pill" id="autoplayPill">
               <span>▶ 자동 넘김 중</span>
@@ -480,6 +488,7 @@
               <button class="pen-swatch" data-pen="green" type="button" title="초록 펜" aria-label="초록 펜" style="background:#10B981;"></button>
               <span class="draw-sep"></span>
               <button class="icon-btn compact" id="btnDrawMaskTool" type="button" title="드래그해 말풍선 가림막 만들기 (클릭해 공개)" aria-pressed="false">■ 가림막</button>
+              <button class="icon-btn compact" id="btnDrawSpotlight" type="button" title="주변을 어둡게 해 말풍선만 밝게 비추기" aria-pressed="false">🔦 조명</button>
               <button class="icon-btn compact active" id="btnDrawPersist" type="button" title="컷 이동 후 돌아와도 판서·가림막 유지" aria-pressed="true">컷별 유지</button>
               <button class="icon-btn compact" id="btnDrawUndo" type="button" title="실행 취소">되돌리기</button>
               <button class="icon-btn compact" id="btnDrawClear" type="button" title="이 컷 판서·가림막 지우기">지우기</button>
@@ -666,12 +675,16 @@
           <div class="reset-card-desc">100컷 읽음 표시와 이어보기 위치를 초기화해요. (즐겨찾기·메모·퀴즈 기록 유지)</div>
         </button>
         <button class="reset-card-btn" id="btnResetQuizzesOnly" type="button">
-          <div class="reset-card-title">퀴즈 정화 기록만 초기화</div>
-          <div class="reset-card-desc">11화별 오타 몬스터 정화 퀴즈·받아쓰기 점수를 초기화해요.</div>
+          <div class="reset-card-title">퀴즈 정화 · 오답 기록만 초기화</div>
+          <div class="reset-card-desc">11화별 오타 몬스터 정화 퀴즈·받아쓰기 점수와 오답 복습 목록을 초기화해요.</div>
+        </button>
+        <button class="reset-card-btn" id="btnResetClassroomOnly" type="button">
+          <div class="reset-card-title">수업 도구(가림막·판서·점수판)만 초기화</div>
+          <div class="reset-card-desc">모든 컷의 말풍선 가림막, 판서 흔적, 학급 A/B팀 이름과 점수만 비웁니다.</div>
         </button>
         <button class="reset-card-btn danger" id="btnResetEverything" type="button">
           <div class="reset-card-title" style="color:var(--rose);">모든 학습 기록 전체 초기화</div>
-          <div class="reset-card-desc">읽음, 즐겨찾기, 컷 메모, 퀴즈 기록, 임명장 이름을 모두 비웁니다.</div>
+          <div class="reset-card-desc">읽음, 즐겨찾기, 컷 메모, 퀴즈·오답 기록, 임명장 이름, 수업 도구를 모두 비웁니다.</div>
         </button>
       </div>
     </div>
@@ -692,9 +705,13 @@
 <!-- 8. Printable 11-Episode Study Sheet Modal -->
 <div class="modal-overlay" id="sheetModal" role="dialog" aria-modal="true" aria-labelledby="sheetModalTitle">
   <div class="modal">
-    <div class="modal-head">
+    <div class="modal-head" style="flex-wrap:wrap;">
       <h3 id="sheetModalTitle">📄 11화 우리말 맞춤법 핵심 요약 학습지</h3>
-      <div style="display:flex;align-items:center;gap:6px;">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <div class="seg-group" id="sheetModeGroup" role="tablist" aria-label="학습지 출력 유형">
+          <button class="seg-btn active" data-sheet-mode="student" type="button" role="tab" aria-selected="true">학생용</button>
+          <button class="seg-btn" data-sheet-mode="teacher" type="button" role="tab" aria-selected="false">교사용 (정답 포함)</button>
+        </div>
         <button class="icon-btn compact active" id="btnPrintSheet" type="button">🖨 A4 인쇄 / PDF 저장</button>
         <button class="icon-btn compact" id="btnSheetClose" type="button">닫기</button>
       </div>
