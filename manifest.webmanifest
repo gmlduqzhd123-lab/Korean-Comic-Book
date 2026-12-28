@@ -1,8 +1,9 @@
 {
+  "id": "/Korean-Comic-Book/",
   "name": "오타 몬스터 우리말 학습만화 뷰어 (100컷)",
   "short_name": "오타 몬스터",
   "description": "11화 100컷 우리말 맞춤법·띄어쓰기 학습만화 뷰어 — 슬라이드·양면·심리스 웹툰, 맞춤법 비법, 정화 퀴즈, 말끝 수호대 임명장",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
