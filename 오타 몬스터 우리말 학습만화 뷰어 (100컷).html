@@ -1,0 +1,1996 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
+<title>오타 몬스터 우리말 학습만화 뷰어 (100컷)</title>
+<style>
+  :root {
+    --bg: #FFFBF4;
+    --surface: #FFFFFF;
+    --surface-soft: #F7F2E8;
+    --ink: #1F2937;
+    --ink-muted: #5B6472;
+    --primary: #2563EB;
+    --primary-hover: #1D4ED8;
+    --primary-soft: #DBEAFE;
+    --accent: #F59E0B;
+    --accent-soft: #FEF3C7;
+    --mint: #10B981;
+    --mint-soft: #D1FAE5;
+    --rose: #E11D48;
+    --border: #E7DFD2;
+    --shadow-sm: 0 1px 3px rgba(31,41,55,.06);
+    --shadow-md: 0 8px 24px rgba(31,41,55,.08);
+    --shadow-lg: 0 16px 40px rgba(31,41,55,.12);
+    --radius: 16px;
+    --radius-sm: 10px;
+    --sidebar-w: 296px;
+    --header-h: 60px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  button, input, select {
+    font-family: inherit;
+    font-size: inherit;
+  }
+
+  /* Layout */
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  /* Top Progress Bar */
+  .progress-rail {
+    height: 4px;
+    width: 100%;
+    background: #EDE5D8;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 40;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), #60A5FA, var(--mint));
+    width: 0%;
+    transition: width .35s ease;
+  }
+
+  /* Header */
+  .topbar {
+    height: var(--header-h);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    gap: 8px;
+    flex-shrink: 0;
+    z-index: 30;
+    box-shadow: var(--shadow-sm);
+  }
+  .topbar-left, .topbar-center, .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 16px;
+    color: var(--ink);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .brand-badge {
+    width: 34px; height: 34px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #2563EB, #3B82F6);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 17px;
+    box-shadow: 0 4px 10px rgba(37,99,235,.28);
+    flex-shrink: 0;
+  }
+  .brand-sub {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--primary);
+    background: var(--primary-soft);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  .ep-select {
+    max-width: 240px;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    outline: none;
+  }
+  .ep-select:focus { border-color: var(--primary); background: #fff; }
+
+  .icon-btn {
+    height: 36px;
+    min-width: 36px;
+    padding: 0 10px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .15s ease;
+    white-space: nowrap;
+  }
+  .icon-btn:hover { background: var(--surface-soft); border-color: #D6CBB8; }
+  .icon-btn:active { transform: scale(.97); }
+  .icon-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  .icon-btn.accent-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .icon-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+  .seg-group {
+    display: inline-flex;
+    background: var(--surface-soft);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-btn {
+    height: 29px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ink-muted);
+    font-weight: 700;
+    font-size: 12.5px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Main Body */
+  .main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    transition: transform .25s ease, margin-left .25s ease;
+    z-index: 25;
+  }
+  .sidebar.collapsed {
+    margin-left: calc(var(--sidebar-w) * -1);
+  }
+  .sidebar-header {
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .search-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .search-box svg {
+    position: absolute;
+    left: 10px;
+    width: 15px; height: 15px;
+    color: var(--ink-muted);
+    pointer-events: none;
+  }
+  .search-input {
+    width: 100%;
+    height: 36px;
+    padding: 0 30px 0 32px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: var(--surface-soft);
+    font-size: 13px;
+    color: var(--ink);
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--primary); background: #fff; }
+  .search-clear {
+    position: absolute;
+    right: 6px;
+    border: none;
+    background: transparent;
+    color: var(--ink-muted);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    padding: 2px 5px;
+    display: none;
+  }
+  .sidebar-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    background: var(--surface-soft);
+    padding: 3px;
+    border-radius: 9px;
+  }
+  .side-tab {
+    border: none;
+    background: transparent;
+    padding: 6px 4px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .side-tab.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: var(--shadow-sm);
+  }
+  .sidebar-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .sidebar-list::-webkit-scrollbar { width: 6px; }
+  .sidebar-list::-webkit-scrollbar-thumb { background: #DDD2C1; border-radius: 99px; }
+
+  .ep-item {
+    border: 1.5px solid transparent;
+    background: var(--surface-soft);
+    border-radius: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all .15s;
+    text-align: left;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ep-item:hover { background: #EFE7D9; }
+  .ep-item.active {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+  }
+  .ep-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .ep-num {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--primary);
+    background: #fff;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .ep-range {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+  .ep-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+  .ep-meta-bar {
+    height: 4px;
+    background: rgba(31,41,55,.08);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 2px;
+  }
+  .ep-meta-fill {
+    height: 100%;
+    background: var(--mint);
+    transition: width .3s ease;
+  }
+
+  .search-result-item, .bm-item {
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 8px 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    width: 100%;
+    transition: all .15s;
+  }
+  .search-result-item:hover, .bm-item:hover { border-color: var(--primary); background: #F8FBFF; }
+  .search-result-item.active { border-color: var(--primary); background: var(--primary-soft); }
+  .cut-pill {
+    min-width: 44px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .cut-info {
+    min-width: 0;
+    flex: 1;
+  }
+  .cut-info-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cut-info-ep {
+    font-size: 11px;
+    color: var(--ink-muted);
+    margin-top: 1px;
+  }
+
+  .sidebar-footer {
+    padding: 10px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-soft);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+  .sidebar-footer a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 800;
+  }
+  .sidebar-footer a:hover { text-decoration: underline; }
+
+  .sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(17,24,39,.4);
+    z-index: 20;
+  }
+
+  /* Viewer Stage */
+  .stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    position: relative;
+    background: var(--bg);
+  }
+
+  /* Resume Banner */
+  .resume-banner {
+    display: none;
+    background: var(--accent-soft);
+    border-bottom: 1.5px solid #FCD34D;
+    padding: 8px 14px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #92400E;
+    flex-shrink: 0;
+  }
+  .resume-banner.show { display: flex; }
+  .resume-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .btn-sm {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: none;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-resume { background: var(--accent); color: #fff; }
+  .btn-dismiss { background: rgba(146,64,14,.12); color: #92400E; }
+
+  /* Slide Mode */
+  .slide-view {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    position: relative;
+  }
+  .slide-meta-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .slide-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .ep-tag {
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .cut-title-text {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cut-title-text.hidden-title {
+    filter: blur(7px);
+    user-select: none;
+  }
+  .slide-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .canvas-area {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 64px 10px;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+  }
+  .img-frame {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 16px;
+    background: #F4EEE3;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+  }
+  .comic-img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
+    transition: transform .18s ease;
+    transform-origin: center center;
+    cursor: grab;
+  }
+  .comic-img.dragging { transition: none; cursor: grabbing; }
+  .comic-img.hidden { display: none; }
+
+  .loading-state {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--ink-muted);
+    font-weight: 700;
+    font-size: 14px;
+    background: #F4EEE3;
+    z-index: 2;
+  }
+  .loading-state.hidden { display: none; }
+  .spinner {
+    width: 36px; height: 36px;
+    border: 4px solid #E2D8C7;
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-state {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    gap: 12px;
+    background: #FFFDF9;
+    z-index: 3;
+  }
+  .error-state.show { display: flex; }
+  .error-icon {
+    width: 56px; height: 56px;
+    border-radius: 18px;
+    background: var(--accent-soft);
+    color: #B45309;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+  }
+  .error-title { font-size: 16px; font-weight: 800; color: var(--ink); }
+  .error-desc { font-size: 13px; color: var(--ink-muted); max-width: 380px; line-height: 1.5; }
+  .error-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+  .nav-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 46px; height: 74px;
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    background: rgba(255,255,255,.92);
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: var(--shadow-md);
+    transition: all .15s;
+    z-index: 10;
+  }
+  .nav-arrow:hover:not(:disabled) { background: #fff; border-color: var(--primary); color: var(--primary); }
+  .nav-arrow:disabled { opacity: .35; cursor: not-allowed; }
+  .nav-prev { left: 10px; }
+  .nav-next { right: 10px; }
+  .nav-arrow svg { width: 26px; height: 26px; }
+
+  /* Bottom Control Bar */
+  .bottombar {
+    height: 58px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .jump-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .jump-input {
+    width: 58px;
+    height: 34px;
+    text-align: center;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface-soft);
+    font-weight: 800;
+    color: var(--primary);
+    outline: none;
+  }
+  .jump-input:focus { border-color: var(--primary); background: #fff; }
+  .scrubber {
+    flex: 1;
+    max-width: 360px;
+    accent-color: var(--primary);
+    cursor: pointer;
+    height: 6px;
+  }
+  .zoom-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .zoom-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink-muted);
+    min-width: 42px;
+    text-align: center;
+  }
+  .nav-btn-mobile {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: none;
+    background: var(--primary);
+    color: #fff;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .nav-btn-mobile.secondary {
+    background: var(--surface-soft);
+    color: var(--ink);
+    border: 1.5px solid var(--border);
+  }
+  .nav-btn-mobile:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* Webtoon Scroll Mode */
+  .webtoon-view {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 14px 48px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .webtoon-view.active { display: flex; }
+  .slide-view.hidden { display: none; }
+
+  .wt-header {
+    width: 100%;
+    max-width: 780px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 20px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .wt-header h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--ink);
+  }
+  .wt-header p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--ink-muted);
+    font-weight: 600;
+  }
+  .wt-card {
+    width: 100%;
+    max-width: 780px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .wt-card-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: var(--surface-soft);
+    border-bottom: 1px solid var(--border);
+    gap: 8px;
+  }
+  .wt-card-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .wt-card-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wt-img-wrap {
+    position: relative;
+    min-height: 220px;
+    background: #F4EEE3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wt-img-wrap img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .wt-fallback {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 16px;
+    gap: 10px;
+    text-align: center;
+    width: 100%;
+  }
+  .wt-fallback.show { display: flex; }
+  .wt-nav-footer {
+    width: 100%;
+    max-width: 780px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  /* Grid Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(17,24,39,.55);
+    z-index: 60;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 980px;
+    max-height: 88vh;
+    background: var(--surface);
+    border-radius: 20px;
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .modal-head h3 { margin: 0; font-size: 16px; font-weight: 900; }
+  .modal-body {
+    padding: 14px 18px 20px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 10px;
+  }
+  .grid-card {
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-soft);
+    padding: 8px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    text-align: left;
+    transition: all .15s;
+  }
+  .grid-card:hover { border-color: var(--primary); transform: translateY(-2px); background: #fff; }
+  .grid-card.active { border-color: var(--primary); background: var(--primary-soft); }
+  .grid-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .grid-card-num {
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--primary);
+  }
+  .grid-card-bm { font-size: 13px; color: var(--accent); }
+  .grid-card-ep { font-size: 10.5px; font-weight: 700; color: var(--ink-muted); }
+  .grid-card-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .grid-card-read {
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--mint);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 72px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: #1F2937;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    pointer-events: none;
+    transition: all .22s ease;
+    z-index: 80;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Classroom / Presenter Mode */
+  body.presenter .sidebar,
+  body.presenter .resume-banner { display: none !important; }
+  body.presenter .topbar { background: #1E293B; border-color: #334155; color: #fff; }
+  body.presenter .brand { color: #fff; }
+  body.presenter .brand-sub { background: rgba(96,165,250,.22); color: #93C5FD; }
+  body.presenter .icon-btn { background: #334155; border-color: #475569; color: #F1F5F9; }
+  body.presenter .icon-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  body.presenter .ep-select { background: #334155; border-color: #475569; color: #F1F5F9; }
+  body.presenter .seg-group { background: #0F172A; border-color: #475569; }
+  body.presenter .seg-btn { color: #94A3B8; }
+  body.presenter .seg-btn.active { background: #334155; color: #fff; }
+  body.presenter .stage { background: #0F172A; }
+  body.presenter .slide-meta-bar { color: #F8FAFC; }
+  body.presenter .cut-title-text { color: #F8FAFC; font-size: 18px; }
+  body.presenter .img-frame { background: #1E293B; border-color: #334155; }
+  body.presenter .loading-state { background: #1E293B; color: #CBD5E1; }
+  body.presenter .bottombar { background: #1E293B; border-color: #334155; color: #F1F5F9; }
+  body.presenter .jump-group { color: #F1F5F9; }
+  body.presenter .jump-input { background: #0F172A; border-color: #475569; color: #93C5FD; }
+  body.presenter .zoom-label { color: #CBD5E1; }
+  body.presenter .nav-arrow { width: 56px; height: 92px; background: rgba(30,41,59,.9); border-color: #475569; color: #fff; }
+  body.presenter .nav-arrow:hover:not(:disabled) { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  /* Responsive */
+  @media (max-width: 960px) {
+    .sidebar {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      box-shadow: var(--shadow-lg);
+      transform: translateX(0);
+    }
+    .sidebar.collapsed {
+      margin-left: 0;
+      transform: translateX(-105%);
+    }
+    .sidebar-backdrop.show { display: block; }
+    .brand-text, .btn-label { display: none; }
+    .ep-select { max-width: 150px; }
+    .canvas-area { padding: 6px 10px 8px; }
+    .nav-arrow { display: none; }
+    .scrubber { display: none; }
+    .zoom-group { display: none; }
+  }
+  @media (max-width: 600px) {
+    .topbar { padding: 0 8px; }
+    .brand-sub { display: none; }
+    .ep-select { max-width: 120px; font-size: 12px; }
+    .slide-meta-bar { padding: 6px 10px; }
+    .cut-title-text { font-size: 13.5px; }
+    .bottombar { padding: 0 8px; gap: 6px; }
+    .nav-btn-mobile { padding: 0 10px; font-size: 12.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="progress-rail" title="전체 읽기 진행률">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="icon-btn" id="btnToggleSidebar" title="목차 열기/닫기" aria-label="목차 열기/닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="brand" id="brandHome" title="1컷으로 이동">
+        <span class="brand-badge">오</span>
+        <span class="brand-text">오타 몬스터</span>
+        <span class="brand-sub">100컷</span>
+      </div>
+      <select class="ep-select" id="epSelect" aria-label="에피소드 선택"></select>
+    </div>
+
+    <div class="topbar-center">
+      <div class="seg-group" role="tablist" aria-label="보기 모드">
+        <button class="seg-btn active" id="modeSlideBtn" role="tab" aria-selected="true">슬라이드</button>
+        <button class="seg-btn" id="modeWebtoonBtn" role="tab" aria-selected="false">웹툰</button>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <button class="icon-btn" id="btnGridOpen" title="100컷 한눈에 보기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span class="btn-label">목록</span>
+      </button>
+      <button class="icon-btn" id="btnPresenter" title="수업(발표) 모드 켜기/끄기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        <span class="btn-label">수업모드</span>
+      </button>
+      <button class="icon-btn" id="btnFullscreen" title="전체화면 (F)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="text" class="search-input" id="searchInput" placeholder="컷 번호, 주제, 키워드 검색...">
+          <button class="search-clear" id="searchClear" aria-label="검색 지우기">×</button>
+        </div>
+        <div class="sidebar-tabs">
+          <button class="side-tab active" id="tabEpisodes">에피소드 (11화)</button>
+          <button class="side-tab" id="tabBookmarks">즐겨찾기 (<span id="bmCount">0</span>)</button>
+        </div>
+      </div>
+
+      <div class="sidebar-list" id="sidebarList"></div>
+
+      <div class="sidebar-footer">
+        <span id="progressText">읽음 0 / 100컷</span>
+        <a href="https://drive.google.com/drive/folders/1jkDVg5VGt96BULblJZ85_a4Z_ma_8-WD" target="_blank" rel="noopener noreferrer">드라이브 폴더 ↗</a>
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div class="resume-banner" id="resumeBanner">
+        <span id="resumeText">지난번 1컷까지 읽었어요!</span>
+        <div class="resume-actions">
+          <button class="btn-sm btn-resume" id="btnResumeGo">이어보기</button>
+          <button class="btn-sm btn-dismiss" id="btnResumeClose">닫기</button>
+        </div>
+      </div>
+
+      <!-- Slide Mode -->
+      <div class="slide-view" id="slideView">
+        <div class="slide-meta-bar">
+          <div class="slide-title-wrap">
+            <span class="ep-tag" id="slideEpTag">1화</span>
+            <span class="cut-title-text" id="slideTitle">001컷 · 편지쓰기</span>
+          </div>
+          <div class="slide-tools">
+            <button class="icon-btn" id="btnHideTitle" title="퀴즈용 제목 가리기/보이기" style="height:32px;padding:0 9px;font-size:12px;">
+              <span id="hideTitleLabel">제목 가리기</span>
+            </button>
+            <button class="icon-btn" id="btnBookmark" title="즐겨찾기 (B)" style="height:32px;min-width:32px;padding:0 8px;">
+              <svg id="bmIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6-5.4-2.8-5.4 2.8 1-6-4.4-4.3 6.1-.9z"/></svg>
+            </button>
+            <a class="icon-btn" id="btnOpenOriginal" href="#" target="_blank" rel="noopener noreferrer" title="구글 드라이브 원본 열기" style="height:32px;padding:0 9px;font-size:12px;text-decoration:none;">
+              원본 ↗
+            </a>
+          </div>
+        </div>
+
+        <div class="canvas-area" id="canvasArea">
+          <button class="nav-arrow nav-prev" id="arrowPrev" aria-label="이전 컷">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+
+          <div class="img-frame" id="imgFrame">
+            <div class="loading-state" id="loadingState">
+              <div class="spinner"></div>
+              <span id="loadingText">만화를 불러오는 중...</span>
+            </div>
+
+            <img class="comic-img hidden" id="comicImg" alt="오타 몬스터 학습만화 컷" draggable="false">
+
+            <div class="error-state" id="errorState">
+              <div class="error-icon">!</div>
+              <div class="error-title">이미지를 바로 불러오지 못했어요</div>
+              <div class="error-desc">
+                구글 드라이브 폴더의 공유 권한이 <strong>'제한됨'</strong>이거나 네트워크에서 미리보기를 차단했을 수 있어요. 공유 설정을 <strong>'링크가 있는 모든 사용자(뷰어)'</strong>로 바꾸면 여기서 바로 볼 수 있어요.
+              </div>
+              <div class="error-actions">
+                <button class="icon-btn active" id="btnRetryImg">다시 시도</button>
+                <a class="icon-btn" id="btnFallbackDrive" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">구글 드라이브에서 원본 보기 ↗</a>
+              </div>
+            </div>
+          </div>
+
+          <button class="nav-arrow nav-next" id="arrowNext" aria-label="다음 컷">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <footer class="bottombar">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button class="nav-btn-mobile secondary" id="btnPrev">← 이전</button>
+            <div class="jump-group">
+              <input type="number" class="jump-input" id="jumpInput" min="1" max="100" value="1" aria-label="컷 번호 입력">
+              <span>/ 100</span>
+            </div>
+          </div>
+
+          <input type="range" class="scrubber" id="scrubber" min="1" max="100" value="1" aria-label="컷 탐색 슬라이더">
+
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="zoom-group">
+              <button class="icon-btn" id="btnZoomOut" title="축소" style="height:32px;min-width:32px;padding:0;">−</button>
+              <span class="zoom-label" id="zoomLabel">100%</span>
+              <button class="icon-btn" id="btnZoomIn" title="확대" style="height:32px;min-width:32px;padding:0;">+</button>
+              <button class="icon-btn" id="btnZoomReset" title="원래 크기 (Z)" style="height:32px;padding:0 7px;font-size:11.5px;">초기화</button>
+            </div>
+            <button class="nav-btn-mobile" id="btnNext">다음 →</button>
+          </div>
+        </footer>
+      </div>
+
+      <!-- Webtoon Mode -->
+      <div class="webtoon-view" id="webtoonView"></div>
+    </section>
+  </div>
+</div>
+
+<!-- 100 Cuts Grid Modal -->
+<div class="modal-overlay" id="gridModal" role="dialog" aria-modal="true" aria-label="전체 100컷 목록">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>전체 100컷 한눈에 보기</h3>
+      <button class="icon-btn" id="btnGridClose">닫기</button>
+    </div>
+    <div class="modal-body" id="gridBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Exact Google Drive folder & file inventory (11 episodes, 100 cuts, revised versions selected for cuts 9-17)
+const EPISODES = [
+  { id: 1, label: "1화", topic: "낫다 vs 낳다", start: 1, end: 8, folderId: "1POWqvkta5JuE119aEFPLLT_ryol2Ey8c" },
+  { id: 2, label: "2화", topic: "금세 vs 금새", start: 9, end: 16, folderId: "1TDSs1-Rmmp5SArsSGavZfsM8wpeGhMry" },
+  { id: 3, label: "3화", topic: "어의없다 vs 어이없다", start: 17, end: 24, folderId: "1vRCN_dm6YYYuWs-jJYjULo9EP2yz64MM" },
+  { id: 4, label: "4화", topic: "띄어쓰기 (아버지가 방에)", start: 25, end: 32, folderId: "11NTvt1jGSZuJ-CpgWF9zIikaLTOgiDmD" },
+  { id: 5, label: "5화", topic: "어떻게 vs 어떡해", start: 33, end: 40, folderId: "1PGJjrms8-2PoyM0jeGXqfMoOcEqPEijd" },
+  { id: 6, label: "6화", topic: "웬일 vs 왠일", start: 41, end: 50, folderId: "1aPzVFV09_6yz-nfqftKk4gYP9MK4dJih" },
+  { id: 7, label: "7화", topic: "되다 vs 돼다", start: 51, end: 60, folderId: "13t1aISA6lLdzYpdKTwPEiKbiXj2dRm97" },
+  { id: 8, label: "8화", topic: "며칠 vs 몇일", start: 61, end: 70, folderId: "1EzZJWlg5hEmiKlhjvGhBp72GmgM-4OfP" },
+  { id: 9, label: "9화", topic: "부치다 vs 붙이다", start: 71, end: 80, folderId: "1e9y6Q_AIkcyAzZCyDwg-yYMBKkKSbI2u" },
+  { id: 10, label: "10화", topic: "안 vs 않", start: 81, end: 90, folderId: "1saVLDhlsKBn8_nU32ad7pvw25zEUre9T" },
+  { id: 11, label: "11화", topic: "다르다 vs 틀리다", start: 91, end: 100, folderId: "10udMdQRoOsKR_N0SY1WPvWbEqNZBxQiw" }
+];
+
+const CUTS = [
+  // 1화: 낫다 vs 낳다 (1~8)
+  { num: 1, ep: 1, id: "1xes8Sm6_FPugPh0bm-alukrYXMPF1USt", file: "001컷_낫다vs낳다_편지쓰기.jpg", title: "편지쓰기" },
+  { num: 2, ep: 1, id: "1NzzM4TOuTgte4tygYXXSkkZD1Qc-yh9C", file: "002컷_낫다vs낳다_슬라임등장.jpg", title: "슬라임등장" },
+  { num: 3, ep: 1, id: "1G1F_acI8mF66zA6lBnpZFZtrEA-nzWfx", file: "003컷_낫다vs낳다_알세개.jpg", title: "알세개" },
+  { num: 4, ep: 1, id: "1A3CMqvVU1mcxQjvgE9Ktnq0JJfBCX0G-", file: "004컷_낫다vs낳다_말끄미등장.jpg", title: "말끄미등장" },
+  { num: 5, ep: 1, id: "1zw5GTP2qrlxCiyJ--tuMnKfCs2m4R83D", file: "005컷_낫다vs낳다_마법연필.jpg", title: "마법연필" },
+  { num: 6, ep: 1, id: "1XuSNAtJNs6dzycABC18T0HbFfVy1ySvd", file: "006컷_낫다vs낳다_정화빔.jpg", title: "정화빔" },
+  { num: 7, ep: 1, id: "1X-Myw9wNiTvdoETfZ8R6G4IqsaesRzLN", file: "007컷_낫다vs낳다_금새실수.jpg", title: "금새실수" },
+  { num: 8, ep: 1, id: "13GPkozQddH2dl3GirX87eAsKh06vopQu", file: "008컷_낫다vs낳다_황금새등장예고.jpg", title: "황금새등장예고" },
+
+  // 2화: 금세 vs 금새 (9~16, 수정본)
+  { num: 9, ep: 2, id: "1YVxFj295J4ogFc-9Q5hMvidU9qYiAMyp", file: "009컷_금세vs금새_황금새등장_수정본.jpg", title: "황금새등장 (수정본)" },
+  { num: 10, ep: 2, id: "15x0lA1P61TNGDc0t8-seTWTjNpwLNnr_", file: "010컷_금세vs금새_분필50만원_수정본.jpg", title: "분필50만원 (수정본)" },
+  { num: 11, ep: 2, id: "1anWb0HRBh06k00RzgMGFy4abVeHqqbY7", file: "011컷_금세vs금새_분신술_수정본.jpg", title: "분신술 (수정본)" },
+  { num: 12, ep: 2, id: "1IHn7qdyrvApAjP2TDKkbMQ2zxRtfVo1s", file: "012컷_금세vs금새_금시에비법_수정본.jpg", title: "금시에비법 (수정본)" },
+  { num: 13, ep: 2, id: "1Do_tCEruBuVYc7eHAH7lZod3qu-bwiZP", file: "013컷_금세vs금새_뜻비교_수정본.jpg", title: "뜻비교 (수정본)" },
+  { num: 14, ep: 2, id: "1QlJKgVV01ItW5tCksQpb4dLjvctADXqy", file: "014컷_금세vs금새_정화빔_수정본.jpg", title: "정화빔 (수정본)" },
+  { num: 15, ep: 2, id: "1ULZ9X0uDp6LmIN0Bacz_awuKC5K8xaLX", file: "015컷_금세vs금새_정화성공_수정본.jpg", title: "정화성공 (수정본)" },
+  { num: 16, ep: 2, id: "1za5xL3hhcTt5QUShualpdGv6Pu7NULJV", file: "016컷_금세vs금새_마무리예고_수정본.jpg", title: "마무리예고 (수정본)" },
+
+  // 3화: 어의없다 vs 어이없다 (17~24, 17컷 수정본)
+  { num: 17, ep: 3, id: "1rdBZQUibHqUOVEzIE79oAJrnesiAGv2G", file: "017컷_어의없다vs어이없다_어의등장_수정본.jpg", title: "어의등장 (수정본)" },
+  { num: 18, ep: 3, id: "10C29pPyKzQ9w-Mza9FDqQNO7uUY_aB3Y", file: "018컷_어의없다vs어이없다_진맥소동.jpg", title: "진맥소동" },
+  { num: 19, ep: 3, id: "1a99glGjojVA3Dkchgn2lDym8fseT5qcX", file: "019컷_어의없다vs어이없다_맷돌손잡이.jpg", title: "맷돌손잡이" },
+  { num: 20, ep: 3, id: "1-Ra7baZS98zpeofVii-5uyD-kQnPWelS", file: "020컷_어의없다vs어이없다_정화빔.jpg", title: "정화빔" },
+  { num: 21, ep: 3, id: "130BprpJ-ZrrNC5tT_8_N17G00dLuAMyT", file: "021컷_어의없다vs어이없다_인삼사탕선물.jpg", title: "인삼사탕선물" },
+  { num: 22, ep: 3, id: "1MzXPP0r8Y-aI0xRW1XrqMf81Ng2IT3yt", file: "022컷_어의없다vs어이없다_단톡방알림.jpg", title: "단톡방알림" },
+  { num: 23, ep: 3, id: "1oIDnuQbqnTZCvJnppXev9fed-vQjHOku", file: "023컷_어의없다vs어이없다_거대가방출현.jpg", title: "거대가방출현" },
+  { num: 24, ep: 3, id: "1vtqZ5kxigkHc9jFjODkYL3b8offdxodV", file: "024컷_어의없다vs어이없다_아빠납치예고.jpg", title: "아빠납치예고" },
+
+  // 4화: 띄어쓰기 (25~32)
+  { num: 25, ep: 4, id: "1PBwYGxRzRJ52IsqEz-asqlEtlkJGZcQP", file: "025컷_띄어쓰기_가방추격전.jpg", title: "가방추격전" },
+  { num: 26, ep: 4, id: "1NPONIzPX1beEtlBSS06Ss8X3LyrhewdL", file: "026컷_띄어쓰기_아빠가방속.jpg", title: "아빠가방속" },
+  { num: 27, ep: 4, id: "1odQTwIUY09d2q2F8Nk4hbgVTTBFiE-LH", file: "027컷_띄어쓰기_한칸의마법.jpg", title: "한칸의마법" },
+  { num: 28, ep: 4, id: "19nQpV6ifcn4cjpkgJTBaxATnEFCrQOqS", file: "028컷_띄어쓰기_정화빔.jpg", title: "정화빔" },
+  { num: 29, ep: 4, id: "1hZTNOKSP9OD-mZBUlD0p8CV0HPnFJ3By", file: "029컷_띄어쓰기_아빠무사귀환.jpg", title: "아빠무사귀환" },
+  { num: 30, ep: 4, id: "1BSIQH96tFCZX7FGP0BEI00eez7lPGyL4", file: "030컷_띄어쓰기_나물좀줘소동.jpg", title: "나물좀줘소동" },
+  { num: 31, ep: 4, id: "1Y6Lgjpx5RVdteYqMssHvpK5e7pnN44Tm", file: "031컷_띄어쓰기_나물정리마법.jpg", title: "나물정리마법" },
+  { num: 32, ep: 4, id: "1da_UGl5yItDx_ul0iGxuCFQpeHJNgr1M", file: "032컷_띄어쓰기_마무리및5화예고.jpg", title: "마무리및5화예고" },
+
+  // 5화: 어떻게 vs 어떡해 (33~40)
+  { num: 33, ep: 5, id: "1U1VwKOJCLuGhpsF0SQkfzz_lJI-WeE4G", file: "033컷_어떻게vs어떡해_숙제고민.jpg", title: "숙제고민" },
+  { num: 34, ep: 5, id: "1MWMq3omqGv4Q4TqwkPzrvENzEQ7GVJ-p", file: "034컷_어떻게vs어떡해_눈물몬스터등장.jpg", title: "눈물몬스터등장" },
+  { num: 35, ep: 5, id: "1B-j5nagNrjV12MsH6wbqF7xtg6CNpZVy", file: "035컷_어떻게vs어떡해_교실물바다.jpg", title: "교실물바다" },
+  { num: 36, ep: 5, id: "13eUZUkjhjIEXtnRu1B4pYdb3Vk40LQyD", file: "036컷_어떻게vs어떡해_칠판핵심비법.jpg", title: "칠판핵심비법" },
+  { num: 37, ep: 5, id: "1O1SVoUdGLZTZhEKaIVOjYyB8OLo6wfKs", file: "037컷_어떻게vs어떡해_정화준비.jpg", title: "정화준비" },
+  { num: 38, ep: 5, id: "1xF8_6f1HBY5hYh-gQph8v_s0ON0Lv6BY", file: "038컷_어떻게vs어떡해_정화빔.jpg", title: "정화빔" },
+  { num: 39, ep: 5, id: "1kX70Cik1Z2jTGZi7f4wH8NnKQU6OW8qI", file: "039컷_어떻게vs어떡해_정화성공.jpg", title: "정화성공" },
+  { num: 40, ep: 5, id: "1QYi_OZVncLG1c2tkTO9IuyhuAEq8I9v9", file: "040컷_어떻게vs어떡해_마무리및6화예고.jpg", title: "마무리및6화예고" },
+
+  // 6화: 웬일 vs 왠일 (41~50)
+  { num: 41, ep: 6, id: "12XAshVr9gzLQXQhXlu-aFoJYtPmKThFD", file: "041컷_웬일vs왠일_등굣길수수께끼.jpg", title: "등굣길수수께끼" },
+  { num: 42, ep: 6, id: "1vJItYtiXjRieYOJcWbTSMgxhWMvVuf_z", file: "042컷_웬일vs왠일_공책오타발생.jpg", title: "공책오타발생" },
+  { num: 43, ep: 6, id: "1q8fnQUW2ghWMgTr4GifmfxNlOX-nV3-R", file: "043컷_웬일vs왠일_수수께끼몬스터등장.jpg", title: "수수께끼몬스터등장" },
+  { num: 44, ep: 6, id: "1AMoRAotqP8zgQxFQJsJEKq7m8QNo2onK", file: "044컷_웬일vs왠일_덩굴물음표공격.jpg", title: "덩굴물음표공격" },
+  { num: 45, ep: 6, id: "1UL66pD6hcf46flT2YCiT95txdqzWik-k", file: "045컷_웬일vs왠일_칠판핵심비법.jpg", title: "칠판핵심비법" },
+  { num: 46, ep: 6, id: "1phUdfW0ZIVROv2M3jgjOfI3qJnKGS0mg", file: "046컷_웬일vs왠일_원리이해완료.jpg", title: "원리이해완료" },
+  { num: 47, ep: 6, id: "17Mx90_f0BFmU4m6JuoDGfCI4dbaDx3Ot", file: "047컷_웬일vs왠일_정화개시준비.jpg", title: "정화개시준비" },
+  { num: 48, ep: 6, id: "1xxMpIvgjTDaXvAD3xz3R3ZCeA14lM5yg", file: "048컷_웬일vs왠일_정화빔.jpg", title: "정화빔" },
+  { num: 49, ep: 6, id: "1JaxDwfCfu1QQ_0Q6UP3YGQ5YuUpCRr4C", file: "049컷_웬일vs왠일_정화성공.jpg", title: "정화성공" },
+  { num: 50, ep: 6, id: "1cbD1JhslixriU6Rpwy-c2tI8-OhHzRa4", file: "050컷_웬일vs왠일_마무리및7화예고.jpg", title: "마무리및7화예고" },
+
+  // 7화: 되다 vs 돼다 (51~60)
+  { num: 51, ep: 7, id: "1U1OIwr7Zj0OMwwf8qdlmBK9HebkJG5la", file: "051컷_되다vs돼다_청소다됬어요도입.jpg", title: "청소다됬어요도입" },
+  { num: 52, ep: 7, id: "1inxo7nwEkoK32B3sNwT4nWC3SLG40bKH", file: "052컷_되다vs돼다_됬글자몬스터탄생.jpg", title: "됬글자몬스터탄생" },
+  { num: 53, ep: 7, id: "1-2RWXCSLQFcXL6YyWhsCXzlA0ZAr7vv3", file: "053컷_되다vs돼다_혼란몬스터등장.jpg", title: "혼란몬스터등장" },
+  { num: 54, ep: 7, id: "11hbC7_DhKG5rzKhLd66RAXADxZcudO6F", file: "054컷_되다vs돼다_안돼안되공격.jpg", title: "안돼안되공격" },
+  { num: 55, ep: 7, id: "16Bq7L2D0X4YedhDESAeMcdE9QIxMJOh0", file: "055컷_되다vs돼다_하해1초구별비법.jpg", title: "하해1초구별비법" },
+  { num: 56, ep: 7, id: "1DVSK8QBTUK0imnljFmW8jQCAEYhg4ibc", file: "056컷_되다vs돼다_비법적용완료.jpg", title: "비법적용완료" },
+  { num: 57, ep: 7, id: "1wBW7_pP41Ovmb8KTEFZEsGLW3C6aoZcf", file: "057컷_되다vs돼다_정화준비완료.jpg", title: "정화준비완료" },
+  { num: 58, ep: 7, id: "1oh4QTZZITad2FpuJCy97olrYTWHJMU4Z", file: "058컷_되다vs돼다_정화빔.jpg", title: "정화빔" },
+  { num: 59, ep: 7, id: "1uendEARK9rW0zepJYuEvTZbCnC0PcPP6", file: "059컷_되다vs돼다_정화성공.jpg", title: "정화성공" },
+  { num: 60, ep: 7, id: "1tVlXgFTChDuCFCmDzJETPHGoUPtlR7vj", file: "060컷_되다vs돼다_마무리및8화예고.jpg", title: "마무리및8화예고" },
+
+  // 8화: 며칠 vs 몇일 (61~70)
+  { num: 61, ep: 8, id: "1xRXjIzgNeB2vsDBXlTW-MqDLvp6dSmB6", file: "061컷_며칠vs몇일_소풍날짜도입.jpg", title: "소풍날짜도입" },
+  { num: 62, ep: 8, id: "1o1dM4yZ0urONhEFnRHAW_LGyIRnru0Ap", file: "062컷_며칠vs몇일_달력몬스터등장.jpg", title: "달력몬스터등장" },
+  { num: 63, ep: 8, id: "1iKdAe4oKd3pPp6BMoZDifGNurVSYpsGy", file: "063컷_며칠vs몇일_엉뚱날짜공격.jpg", title: "엉뚱날짜공격" },
+  { num: 64, ep: 8, id: "1KY-LwWoLVto09HdeiB-e78BiWEYKr_hB", file: "064컷_며칠vs몇일_무조건며칠비법.jpg", title: "무조건며칠비법" },
+  { num: 65, ep: 8, id: "1IZsoLucKW_KFvn3xp_ELXjaTRhAaNP27", file: "065컷_며칠vs몇일_정화개시.jpg", title: "정화개시" },
+  { num: 66, ep: 8, id: "1ocfe1Q20CDOBt9VPXfV982cjxEz7zyrk", file: "066컷_며칠vs몇일_정화빔.jpg", title: "정화빔" },
+  { num: 67, ep: 8, id: "1AQlvycDAQzQjioX0dJyK3UFTVFnJc867", file: "067컷_며칠vs몇일_정화성공.jpg", title: "정화성공" },
+  { num: 68, ep: 8, id: "1K7uJVpuvUerc9Z55w6gv3jiPVFTVoclw", file: "068컷_며칠vs몇일_소풍날짜확인.jpg", title: "소풍날짜확인" },
+  { num: 69, ep: 8, id: "1G1mYW3fI7RJcEl2ItgHsfROFLBHtvSsw", file: "069컷_며칠vs몇일_편지붙이기실수.jpg", title: "편지붙이기실수" },
+  { num: 70, ep: 8, id: "1ez0NCRSqfuH_USZHfkqvbv4Wwd4IlAEH", file: "070컷_며칠vs몇일_정리및9화예고.jpg", title: "정리및9화예고" },
+
+  // 9화: 부치다 vs 붙이다 (71~80)
+  { num: 71, ep: 9, id: "1CR4T0fxfcYSZy2jOe32FiuonGqiAkCps", file: "071컷_부치다vs붙이다_풀딱지몬스터등장.jpg", title: "풀딱지몬스터등장" },
+  { num: 72, ep: 9, id: "1ssv2Glwdzl5urNelvs0PI1a8mUtVnGGy", file: "072컷_부치다vs붙이다_벽에찰싹소동.jpg", title: "벽에찰싹소동" },
+  { num: 73, ep: 9, id: "1Kn06cdbWEXnqooBbHaGK6A0VIykAJiJs", file: "073컷_부치다vs붙이다_부채칠판찰싹.jpg", title: "부채칠판찰싹" },
+  { num: 74, ep: 9, id: "1ooL7XFF07irP2g7b__mVeqxjhnAiJLcp", file: "074컷_부치다vs붙이다_김치전소동.jpg", title: "김치전소동" },
+  { num: 75, ep: 9, id: "1o353UNGZXHY_NxiwjeBH-NlOVh1uljDB", file: "075컷_부치다vs붙이다_핵심비법설명.jpg", title: "핵심비법설명" },
+  { num: 76, ep: 9, id: "15oFT6oYoM0BpuslehTf1iidDy8LP44Nf", file: "076컷_부치다vs붙이다_마법연필정화빔.jpg", title: "마법연필정화빔" },
+  { num: 77, ep: 9, id: "14FqrGuE6aTN398N5gUO8SJUZa5sJ9L2n", file: "077컷_부치다vs붙이다_정화성공.jpg", title: "정화성공" },
+  { num: 78, ep: 9, id: "1dPf40WhvAnscgiJn58K0chdeHPQ5U8Fo", file: "078컷_부치다vs붙이다_칠판복습정리.jpg", title: "칠판복습정리" },
+  { num: 79, ep: 9, id: "1PkpsNEqF0myx92jMPo7fBl1ykWxfWdlw", file: "079컷_부치다vs붙이다_우체통편지부치기.jpg", title: "우체통편지부치기" },
+  { num: 80, ep: 9, id: "1ILyMjnqyYuFrHj9tXBREETyNFHC_oUGn", file: "080컷_부치다vs붙이다_마무리및10화예고.jpg", title: "마무리및10화예고" },
+
+  // 10화: 안 vs 않 (81~90)
+  { num: 81, ep: 10, id: "1Jcpe8Wia_Yzs_6PDASk1m-HHKP62VjLj", file: "081컷_안vs않_일기오타사건.jpg", title: "일기오타사건" },
+  { num: 82, ep: 10, id: "1_PLH5G2Yomvum98FfhS_1AXidc5vYJh3", file: "082컷_안vs않_청개구리몬스터등장.jpg", title: "청개구리몬스터등장" },
+  { num: 83, ep: 10, id: "11A00cjFzQT6QsSHYyQxKjjFmrilxWPSt", file: "083컷_안vs않_교실거꾸로소동.jpg", title: "교실거꾸로소동" },
+  { num: 84, ep: 10, id: "1ZFTM_EhKJAIwSuAOy6jKaJCj5FSFJrcW", file: "084컷_안vs않_홀로그램원리설명.jpg", title: "홀로그램원리설명" },
+  { num: 85, ep: 10, id: "1CbUvJ1CLe46ahKJsAckGAuPicTN_TBCo", file: "085컷_안vs않_초간단비법.jpg", title: "초간단비법" },
+  { num: 86, ep: 10, id: "13-5ccMddF1hPKjc7ZuUllnuxBe_ndTYK", file: "086컷_안vs않_마법연필정화빔.jpg", title: "마법연필정화빔" },
+  { num: 87, ep: 10, id: "1saEIpcQZtz257rBwha5Q5DUHJsoHvFmD", file: "087컷_안vs않_정화성공.jpg", title: "정화성공" },
+  { num: 88, ep: 10, id: "1tc9AZgNcph7jtvqmUoiUaAkPM7AHEZQM", file: "088컷_안vs않_칠판복습정리.jpg", title: "칠판복습정리" },
+  { num: 89, ep: 10, id: "1yRUYu9sHRVyHDYkM8g_4504MlO8zGGch", file: "089컷_안vs않_11화예고_틀리다실수.jpg", title: "11화예고·틀리다실수" },
+  { num: 90, ep: 10, id: "1S06SZ1y5s0zU2Q4ZUIIzSMxMqamT85iA", file: "090컷_안vs않_마무리및11화예고.jpg", title: "마무리및11화예고" },
+
+  // 11화: 다르다 vs 틀리다 (91~100)
+  { num: 91, ep: 11, id: "12u5CSzE9gRyq8WN-EGSzUOhYSA8853tJ", file: "091컷_다르다vs틀리다_도장몬스터등장.jpg", title: "도장몬스터등장" },
+  { num: 92, ep: 11, id: "17EUCEmd4oQml-crw9SaztVI6pBfWfOZB", file: "092컷_다르다vs틀리다_빨간X난동.jpg", title: "빨간X난동" },
+  { num: 93, ep: 11, id: "1kjMcdYod3Grfh2pMLGxsGQkAFChiB4I2", file: "093컷_다르다vs틀리다_오타파워거대화.jpg", title: "오타파워거대화" },
+  { num: 94, ep: 11, id: "1536b1o_TVUmxHQ4IcNzcqvPCdS6_C-SK", file: "094컷_다르다vs틀리다_말끄미비법.jpg", title: "말끄미비법" },
+  { num: 95, ep: 11, id: "185eC5IUA3_D2-HH8wPaHWvTqR0ktgQsu", file: "095컷_다르다vs틀리다_홀로그램비교.jpg", title: "홀로그램비교" },
+  { num: 96, ep: 11, id: "1Rjld-4qFPyFwf_tvfyAWR_O8QdB7PYbX", file: "096컷_다르다vs틀리다_마법연필정화빔.jpg", title: "마법연필정화빔" },
+  { num: 97, ep: 11, id: "1qPx0GQFJ5U9xnd13T4zJOYwi321UbSDD", file: "097컷_다르다vs틀리다_정화성공.jpg", title: "정화성공" },
+  { num: 98, ep: 11, id: "1fbcl4S7tsJ0mpCgKM61JRQlHVDm1k6uW", file: "098컷_다르다vs틀리다_칠판복습정리.jpg", title: "칠판복습정리" },
+  { num: 99, ep: 11, id: "1nbwio4ru85y7qax_ZU32aLVGtDhe4eFj", file: "099컷_완결_말끝수호대임명장.jpg", title: "말끝수호대임명장 (완결)" },
+  { num: 100, ep: 11, id: "140l0M492oPkhh2CvvsWnFFa8ey_8oa-h", file: "100컷_완결_우리말지킴이대단원.jpg", title: "우리말지킴이대단원 (완결)" }
+];
+
+const STORAGE_KEY = "ota_monster_viewer_v1";
+
+// Image URL candidates for Google Drive fallback chain
+function getImageUrls(fileId) {
+  return [
+    "https://lh3.googleusercontent.com/d/" + fileId + "=w1600",
+    "https://drive.google.com/thumbnail?id=" + fileId + "&sz=w1600",
+    "https://drive.google.com/uc?export=view&id=" + fileId
+  ];
+}
+function getDriveViewUrl(fileId) {
+  return "https://drive.google.com/file/d/" + fileId + "/view?usp=drivesdk";
+}
+function pad3(n) { return String(n).padStart(3, "0"); }
+function getEpById(epId) { return EPISODES.find(e => e.id === epId) || EPISODES[0]; }
+function getCutByNum(num) { return CUTS[Math.max(0, Math.min(CUTS.length - 1, num - 1))]; }
+
+// State
+const state = {
+  currentNum: 1,
+  mode: "slide", // "slide" | "webtoon"
+  sideTab: "episodes", // "episodes" | "bookmarks"
+  searchQuery: "",
+  readSet: new Set(),
+  bookmarks: new Set(),
+  hideTitle: false,
+  presenter: false,
+  zoom: 1,
+  panX: 0,
+  panY: 0,
+  urlAttempt: 0,
+  loadToken: 0,
+  savedLastCut: 1
+};
+
+// Safe localStorage helpers
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (Array.isArray(data.read)) data.read.forEach(n => { if (n >= 1 && n <= 100) state.readSet.add(n); });
+    if (Array.isArray(data.bookmarks)) data.bookmarks.forEach(n => { if (n >= 1 && n <= 100) state.bookmarks.add(n); });
+    if (typeof data.lastCut === "number" && data.lastCut >= 1 && data.lastCut <= 100) {
+      state.savedLastCut = data.lastCut;
+    }
+  } catch (e) {}
+}
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      lastCut: state.currentNum,
+      read: Array.from(state.readSet),
+      bookmarks: Array.from(state.bookmarks)
+    }));
+  } catch (e) {}
+}
+
+// DOM refs
+const el = {
+  app: document.getElementById("app"),
+  progressFill: document.getElementById("progressFill"),
+  progressText: document.getElementById("progressText"),
+  btnToggleSidebar: document.getElementById("btnToggleSidebar"),
+  sidebar: document.getElementById("sidebar"),
+  sidebarBackdrop: document.getElementById("sidebarBackdrop"),
+  brandHome: document.getElementById("brandHome"),
+  epSelect: document.getElementById("epSelect"),
+  modeSlideBtn: document.getElementById("modeSlideBtn"),
+  modeWebtoonBtn: document.getElementById("modeWebtoonBtn"),
+  btnGridOpen: document.getElementById("btnGridOpen"),
+  btnPresenter: document.getElementById("btnPresenter"),
+  btnFullscreen: document.getElementById("btnFullscreen"),
+  searchInput: document.getElementById("searchInput"),
+  searchClear: document.getElementById("searchClear"),
+  tabEpisodes: document.getElementById("tabEpisodes"),
+  tabBookmarks: document.getElementById("tabBookmarks"),
+  bmCount: document.getElementById("bmCount"),
+  sidebarList: document.getElementById("sidebarList"),
+  resumeBanner: document.getElementById("resumeBanner"),
+  resumeText: document.getElementById("resumeText"),
+  btnResumeGo: document.getElementById("btnResumeGo"),
+  btnResumeClose: document.getElementById("btnResumeClose"),
+  slideView: document.getElementById("slideView"),
+  slideEpTag: document.getElementById("slideEpTag"),
+  slideTitle: document.getElementById("slideTitle"),
+  btnHideTitle: document.getElementById("btnHideTitle"),
+  hideTitleLabel: document.getElementById("hideTitleLabel"),
+  btnBookmark: document.getElementById("btnBookmark"),
+  bmIcon: document.getElementById("bmIcon"),
+  btnOpenOriginal: document.getElementById("btnOpenOriginal"),
+  canvasArea: document.getElementById("canvasArea"),
+  imgFrame: document.getElementById("imgFrame"),
+  loadingState: document.getElementById("loadingState"),
+  loadingText: document.getElementById("loadingText"),
+  comicImg: document.getElementById("comicImg"),
+  errorState: document.getElementById("errorState"),
+  btnRetryImg: document.getElementById("btnRetryImg"),
+  btnFallbackDrive: document.getElementById("btnFallbackDrive"),
+  arrowPrev: document.getElementById("arrowPrev"),
+  arrowNext: document.getElementById("arrowNext"),
+  btnPrev: document.getElementById("btnPrev"),
+  btnNext: document.getElementById("btnNext"),
+  jumpInput: document.getElementById("jumpInput"),
+  scrubber: document.getElementById("scrubber"),
+  btnZoomOut: document.getElementById("btnZoomOut"),
+  btnZoomIn: document.getElementById("btnZoomIn"),
+  btnZoomReset: document.getElementById("btnZoomReset"),
+  zoomLabel: document.getElementById("zoomLabel"),
+  webtoonView: document.getElementById("webtoonView"),
+  gridModal: document.getElementById("gridModal"),
+  gridBody: document.getElementById("gridBody"),
+  btnGridClose: document.getElementById("btnGridClose"),
+  toast: document.getElementById("toast")
+};
+
+let toastTimer = null;
+function showToast(msg) {
+  el.toast.textContent = msg;
+  el.toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2100);
+}
+
+// Sidebar open/close
+function isMobile() { return window.innerWidth <= 960; }
+function setSidebarOpen(open) {
+  if (open) {
+    el.sidebar.classList.remove("collapsed");
+    if (isMobile()) el.sidebarBackdrop.classList.add("show");
+  } else {
+    el.sidebar.classList.add("collapsed");
+    el.sidebarBackdrop.classList.remove("show");
+  }
+}
+
+// Populate episode dropdown
+function initEpSelect() {
+  el.epSelect.innerHTML = EPISODES.map(ep =>
+    `<option value="${ep.id}">${ep.label} · ${ep.topic} (${ep.start}~${ep.end}컷)</option>`
+  ).join("");
+}
+
+// Render progress
+function updateProgressUI() {
+  const count = state.readSet.size;
+  el.progressFill.style.width = count + "%";
+  el.progressText.textContent = `읽음 ${count} / 100컷 (${count}%)`;
+  el.bmCount.textContent = String(state.bookmarks.size);
+}
+
+// Render sidebar content
+function renderSidebar() {
+  const q = state.searchQuery.trim().toLowerCase();
+  el.searchClear.style.display = q ? "block" : "none";
+
+  if (q) {
+    const matches = CUTS.filter(c => {
+      const ep = getEpById(c.ep);
+      const hay = `${c.num} ${pad3(c.num)} ${c.title} ${c.file} ${ep.label} ${ep.topic}`.toLowerCase();
+      return hay.includes(q);
+    });
+    if (!matches.length) {
+      el.sidebarList.innerHTML = `<div style="padding:28px 12px;text-align:center;color:var(--ink-muted);font-size:13px;font-weight:700;">"${escapeHtml(state.searchQuery)}" 검색 결과가 없어요.</div>`;
+      return;
+    }
+    el.sidebarList.innerHTML = matches.map(c => {
+      const ep = getEpById(c.ep);
+      const active = c.num === state.currentNum ? "active" : "";
+      const star = state.bookmarks.has(c.num) ? " ★" : "";
+      return `<button class="search-result-item ${active}" data-cut="${c.num}">
+        <span class="cut-pill">${pad3(c.num)}</span>
+        <div class="cut-info">
+          <div class="cut-info-title">${escapeHtml(c.title)}${star}</div>
+          <div class="cut-info-ep">${ep.label} · ${escapeHtml(ep.topic)}</div>
+        </div>
+      </button>`;
+    }).join("");
+    return;
+  }
+
+  if (state.sideTab === "bookmarks") {
+    const bms = Array.from(state.bookmarks).sort((a, b) => a - b);
+    if (!bms.length) {
+      el.sidebarList.innerHTML = `<div style="padding:28px 12px;text-align:center;color:var(--ink-muted);font-size:13px;font-weight:700;line-height:1.6;">아직 즐겨찾기한 컷이 없어요.<br>별 버튼(☆)이나 B 키로<br>중요한 컷을 저장해 보세요!</div>`;
+      return;
+    }
+    el.sidebarList.innerHTML = bms.map(num => {
+      const c = getCutByNum(num);
+      const ep = getEpById(c.ep);
+      const active = c.num === state.currentNum ? "active" : "";
+      return `<button class="bm-item ${active}" data-cut="${c.num}">
+        <span class="cut-pill" style="background:var(--accent);">${pad3(c.num)}</span>
+        <div class="cut-info">
+          <div class="cut-info-title">${escapeHtml(c.title)}</div>
+          <div class="cut-info-ep">${ep.label} · ${escapeHtml(ep.topic)}</div>
+        </div>
+      </button>`;
+    }).join("");
+    return;
+  }
+
+  const currentCut = getCutByNum(state.currentNum);
+  el.sidebarList.innerHTML = EPISODES.map(ep => {
+    const total = ep.end - ep.start + 1;
+    let readInEp = 0;
+    for (let n = ep.start; n <= ep.end; n++) if (state.readSet.has(n)) readInEp++;
+    const pct = Math.round((readInEp / total) * 100);
+    const active = currentCut.ep === ep.id ? "active" : "";
+    return `<button class="ep-item ${active}" data-ep="${ep.id}">
+      <div class="ep-item-top">
+        <span class="ep-num">${ep.label}</span>
+        <span class="ep-range">${ep.start}~${ep.end}컷 (${readInEp}/${total})</span>
+      </div>
+      <div class="ep-title">${escapeHtml(ep.topic)}</div>
+      <div class="ep-meta-bar"><div class="ep-meta-fill" style="width:${pct}%"></div></div>
+    </button>`;
+  }).join("");
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+// Zoom & Pan helpers
+function applyTransform() {
+  el.comicImg.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+  el.zoomLabel.textContent = Math.round(state.zoom * 100) + "%";
+}
+function resetZoom() {
+  state.zoom = 1;
+  state.panX = 0;
+  state.panY = 0;
+  applyTransform();
+}
+function setZoom(next) {
+  state.zoom = Math.max(0.5, Math.min(2.5, Math.round(next * 100) / 100));
+  if (state.zoom <= 1) { state.panX = 0; state.panY = 0; }
+  applyTransform();
+}
+
+// Load image with Drive fallback chain
+function loadSlideImage(cut, attempt = 0) {
+  const token = ++state.loadToken;
+  state.urlAttempt = attempt;
+  const urls = getImageUrls(cut.id);
+
+  el.loadingState.classList.remove("hidden");
+  el.errorState.classList.remove("show");
+  el.comicImg.classList.add("hidden");
+  el.loadingText.textContent = attempt === 0
+    ? `${pad3(cut.num)}컷을 불러오는 중...`
+    : `다른 경로로 다시 불러오는 중 (${attempt + 1}/${urls.length})...`;
+
+  const testUrl = urls[attempt];
+  el.comicImg.onload = () => {
+    if (token !== state.loadToken) return;
+    el.loadingState.classList.add("hidden");
+    el.errorState.classList.remove("show");
+    el.comicImg.classList.remove("hidden");
+    preloadAdjacent(cut.num);
+  };
+  el.comicImg.onerror = () => {
+    if (token !== state.loadToken) return;
+    if (attempt + 1 < urls.length) {
+      loadSlideImage(cut, attempt + 1);
+    } else {
+      el.loadingState.classList.add("hidden");
+      el.comicImg.classList.add("hidden");
+      el.errorState.classList.add("show");
+    }
+  };
+  el.comicImg.src = testUrl;
+}
+
+const preloadCache = new Set();
+function preloadAdjacent(num) {
+  [num + 1, num + 2, num - 1].forEach(n => {
+    if (n < 1 || n > 100 || preloadCache.has(n)) return;
+    preloadCache.add(n);
+    const img = new Image();
+    img.src = getImageUrls(getCutByNum(n).id)[0];
+  });
+}
+
+// Go to specific cut
+function goToCut(num, opts = {}) {
+  const clamped = Math.max(1, Math.min(100, parseInt(num, 10) || 1));
+  state.currentNum = clamped;
+  state.readSet.add(clamped);
+  saveState();
+
+  const cut = getCutByNum(clamped);
+  const ep = getEpById(cut.ep);
+
+  el.epSelect.value = String(ep.id);
+  el.slideEpTag.textContent = `${ep.label} · ${ep.topic}`;
+  el.slideTitle.textContent = `${pad3(cut.num)}컷 · ${cut.title}`;
+  el.slideTitle.classList.toggle("hidden-title", state.hideTitle);
+
+  const driveUrl = getDriveViewUrl(cut.id);
+  el.btnOpenOriginal.href = driveUrl;
+  el.btnFallbackDrive.href = driveUrl;
+
+  el.jumpInput.value = String(clamped);
+  el.scrubber.value = String(clamped);
+  el.arrowPrev.disabled = clamped <= 1;
+  el.arrowNext.disabled = clamped >= 100;
+  el.btnPrev.disabled = clamped <= 1;
+  el.btnNext.disabled = clamped >= 100;
+
+  updateBookmarkBtn();
+  updateProgressUI();
+  renderSidebar();
+
+  if (state.mode === "slide") {
+    resetZoom();
+    loadSlideImage(cut, 0);
+  } else {
+    renderWebtoonEpisode(ep.id, clamped);
+  }
+
+  if (opts.closeMobileSidebar && isMobile()) setSidebarOpen(false);
+}
+
+function updateBookmarkBtn() {
+  const active = state.bookmarks.has(state.currentNum);
+  el.btnBookmark.classList.toggle("accent-active", active);
+  el.bmIcon.setAttribute("fill", active ? "currentColor" : "none");
+}
+
+function toggleBookmark(num = state.currentNum) {
+  if (state.bookmarks.has(num)) {
+    state.bookmarks.delete(num);
+    showToast(`${pad3(num)}컷 즐겨찾기를 해제했어요`);
+  } else {
+    state.bookmarks.add(num);
+    showToast(`${pad3(num)}컷을 즐겨찾기에 추가했어요 ★`);
+  }
+  saveState();
+  updateBookmarkBtn();
+  updateProgressUI();
+  renderSidebar();
+  if (state.mode === "webtoon") {
+    const btn = el.webtoonView.querySelector(`[data-wt-bm="${num}"]`);
+    if (btn) {
+      const on = state.bookmarks.has(num);
+      btn.textContent = on ? "★ 저장됨" : "☆ 즐겨찾기";
+      btn.classList.toggle("accent-active", on);
+    }
+  }
+}
+
+// Webtoon scroll view for an episode
+let currentWtEpId = null;
+function renderWebtoonEpisode(epId, scrollToCutNum = null) {
+  const ep = getEpById(epId);
+  if (currentWtEpId !== ep.id) {
+    currentWtEpId = ep.id;
+    const epCuts = CUTS.filter(c => c.ep === ep.id);
+    const prevEp = ep.id > 1 ? getEpById(ep.id - 1) : null;
+    const nextEp = ep.id < EPISODES.length ? getEpById(ep.id + 1) : null;
+
+    el.webtoonView.innerHTML = `
+      <div class="wt-header">
+        <div>
+          <h2>${ep.label} · ${escapeHtml(ep.topic)}</h2>
+          <p>${ep.start}~${ep.end}컷 (${epCuts.length}컷 세로 웹툰 보기)</p>
+        </div>
+        <div style="display:flex;gap:6px;">
+          ${prevEp ? `<button class="icon-btn" data-wt-ep="${prevEp.id}">← ${prevEp.label}</button>` : ""}
+          ${nextEp ? `<button class="icon-btn active" data-wt-ep="${nextEp.id}">${nextEp.label} →</button>` : ""}
+        </div>
+      </div>
+      ${epCuts.map(c => {
+        const bmOn = state.bookmarks.has(c.num);
+        const driveUrl = getDriveViewUrl(c.id);
+        return `<article class="wt-card" id="wt-cut-${c.num}">
+          <div class="wt-card-bar">
+            <div class="wt-card-left">
+              <span class="cut-pill">${pad3(c.num)}</span>
+              <span class="wt-card-title">${escapeHtml(c.title)}</span>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="icon-btn ${bmOn ? "accent-active" : ""}" data-wt-bm="${c.num}" style="height:30px;font-size:12px;">${bmOn ? "★ 저장됨" : "☆ 즐겨찾기"}</button>
+              <a class="icon-btn" href="${driveUrl}" target="_blank" rel="noopener noreferrer" style="height:30px;font-size:12px;text-decoration:none;">원본 ↗</a>
+            </div>
+          </div>
+          <div class="wt-img-wrap">
+            <img data-file-id="${c.id}" data-attempt="0" alt="${pad3(c.num)}컷 ${escapeHtml(c.title)}" loading="lazy">
+            <div class="wt-fallback">
+              <div style="font-weight:800;font-size:14px;">${pad3(c.num)}컷 이미지를 불러오지 못했어요</div>
+              <div style="font-size:12.5px;color:var(--ink-muted);">드라이브 공유 권한을 확인하거나 원본 보기를 눌러주세요.</div>
+              <a class="icon-btn active" href="${driveUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">구글 드라이브에서 보기 ↗</a>
+            </div>
+          </div>
+        </article>`;
+      }).join("")}
+      <div class="wt-nav-footer">
+        ${prevEp ? `<button class="nav-btn-mobile secondary" data-wt-ep="${prevEp.id}">← 이전화 (${prevEp.label})</button>` : `<span></span>`}
+        ${nextEp ? `<button class="nav-btn-mobile" data-wt-ep="${nextEp.id}">다음화 (${nextEp.label}) →</button>` : `<button class="nav-btn-mobile" id="wtCompleteBtn">100컷 완독! 처음으로</button>`}
+      </div>
+    `;
+
+    // Attach fallback loaders to webtoon images
+    el.webtoonView.querySelectorAll("img[data-file-id]").forEach(img => {
+      const fileId = img.dataset.fileId;
+      const urls = getImageUrls(fileId);
+      img.onerror = () => {
+        const nextAttempt = parseInt(img.dataset.attempt, 10) + 1;
+        if (nextAttempt < urls.length) {
+          img.dataset.attempt = String(nextAttempt);
+          img.src = urls[nextAttempt];
+        } else {
+          img.style.display = "none";
+          const fb = img.parentElement.querySelector(".wt-fallback");
+          if (fb) fb.classList.add("show");
+        }
+      };
+      img.src = urls[0];
+    });
+
+    // Mark episode cuts as read when viewed in webtoon mode
+    epCuts.forEach(c => state.readSet.add(c.num));
+    saveState();
+    updateProgressUI();
+    renderSidebar();
+  }
+
+  if (scrollToCutNum) {
+    const target = document.getElementById("wt-cut-" + scrollToCutNum);
+    if (target) setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  } else {
+    el.webtoonView.scrollTop = 0;
+  }
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  const isSlide = mode === "slide";
+  el.modeSlideBtn.classList.toggle("active", isSlide);
+  el.modeSlideBtn.setAttribute("aria-selected", String(isSlide));
+  el.modeWebtoonBtn.classList.toggle("active", !isSlide);
+  el.modeWebtoonBtn.setAttribute("aria-selected", String(!isSlide));
+  el.slideView.classList.toggle("hidden", !isSlide);
+  el.webtoonView.classList.toggle("active", !isSlide);
+
+  if (isSlide) {
+    goToCut(state.currentNum);
+  } else {
+    const cut = getCutByNum(state.currentNum);
+    currentWtEpId = null;
+    renderWebtoonEpisode(cut.ep, cut.num);
+  }
+}
+
+// Grid Modal
+function openGridModal() {
+  el.gridBody.innerHTML = CUTS.map(c => {
+    const ep = getEpById(c.ep);
+    const active = c.num === state.currentNum ? "active" : "";
+    const bm = state.bookmarks.has(c.num) ? `<span class="grid-card-bm">★</span>` : "";
+    const rd = state.readSet.has(c.num) ? `<span class="grid-card-read">읽음</span>` : "";
+    return `<button class="grid-card ${active}" data-grid-cut="${c.num}">
+      <div class="grid-card-top">
+        <span class="grid-card-num">${pad3(c.num)}컷</span>
+        ${bm}
+      </div>
+      <div class="grid-card-ep">${ep.label} · ${escapeHtml(ep.topic)}</div>
+      <div class="grid-card-title">${escapeHtml(c.title)}</div>
+      ${rd}
+    </button>`;
+  }).join("");
+  el.gridModal.classList.add("show");
+}
+
+// Fullscreen toggle (with graceful fallback)
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    const target = el.app;
+    if (target.requestFullscreen) {
+      target.requestFullscreen().catch(() => {
+        showToast("이 환경에서는 브라우저 전체화면을 지원하지 않아요. 수업 모드를 활용해 보세요!");
+      });
+    } else {
+      showToast("전체화면 대신 수업 모드로 크게 볼 수 있어요!");
+    }
+  } else {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+// Event Listeners
+function bindEvents() {
+  el.btnToggleSidebar.addEventListener("click", () => {
+    setSidebarOpen(el.sidebar.classList.contains("collapsed"));
+  });
+  el.sidebarBackdrop.addEventListener("click", () => setSidebarOpen(false));
+  el.brandHome.addEventListener("click", () => goToCut(1, { closeMobileSidebar: true }));
+
+  el.epSelect.addEventListener("change", () => {
+    const ep = getEpById(parseInt(el.epSelect.value, 10));
+    goToCut(ep.start, { closeMobileSidebar: true });
+  });
+
+  el.modeSlideBtn.addEventListener("click", () => setMode("slide"));
+  el.modeWebtoonBtn.addEventListener("click", () => setMode("webtoon"));
+
+  el.btnGridOpen.addEventListener("click", openGridModal);
+  el.btnGridClose.addEventListener("click", () => el.gridModal.classList.remove("show"));
+  el.gridModal.addEventListener("click", e => {
+    if (e.target === el.gridModal) el.gridModal.classList.remove("show");
+  });
+  el.gridBody.addEventListener("click", e => {
+    const btn = e.target.closest("[data-grid-cut]");
+    if (!btn) return;
+    el.gridModal.classList.remove("show");
+    goToCut(parseInt(btn.dataset.gridCut, 10));
+  });
+
+  el.btnPresenter.addEventListener("click", () => {
+    state.presenter = !state.presenter;
+    document.body.classList.toggle("presenter", state.presenter);
+    el.btnPresenter.classList.toggle("active", state.presenter);
+    showToast(state.presenter ? "수업(발표) 모드를 켰어요" : "수업 모드를 종료했어요");
+  });
+
+  el.btnFullscreen.addEventListener("click", toggleFullscreen);
+
+  el.btnHideTitle.addEventListener("click", () => {
+    state.hideTitle = !state.hideTitle;
+    el.slideTitle.classList.toggle("hidden-title", state.hideTitle);
+    el.hideTitleLabel.textContent = state.hideTitle ? "제목 보기" : "제목 가리기";
+    el.btnHideTitle.classList.toggle("active", state.hideTitle);
+  });
+
+  el.btnBookmark.addEventListener("click", () => toggleBookmark(state.currentNum));
+  el.btnRetryImg.addEventListener("click", () => loadSlideImage(getCutByNum(state.currentNum), 0));
+
+  el.arrowPrev.addEventListener("click", () => goToCut(state.currentNum - 1));
+  el.arrowNext.addEventListener("click", () => goToCut(state.currentNum + 1));
+  el.btnPrev.addEventListener("click", () => goToCut(state.currentNum - 1));
+  el.btnNext.addEventListener("click", () => goToCut(state.currentNum + 1));
+
+  el.jumpInput.addEventListener("change", () => goToCut(el.jumpInput.value));
+  el.jumpInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") { goToCut(el.jumpInput.value); el.jumpInput.blur(); }
+  });
+  el.scrubber.addEventListener("input", () => {
+    const val = parseInt(el.scrubber.value, 10);
+    el.jumpInput.value = String(val);
+  });
+  el.scrubber.addEventListener("change", () => goToCut(el.scrubber.value));
+
+  el.btnZoomIn.addEventListener("click", () => setZoom(state.zoom + 0.25));
+  el.btnZoomOut.addEventListener("click", () => setZoom(state.zoom - 0.25));
+  el.btnZoomReset.addEventListener("click", resetZoom);
+
+  // Double-click image to toggle zoom
+  el.comicImg.addEventListener("dblclick", () => {
+    if (state.zoom > 1.05) resetZoom();
+    else setZoom(1.6);
+  });
+
+  // Search & sidebar tabs
+  el.searchInput.addEventListener("input", () => {
+    state.searchQuery = el.searchInput.value;
+    renderSidebar();
+  });
+  el.searchClear.addEventListener("click", () => {
+    el.searchInput.value = "";
+    state.searchQuery = "";
+    renderSidebar();
+    el.searchInput.focus();
+  });
+  el.tabEpisodes.addEventListener("click", () => {
+    state.sideTab = "episodes";
+    el.tabEpisodes.classList.add("active");
+    el.tabBookmarks.classList.remove("active");
+    renderSidebar();
+  });
+  el.tabBookmarks.addEventListener("click", () => {
+    state.sideTab = "bookmarks";
+    el.tabBookmarks.classList.add("active");
+    el.tabEpisodes.classList.remove("active");
+    renderSidebar();
+  });
+
+  el.sidebarList.addEventListener("click", e => {
+    const epBtn = e.target.closest("[data-ep]");
+    if (epBtn) {
+      const ep = getEpById(parseInt(epBtn.dataset.ep, 10));
+      goToCut(ep.start, { closeMobileSidebar: true });
+      return;
+    }
+    const cutBtn = e.target.closest("[data-cut]");
+    if (cutBtn) {
+      goToCut(parseInt(cutBtn.dataset.cut, 10), { closeMobileSidebar: true });
+    }
+  });
+
+  // Webtoon delegated clicks
+  el.webtoonView.addEventListener("click", e => {
+    const bmBtn = e.target.closest("[data-wt-bm]");
+    if (bmBtn) { toggleBookmark(parseInt(bmBtn.dataset.wtBm, 10)); return; }
+    const epBtn = e.target.closest("[data-wt-ep]");
+    if (epBtn) {
+      const ep = getEpById(parseInt(epBtn.dataset.wtEp, 10));
+      goToCut(ep.start);
+      return;
+    }
+    if (e.target.closest("#wtCompleteBtn")) {
+      goToCut(1);
+    }
+  });
+
+  // Resume banner
+  el.btnResumeGo.addEventListener("click", () => {
+    el.resumeBanner.classList.remove("show");
+    goToCut(state.savedLastCut);
+  });
+  el.btnResumeClose.addEventListener("click", () => el.resumeBanner.classList.remove("show"));
+
+  // Keyboard shortcuts
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
+    if (e.key === "Escape") {
+      el.gridModal.classList.remove("show");
+      if (state.presenter) {
+        state.presenter = false;
+        document.body.classList.remove("presenter");
+        el.btnPresenter.classList.remove("active");
+      }
+      return;
+    }
+    if (state.mode === "slide") {
+      if (e.key === "ArrowLeft") { e.preventDefault(); goToCut(state.currentNum - 1); }
+      else if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); goToCut(state.currentNum + 1); }
+      else if (e.key === "Home") { e.preventDefault(); goToCut(1); }
+      else if (e.key === "End") { e.preventDefault(); goToCut(100); }
+      else if (e.key === "z" || e.key === "Z") { resetZoom(); }
+    }
+    if (e.key === "b" || e.key === "B") toggleBookmark(state.currentNum);
+    else if (e.key === "f" || e.key === "F") toggleFullscreen();
+  });
+
+  // Touch swipe (slide mode) + Mouse drag pan (zoomed)
+  let startX = 0, startY = 0, dragging = false, originPanX = 0, originPanY = 0;
+
+  el.imgFrame.addEventListener("touchstart", e => {
+    if (e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    originPanX = state.panX;
+    originPanY = state.panY;
+    dragging = true;
+    if (state.zoom > 1.05) el.comicImg.classList.add("dragging");
+  }, { passive: true });
+
+  el.imgFrame.addEventListener("touchmove", e => {
+    if (!dragging || e.touches.length !== 1) return;
+    if (state.zoom > 1.05) {
+      state.panX = originPanX + (e.touches[0].clientX - startX);
+      state.panY = originPanY + (e.touches[0].clientY - startY);
+      applyTransform();
+    }
+  }, { passive: true });
+
+  el.imgFrame.addEventListener("touchend", e => {
+    if (!dragging) return;
+    dragging = false;
+    el.comicImg.classList.remove("dragging");
+    if (state.zoom <= 1.05 && e.changedTouches.length === 1) {
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) goToCut(state.currentNum + 1);
+        else goToCut(state.currentNum - 1);
+      }
+    }
+  }, { passive: true });
+
+  el.comicImg.addEventListener("mousedown", e => {
+    if (state.zoom <= 1.05) return;
+    dragging = true;
+    startX = e.clientX;
+    startY = e.clientY;
+    originPanX = state.panX;
+    originPanY = state.panY;
+    el.comicImg.classList.add("dragging");
+    e.preventDefault();
+  });
+  window.addEventListener("mousemove", e => {
+    if (!dragging || state.zoom <= 1.05) return;
+    state.panX = originPanX + (e.clientX - startX);
+    state.panY = originPanY + (e.clientY - startY);
+    applyTransform();
+  });
+  window.addEventListener("mouseup", () => {
+    if (!dragging) return;
+    dragging = false;
+    el.comicImg.classList.remove("dragging");
+  });
+
+  // Wheel zoom with Ctrl/Meta
+  el.imgFrame.addEventListener("wheel", e => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    setZoom(state.zoom + (e.deltaY < 0 ? 0.15 : -0.15));
+  }, { passive: false });
+}
+
+// Init
+loadState();
+initEpSelect();
+bindEvents();
+if (isMobile()) setSidebarOpen(false);
+goToCut(1);
+
+if (state.savedLastCut > 1) {
+  el.resumeText.textContent = `지난번 ${pad3(state.savedLastCut)}컷까지 읽었어요! 이어볼까요?`;
+  el.resumeBanner.classList.add("show");
+}
+</script>
+</body>
+</html>
