@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-qr-url="https://gmlduqzhd123-lab.github.io/Korean-Comic-Book/" data-qr-name="오타 몬스터">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
@@ -9,6 +9,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="오타 몬스터">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gmlduqzhd123-lab.github.io/Korean-Comic-Book/">
+<meta property="og:title" content="오타 몬스터 우리말 학습만화">
+<meta property="og:description" content="헷갈리는 맞춤법 11가지를 100컷 만화와 퀴즈로 익혀요">
+<meta property="og:image" content="https://gmlduqzhd123-lab.github.io/Korean-Comic-Book/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://gmlduqzhd123-lab.github.io/Korean-Comic-Book/og-image.jpg">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563EB'/%3E%3Cstop offset='100%25' stop-color='%230EA5E9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='43' font-family='sans-serif' font-size='34' font-weight='900' fill='white' text-anchor='middle'%3E%EC%98%A4%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3297,6 +3306,77 @@ body.immersive .immersive-hud {
   }
 }
 
+/* 앱 설치 · QR · 저작권 */
+.topbar-right {
+  flex: 0 0 auto;
+}
+
+.topbar-right .icon-btn {
+  flex-shrink: 0;
+}
+
+.ys-btn {
+  gap: 0;
+  white-space: pre;
+  flex-shrink: 0;
+}
+
+.ys-credit {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--ink-muted);
+}
+
+.ys-credit a {
+  font-size: inherit;
+  white-space: nowrap;
+}
+
+@media (max-width: 1279px) {
+  .ys-wide,
+  .topbar .desktop-only-btn .btn-label {
+    display: none;
+  }
+}
+
+@media (min-width: 961px) and (max-width: 1080px) {
+  .brand-title,
+  .brand-sub {
+    display: none;
+  }
+}
+
+/* 휴대폰: 맨 윗줄에 설치·QR, 둘째 줄에 화 고르기와 보기 방식 */
+@media (max-width: 560px) {
+  .topbar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 6px 8px;
+    row-gap: 6px;
+  }
+
+  .topbar-left {
+    display: contents;
+  }
+
+  .topbar-right {
+    margin-left: auto;
+    gap: 4px;
+  }
+
+  .topbar .ep-select {
+    order: 4;
+    flex: 1 1 calc(100% - 130px);
+    max-width: none;
+  }
+
+  .topbar-center {
+    order: 5;
+  }
+}
+
 /* ==========================================================================
    Package A: Immersive Overlap Fix, Blue-Light Shield, Spread Pane Bar, Webtoon Dock
    ========================================================================== */
@@ -4198,8 +4278,7 @@ body.immersive .immersive-progress-rail {
       </div>
     </div>
 
-    <div class="topbar-right">
-      <button class="icon-btn desktop-only-btn" id="btnStudyTip" type="button" title="현재 화 맞춤법 핵심 비법 (T)">
+    <div class="topbar-right">      <button class="icon-btn desktop-only-btn" id="btnStudyTip" type="button" title="현재 화 맞춤법 핵심 비법 (T)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
         <span class="btn-label btn-label-lg">비법</span>
       </button>
@@ -4365,9 +4444,6 @@ body.immersive .immersive-progress-rail {
             <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>양면(2컷) 펼침 보기</span>
             <span class="kbd-hint">S</span>
           </button>
-          <button class="popover-item" id="menuInstallPwa" type="button" role="menuitem" style="display:none;">
-            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>홈 화면에 앱 설치</span>
-          </button>
           <button class="popover-item" id="menuCertOpen" type="button" role="menuitem">
             <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>말끝 수호대 임명장</span>
           </button>
@@ -4423,6 +4499,7 @@ body.immersive .immersive-progress-rail {
             <a id="driveRootLink" href="https://drive.google.com/drive/folders/1jkDVg5VGt96BULblJZ85_a4Z_ma_8-WD" target="_blank" rel="noopener noreferrer">드라이브 ↗</a>
           </div>
         </div>
+        <p class="ys-credit">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></p>
       </div>
     </aside>
 
@@ -4553,7 +4630,7 @@ body.immersive .immersive-progress-rail {
                   <div class="error-icon">!</div>
                   <div class="error-title">이미지를 바로 불러오지 못했어요</div>
                   <div class="error-desc">
-                    구글 드라이브 폴더의 공유 권한이 <strong>‘제한됨’</strong>이거나 일시적 네트워크 지연일 수 있어요. 다시 시도하거나 구글 드라이브에서 원본을 바로 열어 보세요.
+                    인터넷 연결을 확인하고 다시 시도해 주세요. 한 번 본 컷은 인터넷 없이도 볼 수 있어요.
                   </div>
                   <div class="error-actions">
                     <button class="icon-btn active" id="btnRetryImg" type="button">다시 시도</button>
@@ -5562,32 +5639,18 @@ function getDefaultImageWidth() {
   return state.imgQuality === "saver" ? 800 : 1600;
 }
 
-function getRawDriveCandidates(fileId, width = null, bustCache = false) {
+// 앱 안의 그림(cuts/)을 먼저 쓰고, 불러오지 못할 때만 구글 드라이브 원본을 차례로 시도한다.
+function getOrderedImageCandidates(fileId, width = null, bustCache = false) {
   const w = width || getDefaultImageWidth();
   const cb = bustCache ? Date.now() : "";
+  const cut = CUTS.find(c => c.id === fileId);
+  const useSmall = w <= 480;
   return [
-    {
-      origIdx: 0,
-      url: `https://lh3.googleusercontent.com/d/${fileId}=w${w}${cb ? `?t=${cb}` : ""}`
-    },
-    {
-      origIdx: 1,
-      url: `https://drive.google.com/thumbnail?id=${fileId}&sz=w${w}${cb ? `&t=${cb}` : ""}`
-    },
-    {
-      origIdx: 2,
-      url: `https://drive.google.com/uc?export=view&id=${fileId}${cb ? `&t=${cb}` : ""}`
-    }
+    ...(cut ? [{ url: `cuts/${useSmall ? "small/" : ""}${pad3(cut.num)}.webp${cb ? `?t=${cb}` : ""}` }] : []),
+    { url: `https://lh3.googleusercontent.com/d/${fileId}=w${w}${cb ? `?t=${cb}` : ""}` },
+    { url: `https://drive.google.com/thumbnail?id=${fileId}&sz=w${w}${cb ? `&t=${cb}` : ""}` },
+    { url: `https://drive.google.com/uc?export=view&id=${fileId}${cb ? `&t=${cb}` : ""}` }
   ];
-}
-
-function getOrderedImageCandidates(fileId, width = null, bustCache = false) {
-  const raw = getRawDriveCandidates(fileId, width, bustCache);
-  const pref = state.preferredUrlIdx;
-  if (pref > 0 && pref < raw.length) {
-    return [raw[pref], ...raw.filter((_, i) => i !== pref)];
-  }
-  return raw;
 }
 
 // --------------------------------------------------------------------------
@@ -5622,7 +5685,6 @@ const state = {
   wtAutoAppend: true,
   studentName: "",
   celebratedAllRead: false,
-  preferredUrlIdx: 0,
   savedLastCut: 1,
   resumePending: false,
   reviewMode: false,
@@ -5705,9 +5767,6 @@ function loadState() {
       if (typeof data.wtAutoAppend === "boolean") state.wtAutoAppend = data.wtAutoAppend;
       if (typeof data.studentName === "string") state.studentName = data.studentName;
       if (typeof data.celebratedAllRead === "boolean") state.celebratedAllRead = data.celebratedAllRead;
-      if (typeof data.preferredUrlIdx === "number" && data.preferredUrlIdx >= 0 && data.preferredUrlIdx <= 2) {
-        state.preferredUrlIdx = data.preferredUrlIdx;
-      }
     }
   } catch (e) {}
 }
@@ -5734,8 +5793,7 @@ function saveState(opts = {}) {
       wtWidth: state.wtWidth,
       wtAutoAppend: state.wtAutoAppend,
       studentName: state.studentName,
-      celebratedAllRead: state.celebratedAllRead,
-      preferredUrlIdx: state.preferredUrlIdx
+      celebratedAllRead: state.celebratedAllRead
     }));
   } catch (e) {}
 }
@@ -5813,7 +5871,6 @@ const el = {
   menuFullscreen: document.getElementById("menuFullscreen"),
   menuImmersive: document.getElementById("menuImmersive"),
   menuSpreadMode: document.getElementById("menuSpreadMode"),
-  menuInstallPwa: document.getElementById("menuInstallPwa"),
   menuCertOpen: document.getElementById("menuCertOpen"),
   menuAutoplay: document.getElementById("menuAutoplay"),
   menuAutoplayText: document.getElementById("menuAutoplayText"),
@@ -6170,7 +6227,7 @@ function preloadCurrentEpisode() {
   const epCuts = CUTS.filter(c => c.ep === ep.id);
   let loaded = 0;
   epCuts.forEach(c => {
-    const key = `${c.num}-${state.preferredUrlIdx}-${state.imgQuality}`;
+    const key = `${c.num}-${state.imgQuality}`;
     preloadCache.add(key);
     const img = new Image();
     img.onload = () => {
@@ -6701,10 +6758,6 @@ function loadSlideImageSlot(slot, cut, attempt = 0, bustCache = false) {
     const curToken = isSecond ? state.loadToken2 : state.loadToken;
     if (token !== curToken) return;
     clearLoadTimer(slot);
-    if (state.preferredUrlIdx !== cand.origIdx) {
-      state.preferredUrlIdx = cand.origIdx;
-      saveState({ preserveLastCut: state.resumePending });
-    }
     const finalizeSwap = () => {
       const latestToken = isSecond ? state.loadToken2 : state.loadToken;
       if (token !== latestToken) return;
@@ -6744,7 +6797,7 @@ const preloadCache = new Set();
 function preloadAdjacent(num) {
   [num + 1, num + 2, num + 3, num - 1].forEach(n => {
     if (n < 1 || n > TOTAL_CUTS) return;
-    const key = `${n}-${state.preferredUrlIdx}-${state.imgQuality}`;
+    const key = `${n}-${state.imgQuality}`;
     if (preloadCache.has(key)) return;
     preloadCache.add(key);
     const img = new Image();
@@ -7126,10 +7179,6 @@ function loadWebtoonCardImage(img, attempt = 0, bustCache = false) {
   img.onload = () => {
     if (img.dataset.token !== token) return;
     clearTimeout(timer);
-    if (state.preferredUrlIdx !== cand.origIdx) {
-      state.preferredUrlIdx = cand.origIdx;
-      saveState({ preserveLastCut: state.resumePending });
-    }
     if (loadingEl) loadingEl.classList.add("hidden");
     if (wrap) wrap.classList.add("loaded");
 
@@ -7531,8 +7580,9 @@ function renderGridModalBody() {
       const bm = state.bookmarks.has(c.num) ? `<span class="grid-card-bm" title="즐겨찾기">★</span>` : "";
       const memo = state.notes[c.num] ? `<span class="grid-card-memo" title="메모 있음">✎</span>` : "";
       const isRead = state.readSet.has(c.num);
-      const thumbHtml = state.gridShowThumbs
-        ? `<div class="grid-thumb-box"><img src="${getOrderedImageCandidates(c.id, 320, false)[0].url}" alt="${pad3(c.num)}컷" loading="lazy" onerror="this.style.display='none'"></div>`
+      const thumbCands = state.gridShowThumbs ? getOrderedImageCandidates(c.id, 320, false) : null;
+      const thumbHtml = thumbCands
+        ? `<div class="grid-thumb-box"><img src="${thumbCands[0].url}" alt="${pad3(c.num)}컷" loading="lazy" onerror="this.onerror=function(){this.style.display='none'};this.src='${thumbCands[1] ? thumbCands[1].url : ""}'"></div>`
         : "";
       return `<button class="grid-card ${active}" type="button" data-grid-cut="${c.num}">
         ${thumbHtml}
@@ -8669,6 +8719,9 @@ function bindEvents() {
 
   // Keyboard Shortcuts (Respects modifier keys, inputs, focused buttons, modal focus trap & layered Esc)
   document.addEventListener("keydown", e => {
+    // 앱 설치·QR 창이 떠 있으면 만화 단축키를 쓰지 않는다
+    if (document.querySelector(".yq-back, .ysi-back")) return;
+
     // Modal Focus Trap on Tab
     const openM = getOpenModal();
     if (openM && e.key === "Tab") {
@@ -9007,27 +9060,6 @@ function bindEvents() {
     else stepCut(-1);
   }, { passive: false });
 
-  // PWA Install Prompt Handling
-  let deferredInstallPrompt = null;
-  window.addEventListener("beforeinstallprompt", e => {
-    e.preventDefault();
-    deferredInstallPrompt = e;
-    el.menuInstallPwa.style.display = "flex";
-  });
-  el.menuInstallPwa.addEventListener("click", async () => {
-    closeMoreMenu();
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    try {
-      const choice = await deferredInstallPrompt.userChoice;
-      if (choice && choice.outcome === "accepted") {
-        showToast("홈 화면에 오타 몬스터 앱을 설치했어요! 📱");
-      }
-    } catch (e) {}
-    deferredInstallPrompt = null;
-    el.menuInstallPwa.style.display = "none";
-  });
-
   // Window resize & Hashchange
   let resizeRaf = null;
   window.addEventListener("resize", () => {
@@ -9206,7 +9238,9 @@ init();
     const continueNum = state.resumePending ? state.savedLastCut : state.currentNum;
     const continueCut = getCutByNum(continueNum);
     const continueEp = getEpById(continueCut.ep);
-    const coverUrl = getOrderedImageCandidates(CUTS[0].id, 600, false)[0].url;
+    const coverCands = getOrderedImageCandidates(CUTS[0].id, 600, false);
+    const coverUrl = coverCands[0].url;
+    const coverFallback = coverCands[1] ? coverCands[1].url : "";
 
     const cardsHtml = EPISODES.map(ep => {
       const total = ep.end - ep.start + 1;
@@ -9216,11 +9250,13 @@ init();
       const qRec = state.quizPassed[ep.id];
       const quizClear = qRec && qRec.best >= qRec.total;
       const thumbCut = getCutByNum(ep.monsterCut || ep.start);
-      const thumbUrl = getOrderedImageCandidates(thumbCut.id, 480, false)[0].url;
+      const thumbCands = getOrderedImageCandidates(thumbCut.id, 480, false);
+      const thumbUrl = thumbCands[0].url;
+      const thumbFb = thumbCands[1] ? thumbCands[1].url : "";
 
       return `<button class="book-card" type="button" data-home-ep="${ep.id}">
         <div class="book-card-thumb">
-          <img src="${thumbUrl}" alt="${ep.label} ${escapeHtml(ep.topic)}" loading="lazy" onerror="this.style.display='none'">
+          <img src="${thumbUrl}" alt="${ep.label} ${escapeHtml(ep.topic)}" loading="lazy" onerror="this.onerror=function(){this.style.display='none'};this.src='${thumbFb}'">
           <span class="book-card-ep-badge">${ep.label} · ${total}컷</span>
           ${quizClear ? `<span class="book-card-clear-badge">★ 정화 완료</span>` : ""}
         </div>
@@ -9240,7 +9276,7 @@ init();
       <div class="home-container">
         <section class="home-hero">
           <div class="home-cover-wrap">
-            <img src="${coverUrl}" alt="오타 몬스터 우리말 학습만화 표지" onerror="this.style.display='none'">
+            <img src="${coverUrl}" alt="오타 몬스터 우리말 학습만화 표지" onerror="this.onerror=function(){this.style.display='none'};this.src='${coverFallback}'">
           </div>
           <div class="home-hero-body">
             <h2>오타 몬스터 우리말 학습만화</h2>
@@ -9352,14 +9388,16 @@ init();
       const statusLabel = purified ? "✨ 정화 완료" : seen ? "👀 목격함" : "🔒 미발견";
       const mCutNum = ep.monsterCut || ep.start;
       const mCut = getCutByNum(mCutNum);
-      const thumbUrl = getOrderedImageCandidates(mCut.id, 360, false)[0].url;
+      const thumbCands = getOrderedImageCandidates(mCut.id, 360, false);
+      const thumbUrl = thumbCands[0].url;
+      const thumbFb = thumbCands[1] ? thumbCands[1].url : "";
       const descText = seen
         ? (ep.monsterDesc || ep.summary)
         : `${ep.label}(${ep.shortTopic})에 숨어 있는 미발견 오타 몬스터예요. 만화를 읽고 정체를 밝혀 보세요!`;
 
       return `<article class="monster-card ${statusClass}">
         <div class="monster-thumb">
-          <img src="${thumbUrl}" alt="${escapeHtml(ep.monster)}" loading="lazy" onerror="this.style.display='none'">
+          <img src="${thumbUrl}" alt="${escapeHtml(ep.monster)}" loading="lazy" onerror="this.onerror=function(){this.style.display='none'};this.src='${thumbFb}'">
           <span class="monster-status-chip">${statusLabel}</span>
         </div>
         <div class="monster-body">
