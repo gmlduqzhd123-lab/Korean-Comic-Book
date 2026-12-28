@@ -37,14 +37,20 @@ function getDriveViewUrl(fileId) {
   return `https://drive.google.com/file/d/${fileId}/view?usp=drivesdk`;
 }
 
+function getDefaultImageWidth() {
+  return state.imgQuality === "saver" ? 800 : 1600;
+}
+
 // 앱 안의 그림(cuts/)을 먼저 쓰고, 불러오지 못할 때만 구글 드라이브 원본을 차례로 시도한다.
-function getOrderedImageCandidates(fileId, width = 1600, bustCache = false) {
+function getOrderedImageCandidates(fileId, width = null, bustCache = false) {
+  const w = width || getDefaultImageWidth();
   const cb = bustCache ? Date.now() : "";
   const cut = CUTS.find(c => c.id === fileId);
+  const useSmall = w <= 480;
   return [
-    ...(cut ? [{ url: `cuts/${width <= 320 ? "small/" : ""}${pad3(cut.num)}.webp${cb ? `?t=${cb}` : ""}` }] : []),
-    { url: `https://lh3.googleusercontent.com/d/${fileId}=w${width}${cb ? `?t=${cb}` : ""}` },
-    { url: `https://drive.google.com/thumbnail?id=${fileId}&sz=w${width}${cb ? `&t=${cb}` : ""}` },
+    ...(cut ? [{ url: `cuts/${useSmall ? "small/" : ""}${pad3(cut.num)}.webp${cb ? `?t=${cb}` : ""}` }] : []),
+    { url: `https://lh3.googleusercontent.com/d/${fileId}=w${w}${cb ? `?t=${cb}` : ""}` },
+    { url: `https://drive.google.com/thumbnail?id=${fileId}&sz=w${w}${cb ? `&t=${cb}` : ""}` },
     { url: `https://drive.google.com/uc?export=view&id=${fileId}${cb ? `&t=${cb}` : ""}` }
   ];
 }
@@ -66,6 +72,11 @@ const state = {
   presenter: false,
   theme: "light", // "light" | "sepia" | "dark"
   brightness: 100, // 55..100
+  blueLight: false,
+  imgQuality: "high", // "high" | "saver"
+  sfxEnabled: false,
+  loupeActive: false,
+  homeOpen: false,
   immersive: false,
   tapNav: true,
   wheelNav: true,
@@ -95,10 +106,14 @@ const state = {
   gridSearch: "",
   gridShowThumbs: false,
 
-  // Classroom Draw / Annotation
+  // Classroom Draw / Annotation & Speech-Bubble Masks
   drawActive: false,
   drawPen: "highlighter",
+  drawTool: "pen", // "pen" | "mask"
+  drawPersistPerCut: true,
   drawStrokes: [],
+  drawByCut: {}, // { [cutNum]: Stroke[] }
+  masksByCut: {}, // { [cutNum]: MaskBox[] }
 
   // Slideshow Autoplay
   autoplayActive: false,
@@ -107,6 +122,7 @@ const state = {
   autoplayTimer: null,
 
   // Quiz Session
+  quizType: "choice", // "choice" | "dictation"
   quizSession: null
 };
 
@@ -142,6 +158,9 @@ function loadState() {
       if (data.quizPassed && typeof data.quizPassed === "object") state.quizPassed = data.quizPassed;
       if (data.theme === "dark" || data.theme === "light" || data.theme === "sepia") state.theme = data.theme;
       if (typeof data.brightness === "number" && data.brightness >= 55 && data.brightness <= 100) state.brightness = data.brightness;
+      if (typeof data.blueLight === "boolean") state.blueLight = data.blueLight;
+      if (data.imgQuality === "high" || data.imgQuality === "saver") state.imgQuality = data.imgQuality;
+      if (typeof data.sfxEnabled === "boolean") state.sfxEnabled = data.sfxEnabled;
       if (typeof data.tapNav === "boolean") state.tapNav = data.tapNav;
       if (typeof data.wheelNav === "boolean") state.wheelNav = data.wheelNav;
       if (typeof data.spreadMode === "boolean") state.spreadMode = data.spreadMode;
@@ -166,6 +185,9 @@ function saveState(opts = {}) {
       quizPassed: state.quizPassed,
       theme: state.theme,
       brightness: state.brightness,
+      blueLight: state.blueLight,
+      imgQuality: state.imgQuality,
+      sfxEnabled: state.sfxEnabled,
       tapNav: state.tapNav,
       wheelNav: state.wheelNav,
       spreadMode: state.spreadMode,
@@ -184,9 +206,11 @@ function saveState(opts = {}) {
 const el = {
   metaThemeColor: document.getElementById("metaThemeColor"),
   dimOverlay: document.getElementById("dimOverlay"),
+  blueLightOverlay: document.getElementById("blueLightOverlay"),
   immersiveHud: document.getElementById("immersiveHud"),
   immersiveHudText: document.getElementById("immersiveHudText"),
   btnImmersiveExit: document.getElementById("btnImmersiveExit"),
+  immersiveProgressFill: document.getElementById("immersiveProgressFill"),
   app: document.getElementById("app"),
   progressRail: document.getElementById("progressRail"),
   progressFill: document.getElementById("progressFill"),
@@ -216,14 +240,20 @@ const el = {
   rsThemeGroup: document.getElementById("rsThemeGroup"),
   rsBrightnessVal: document.getElementById("rsBrightnessVal"),
   rsBrightnessSlider: document.getElementById("rsBrightnessSlider"),
+  chkBlueLight: document.getElementById("chkBlueLight"),
   chkSpreadMode: document.getElementById("chkSpreadMode"),
   chkTapNav: document.getElementById("chkTapNav"),
   chkWheelNav: document.getElementById("chkWheelNav"),
+  chkLoupeMode: document.getElementById("chkLoupeMode"),
   chkImmersiveMode: document.getElementById("chkImmersiveMode"),
   rsWtWidthVal: document.getElementById("rsWtWidthVal"),
   rsWtWidthGroup: document.getElementById("rsWtWidthGroup"),
   chkWtSeamless: document.getElementById("chkWtSeamless"),
   chkWtAutoAppend: document.getElementById("chkWtAutoAppend"),
+  rsQualityVal: document.getElementById("rsQualityVal"),
+  rsQualityGroup: document.getElementById("rsQualityGroup"),
+  btnPreloadEpisode: document.getElementById("btnPreloadEpisode"),
+  chkSfxEnabled: document.getElementById("chkSfxEnabled"),
 
   btnThemeToggle: document.getElementById("btnThemeToggle"),
   themeIcon: document.getElementById("themeIcon"),
@@ -231,6 +261,10 @@ const el = {
   fsIcon: document.getElementById("fsIcon"),
   btnMoreMenu: document.getElementById("btnMoreMenu"),
   morePopover: document.getElementById("morePopover"),
+  menuHomeView: document.getElementById("menuHomeView"),
+  menuBestiary: document.getElementById("menuBestiary"),
+  menuStudySheet: document.getElementById("menuStudySheet"),
+  menuClassGame: document.getElementById("menuClassGame"),
   menuStudyTip: document.getElementById("menuStudyTip"),
   menuQuizOpen: document.getElementById("menuQuizOpen"),
   menuGridOpen: document.getElementById("menuGridOpen"),
@@ -243,6 +277,7 @@ const el = {
   menuAutoplay: document.getElementById("menuAutoplay"),
   menuAutoplayText: document.getElementById("menuAutoplayText"),
   menuCopyLink: document.getElementById("menuCopyLink"),
+  menuBackupOpen: document.getElementById("menuBackupOpen"),
   menuShortcuts: document.getElementById("menuShortcuts"),
   menuResetOpen: document.getElementById("menuResetOpen"),
 
@@ -258,7 +293,7 @@ const el = {
   certBtnLabel: document.getElementById("certBtnLabel"),
   btnResetSidebar: document.getElementById("btnResetSidebar"),
 
-  // Banners
+  // Banners & Classroom Game Bar & Home View
   resumeBanner: document.getElementById("resumeBanner"),
   resumeText: document.getElementById("resumeText"),
   btnResumeGo: document.getElementById("btnResumeGo"),
@@ -266,6 +301,8 @@ const el = {
   reviewBanner: document.getElementById("reviewBanner"),
   reviewText: document.getElementById("reviewText"),
   btnExitReview: document.getElementById("btnExitReview"),
+  classGameBar: document.getElementById("classGameBar"),
+  homeView: document.getElementById("homeView"),
 
   // Slide View
   slideView: document.getElementById("slideView"),
@@ -276,6 +313,7 @@ const el = {
   slideTitle: document.getElementById("slideTitle"),
   btnHideTitle: document.getElementById("btnHideTitle"),
   hideTitleLabel: document.getElementById("hideTitleLabel"),
+  btnLoupeToggle: document.getElementById("btnLoupeToggle"),
   btnNoteToggle: document.getElementById("btnNoteToggle"),
   noteDrawer: document.getElementById("noteDrawer"),
   noteInput: document.getElementById("noteInput"),
@@ -293,6 +331,10 @@ const el = {
   spreadPane2: document.getElementById("spreadPane2"),
   spreadBadge1: document.getElementById("spreadBadge1"),
   spreadBadge2: document.getElementById("spreadBadge2"),
+  btnSpreadBm1: document.getElementById("btnSpreadBm1"),
+  btnSpreadOrig1: document.getElementById("btnSpreadOrig1"),
+  btnSpreadBm2: document.getElementById("btnSpreadBm2"),
+  btnSpreadOrig2: document.getElementById("btnSpreadOrig2"),
   loadingState: document.getElementById("loadingState"),
   loadingText: document.getElementById("loadingText"),
   comicImg: document.getElementById("comicImg"),
@@ -306,10 +348,16 @@ const el = {
   btnRetryImg2: document.getElementById("btnRetryImg2"),
   btnFallbackDrive2: document.getElementById("btnFallbackDrive2"),
   tapZoneFlash: document.getElementById("tapZoneFlash"),
+  loupeLens: document.getElementById("loupeLens"),
   drawCanvas: document.getElementById("drawCanvas"),
+  maskLayer: document.getElementById("maskLayer"),
+  maskPreviewRect: document.getElementById("maskPreviewRect"),
   drawToolbar: document.getElementById("drawToolbar"),
+  btnDrawMaskTool: document.getElementById("btnDrawMaskTool"),
+  btnDrawPersist: document.getElementById("btnDrawPersist"),
   btnDrawUndo: document.getElementById("btnDrawUndo"),
   btnDrawClear: document.getElementById("btnDrawClear"),
+  btnDrawExport: document.getElementById("btnDrawExport"),
   btnDrawDone: document.getElementById("btnDrawDone"),
   autoplayPill: document.getElementById("autoplayPill"),
   autoplayCountdown: document.getElementById("autoplayCountdown"),
@@ -336,8 +384,13 @@ const el = {
   btnAutoplay: document.getElementById("btnAutoplay"),
   autoplaySpeed: document.getElementById("autoplaySpeed"),
 
-  // Webtoon View
+  // Webtoon View & Floating Dock
   webtoonView: document.getElementById("webtoonView"),
+  wtFloatDock: document.getElementById("wtFloatDock"),
+  wtDockLabel: document.getElementById("wtDockLabel"),
+  btnWtDockPrev: document.getElementById("btnWtDockPrev"),
+  btnWtDockNext: document.getElementById("btnWtDockNext"),
+  btnWtDockTop: document.getElementById("btnWtDockTop"),
 
   // Modals
   gridModal: document.getElementById("gridModal"),
@@ -371,6 +424,23 @@ const el = {
   btnResetReadOnly: document.getElementById("btnResetReadOnly"),
   btnResetQuizzesOnly: document.getElementById("btnResetQuizzesOnly"),
   btnResetEverything: document.getElementById("btnResetEverything"),
+
+  bestiaryModal: document.getElementById("bestiaryModal"),
+  bestiaryBody: document.getElementById("bestiaryBody"),
+  btnBestiaryClose: document.getElementById("btnBestiaryClose"),
+
+  sheetModal: document.getElementById("sheetModal"),
+  sheetBody: document.getElementById("sheetBody"),
+  btnPrintSheet: document.getElementById("btnPrintSheet"),
+  btnSheetClose: document.getElementById("btnSheetClose"),
+
+  backupModal: document.getElementById("backupModal"),
+  btnBackupClose: document.getElementById("btnBackupClose"),
+  syncCodeArea: document.getElementById("syncCodeArea"),
+  btnCopySyncCode: document.getElementById("btnCopySyncCode"),
+  btnApplySyncCode: document.getElementById("btnApplySyncCode"),
+  btnExportJson: document.getElementById("btnExportJson"),
+  inputImportJson: document.getElementById("inputImportJson"),
 
   // Toast
   toast: document.getElementById("toast"),
@@ -410,7 +480,10 @@ const ALL_MODALS = [
   el.quizModal,
   el.certModal,
   el.shortcutsModal,
-  el.resetModal
+  el.resetModal,
+  el.bestiaryModal,
+  el.sheetModal,
+  el.backupModal
 ];
 let lastFocusedBeforeModal = null;
 
@@ -538,11 +611,65 @@ function applyBrightness() {
   el.rsBrightnessVal.textContent = `${val}%`;
 }
 
+function applyBlueLight() {
+  el.blueLightOverlay.classList.toggle("show", Boolean(state.blueLight));
+  el.chkBlueLight.checked = Boolean(state.blueLight);
+}
+
+function applyQualityUI() {
+  const isSaver = state.imgQuality === "saver";
+  el.rsQualityVal.textContent = isSaver ? "절약 (800px)" : "고화질 (1600px)";
+  el.rsQualityGroup.querySelectorAll("[data-img-quality]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.imgQuality === state.imgQuality);
+  });
+}
+
+function preloadCurrentEpisode() {
+  const ep = getEpById(getCutByNum(state.currentNum).ep);
+  const epCuts = CUTS.filter(c => c.ep === ep.id);
+  let loaded = 0;
+  epCuts.forEach(c => {
+    const key = `${c.num}-${state.imgQuality}`;
+    preloadCache.add(key);
+    const img = new Image();
+    img.onload = () => {
+      loaded++;
+      if (loaded === epCuts.length) {
+        showToast(`⚡ ${ep.label} 전체 ${epCuts.length}컷 미리 불러오기 완료!`);
+      }
+    };
+    img.src = getOrderedImageCandidates(c.id, null, false)[0].url;
+  });
+  showToast(`⚡ ${ep.label} (${epCuts.length}컷) 이미지를 미리 불러오는 중...`);
+}
+
+function updateSpreadPaneButtons() {
+  const leftCut = getCutByNum(state.currentNum);
+  const leftBm = state.bookmarks.has(leftCut.num);
+  el.btnSpreadBm1.textContent = leftBm ? "★" : "☆";
+  el.btnSpreadBm1.classList.toggle("bm-on", leftBm);
+  el.btnSpreadBm1.setAttribute("aria-pressed", String(leftBm));
+  el.btnSpreadOrig1.href = getDriveViewUrl(leftCut.id);
+
+  if (state.spreadRightCutNum) {
+    const rightCut = getCutByNum(state.spreadRightCutNum);
+    const rightBm = state.bookmarks.has(rightCut.num);
+    el.btnSpreadBm2.textContent = rightBm ? "★" : "☆";
+    el.btnSpreadBm2.classList.toggle("bm-on", rightBm);
+    el.btnSpreadBm2.setAttribute("aria-pressed", String(rightBm));
+    el.btnSpreadOrig2.href = getDriveViewUrl(rightCut.id);
+  }
+}
+
 function updateImmersiveHud() {
+  const rightmost = state.spreadRightCutNum || state.currentNum;
   if (isSpreadActive() && state.spreadRightCutNum) {
     el.immersiveHudText.textContent = `${pad3(state.currentNum)}~${pad3(state.spreadRightCutNum)} / ${TOTAL_CUTS}`;
   } else {
     el.immersiveHudText.textContent = `${pad3(state.currentNum)} / ${TOTAL_CUTS}`;
+  }
+  if (el.immersiveProgressFill) {
+    el.immersiveProgressFill.style.width = `${Math.round((rightmost / TOTAL_CUTS) * 100)}%`;
   }
 }
 
@@ -630,13 +757,21 @@ function applyWebtoonComfortUI() {
 function syncReadingSettingControls() {
   applyTheme();
   applyBrightness();
+  applyBlueLight();
+  applyQualityUI();
   applyWebtoonComfortUI();
   el.chkSpreadMode.checked = state.spreadMode;
   el.menuSpreadMode.classList.toggle("active-item", state.spreadMode);
   el.chkTapNav.checked = state.tapNav;
   el.chkWheelNav.checked = state.wheelNav;
+  el.chkLoupeMode.checked = state.loupeActive;
   el.chkImmersiveMode.checked = state.immersive;
   el.menuImmersive.classList.toggle("active-item", state.immersive);
+  el.chkSfxEnabled.checked = state.sfxEnabled;
+  if (el.btnDrawPersist) {
+    el.btnDrawPersist.classList.toggle("active", state.drawPersistPerCut);
+    el.btnDrawPersist.setAttribute("aria-pressed", String(state.drawPersistPerCut));
+  }
 }
 
 function setPresenter(on) {
@@ -771,6 +906,7 @@ function updateProgressUI() {
   if (isAllDone && !state.celebratedAllRead) {
     state.celebratedAllRead = true;
     saveState({ preserveLastCut: state.resumePending });
+    if (window.otaHooks && window.otaHooks.playSfx) window.otaHooks.playSfx("fanfare");
     showToast(`🎉 ${TOTAL_CUTS}컷 완독을 축하해요! 말끝 수호대 임명장이 열렸어요.`, {
       actionLabel: "임명장 보기",
       duration: 6000,
@@ -967,8 +1103,10 @@ function setZoom(next) {
 function clearLoadTimer(slot = 1) {
   if (slot === 2) {
     if (state.loadTimer2) { clearTimeout(state.loadTimer2); state.loadTimer2 = null; }
+    if (state.spinTimer2) { clearTimeout(state.spinTimer2); state.spinTimer2 = null; }
   } else {
     if (state.loadTimer) { clearTimeout(state.loadTimer); state.loadTimer = null; }
+    if (state.spinTimer) { clearTimeout(state.spinTimer); state.spinTimer = null; }
   }
 }
 
@@ -981,16 +1119,28 @@ function loadSlideImageSlot(slot, cut, attempt = 0, bustCache = false) {
 
   const token = isSecond ? ++state.loadToken2 : ++state.loadToken;
   clearLoadTimer(slot);
-  const candidates = getOrderedImageCandidates(cut.id, 1600, bustCache);
+  const candidates = getOrderedImageCandidates(cut.id, null, bustCache);
+  const cand = candidates[attempt];
 
-  loadingEl.classList.remove("hidden");
   errEl.classList.remove("show");
-  imgEl.classList.add("hidden");
   loadingTxt.textContent = attempt === 0
     ? `${pad3(cut.num)}컷을 불러오는 중...`
     : `다른 경로로 다시 불러오는 중 (${attempt + 1}/${candidates.length})...`;
 
-  const cand = candidates[attempt];
+  const hasVisibleCurrent = Boolean(imgEl.src && !imgEl.classList.contains("hidden") && attempt === 0 && !bustCache);
+  if (hasVisibleCurrent) {
+    // Flicker-free grace window: keep current cut visible for 120ms so cached/preloaded cuts swap seamlessly
+    const sTimer = setTimeout(() => {
+      const curToken = isSecond ? state.loadToken2 : state.loadToken;
+      if (token !== curToken) return;
+      loadingEl.classList.remove("hidden");
+    }, 120);
+    if (isSecond) state.spinTimer2 = sTimer;
+    else state.spinTimer = sTimer;
+  } else {
+    loadingEl.classList.remove("hidden");
+    imgEl.classList.add("hidden");
+  }
 
   const handleFailure = () => {
     const curToken = isSecond ? state.loadToken2 : state.loadToken;
@@ -1005,26 +1155,40 @@ function loadSlideImageSlot(slot, cut, attempt = 0, bustCache = false) {
     }
   };
 
-  imgEl.onload = () => {
+  const loader = new Image();
+  loader.onload = () => {
     const curToken = isSecond ? state.loadToken2 : state.loadToken;
     if (token !== curToken) return;
     clearLoadTimer(slot);
-    loadingEl.classList.add("hidden");
-    errEl.classList.remove("show");
-    imgEl.classList.remove("hidden");
-    imgEl.alt = `${pad3(cut.num)}컷 ${cut.title}`;
-    clampPan();
-    applyTransform();
-    preloadAdjacent(cut.num);
+    const finalizeSwap = () => {
+      const latestToken = isSecond ? state.loadToken2 : state.loadToken;
+      if (token !== latestToken) return;
+      imgEl.src = cand.url;
+      imgEl.alt = `${pad3(cut.num)}컷 ${cut.title}`;
+      loadingEl.classList.add("hidden");
+      errEl.classList.remove("show");
+      imgEl.classList.remove("hidden");
+      imgEl.classList.remove("fade-in");
+      void imgEl.offsetWidth;
+      imgEl.classList.add("fade-in");
+      clampPan();
+      applyTransform();
+      preloadAdjacent(cut.num);
+    };
+    if (typeof loader.decode === "function") {
+      loader.decode().then(finalizeSwap).catch(finalizeSwap);
+    } else {
+      finalizeSwap();
+    }
   };
 
-  imgEl.onerror = handleFailure;
+  loader.onerror = handleFailure;
 
   const tId = setTimeout(handleFailure, IMAGE_TIMEOUT_MS);
   if (isSecond) state.loadTimer2 = tId;
   else state.loadTimer = tId;
 
-  imgEl.src = cand.url;
+  loader.src = cand.url;
 }
 
 function loadSlideImage(cut, attempt = 0, bustCache = false) {
@@ -1035,11 +1199,11 @@ const preloadCache = new Set();
 function preloadAdjacent(num) {
   [num + 1, num + 2, num + 3, num - 1].forEach(n => {
     if (n < 1 || n > TOTAL_CUTS) return;
-    const key = `${n}`;
+    const key = `${n}-${state.imgQuality}`;
     if (preloadCache.has(key)) return;
     preloadCache.add(key);
     const img = new Image();
-    img.src = getOrderedImageCandidates(getCutByNum(n).id, 1600, false)[0].url;
+    img.src = getOrderedImageCandidates(getCutByNum(n).id, null, false)[0].url;
   });
 }
 
@@ -1228,7 +1392,11 @@ function updateEpEndChip() {
 }
 
 function goToCut(num, opts = {}) {
+  const prevCutNum = state.currentNum;
   const rawClamped = Math.max(1, Math.min(TOTAL_CUTS, parseInt(num, 10) || 1));
+  if (state.homeOpen && !opts.keepHome && window.otaHooks && window.otaHooks.setHomeOpen) {
+    window.otaHooks.setHomeOpen(false, { silent: true });
+  }
   const spreadOn = isSpreadActive();
   lastSpreadActive = spreadOn;
   const pair = spreadOn ? getSpreadPair(rawClamped) : { left: rawClamped, right: null };
@@ -1272,6 +1440,7 @@ function goToCut(num, opts = {}) {
   updateReviewBannerUI();
   updateNavButtonStates();
   updateBookmarkBtn();
+  updateSpreadPaneButtons();
   updateNoteUI();
   updateProgressUI();
   renderSidebar();
@@ -1279,8 +1448,18 @@ function goToCut(num, opts = {}) {
 
   if (!opts.skipHash) syncHash(false);
 
-  if (changed && state.drawStrokes.length) {
-    clearDrawCanvas();
+  if (changed) {
+    if (state.drawPersistPerCut) {
+      if (state.drawStrokes.length) {
+        state.drawByCut[prevCutNum] = state.drawStrokes.slice();
+      } else {
+        delete state.drawByCut[prevCutNum];
+      }
+      state.drawStrokes = state.drawByCut[clamped] ? state.drawByCut[clamped].slice() : [];
+    } else {
+      state.drawStrokes = [];
+    }
+    redrawStrokes();
   }
 
   if (state.mode === "slide") {
@@ -1303,6 +1482,10 @@ function goToCut(num, opts = {}) {
   } else {
     el.imgFrame.classList.remove("spread-mode");
     renderWebtoonEpisode(ep.id, clamped);
+  }
+
+  if (window.otaHooks && window.otaHooks.onCutChanged) {
+    window.otaHooks.onCutChanged(clamped, changed);
   }
 
   if (opts.closeMobileSidebar && isMobile()) setSidebarOpen(false);
@@ -1328,6 +1511,7 @@ function toggleBookmark(num = state.currentNum) {
   }
   saveState({ preserveLastCut: state.resumePending });
   updateBookmarkBtn();
+  updateSpreadPaneButtons();
   updateReviewBannerUI();
   updateNavButtonStates();
   updateProgressUI();
@@ -1371,7 +1555,7 @@ function loadWebtoonCardImage(img, attempt = 0, bustCache = false) {
   const wrap = img.closest(".wt-img-wrap");
   const loadingEl = wrap ? wrap.querySelector(".wt-loading") : null;
   const fallbackEl = wrap ? wrap.querySelector(".wt-fallback") : null;
-  const candidates = getOrderedImageCandidates(fileId, 1600, bustCache);
+  const candidates = getOrderedImageCandidates(fileId, null, bustCache);
   const cand = candidates[attempt];
 
   img.style.display = "block";
@@ -1491,6 +1675,9 @@ function setupWebtoonObserver() {
         saveState();
         syncHash(false);
         renderSidebar();
+        if (window.otaHooks && window.otaHooks.onCutChanged) {
+          window.otaHooks.onCutChanged(bestNum, true);
+        }
       }
     }
 
@@ -1708,10 +1895,16 @@ function renderWebtoonEpisode(epId, scrollToCutNum = null) {
 }
 
 function setMode(mode, opts = {}) {
+  if (state.homeOpen && window.otaHooks && window.otaHooks.setHomeOpen) {
+    window.otaHooks.setHomeOpen(false, { silent: true });
+  }
   if (mode === state.mode && !opts.force) return;
   if (mode === "webtoon") {
     stopAutoplay();
     if (state.drawActive) setDrawMode(false);
+    if (state.loupeActive && window.otaHooks && window.otaHooks.setLoupeMode) {
+      window.otaHooks.setLoupeMode(false, true);
+    }
     if (state.reviewMode) {
       state.reviewMode = false;
       updateReviewBannerUI();
@@ -1736,6 +1929,10 @@ function setMode(mode, opts = {}) {
     loadedWtEps.clear();
     renderWebtoonEpisode(cut.ep, cut.num);
     syncHash(false);
+  }
+
+  if (window.otaHooks && window.otaHooks.onModeChanged) {
+    window.otaHooks.onModeChanged(mode);
   }
 }
 
@@ -1785,8 +1982,9 @@ function renderGridModalBody() {
       const bm = state.bookmarks.has(c.num) ? `<span class="grid-card-bm" title="즐겨찾기">★</span>` : "";
       const memo = state.notes[c.num] ? `<span class="grid-card-memo" title="메모 있음">✎</span>` : "";
       const isRead = state.readSet.has(c.num);
-      const thumbHtml = state.gridShowThumbs
-        ? `<div class="grid-thumb-box"><img src="${getOrderedImageCandidates(c.id, 320, false)[0].url}" alt="${pad3(c.num)}컷" loading="lazy" onerror="this.style.display='none'"></div>`
+      const thumbCands = state.gridShowThumbs ? getOrderedImageCandidates(c.id, 320, false) : null;
+      const thumbHtml = thumbCands
+        ? `<div class="grid-thumb-box"><img src="${thumbCands[0].url}" alt="${pad3(c.num)}컷" loading="lazy" onerror="this.onerror=function(){this.style.display='none'};this.src='${thumbCands[1] ? thumbCands[1].url : ""}'"></div>`
         : "";
       return `<button class="grid-card ${active}" type="button" data-grid-cut="${c.num}">
         ${thumbHtml}
@@ -1876,6 +2074,11 @@ function openStudyTipModal(epId = getCutByNum(state.currentNum).ep) {
 // --------------------------------------------------------------------------
 function startQuizSession(modeKey) {
   el.quizModeSelect.value = modeKey;
+  if (state.quizType === "dictation" && window.otaHooks && window.otaHooks.startDictationSession) {
+    window.otaHooks.startDictationSession(modeKey);
+    return;
+  }
+
   let questions = [];
   let title = "";
   let recordKey = modeKey;
@@ -1909,6 +2112,9 @@ function startQuizSession(modeKey) {
 function renderQuizStep() {
   const s = state.quizSession;
   if (!s) return;
+  const tabsHtml = (window.otaHooks && window.otaHooks.getQuizTypeTabsHtml)
+    ? window.otaHooks.getQuizTypeTabsHtml()
+    : "";
 
   if (s.index >= s.questions.length) {
     const prev = state.quizPassed[s.recordKey];
@@ -1919,9 +2125,12 @@ function renderQuizStep() {
     renderSidebar();
 
     const perfect = s.score === s.questions.length;
+    if (window.otaHooks && window.otaHooks.playSfx) {
+      window.otaHooks.playSfx(perfect ? "fanfare" : "correct");
+    }
     const nextEpId = typeof s.recordKey === "number" && s.recordKey < EPISODES.length ? s.recordKey + 1 : null;
 
-    el.quizBody.innerHTML = `
+    el.quizBody.innerHTML = `${tabsHtml}
       <div class="quiz-result-box">
         <div style="font-size:44px;margin-bottom:4px;">${perfect ? "✨🎉✨" : "💪"}</div>
         <div style="font-size:13px;font-weight:800;color:var(--ink-muted);">${escapeHtml(s.title)}</div>
@@ -1939,6 +2148,9 @@ function renderQuizStep() {
       </div>
     `;
 
+    if (window.otaHooks && window.otaHooks.bindQuizTypeTabs) {
+      window.otaHooks.bindQuizTypeTabs(s.modeKey);
+    }
     document.getElementById("btnQuizRetry").addEventListener("click", () => startQuizSession(s.modeKey));
     const tipBtn = document.getElementById("btnQuizViewTip");
     if (tipBtn) tipBtn.addEventListener("click", () => openStudyTipModal(s.recordKey));
@@ -1952,7 +2164,7 @@ function renderQuizStep() {
   const q = s.questions[s.index];
   const pct = Math.round((s.index / s.questions.length) * 100);
 
-  el.quizBody.innerHTML = `
+  el.quizBody.innerHTML = `${tabsHtml}
     <div class="quiz-progress-row">
       <span>${escapeHtml(s.title)}</span>
       <span>문제 ${s.index + 1} / ${s.questions.length} · 현재 ${s.score}점</span>
@@ -1973,6 +2185,10 @@ function renderQuizStep() {
     </div>
   `;
 
+  if (window.otaHooks && window.otaHooks.bindQuizTypeTabs) {
+    window.otaHooks.bindQuizTypeTabs(s.modeKey);
+  }
+
   const choicesWrap = document.getElementById("quizChoices");
   const feedbackEl = document.getElementById("quizFeedback");
   const nextBtn = document.getElementById("btnQuizNext");
@@ -1984,6 +2200,9 @@ function renderQuizStep() {
     const picked = parseInt(btn.dataset.choice, 10);
     const isCorrect = picked === q.answer;
     if (isCorrect) s.score++;
+    if (window.otaHooks && window.otaHooks.playSfx) {
+      window.otaHooks.playSfx(isCorrect ? "correct" : "wrong");
+    }
 
     choicesWrap.querySelectorAll(".quiz-choice-btn").forEach((b, i) => {
       b.disabled = true;
@@ -2225,9 +2444,22 @@ function redrawStrokes() {
   });
 }
 
-function clearDrawCanvas() {
+function syncCurrentCutStrokes() {
+  if (!state.drawPersistPerCut) return;
+  if (state.drawStrokes.length) {
+    state.drawByCut[state.currentNum] = state.drawStrokes.slice();
+  } else {
+    delete state.drawByCut[state.currentNum];
+  }
+}
+
+function clearDrawCanvas(includeMasks = false) {
   state.drawStrokes = [];
+  delete state.drawByCut[state.currentNum];
   redrawStrokes();
+  if (includeMasks && window.otaHooks && window.otaHooks.clearMasksForCurrentCut) {
+    window.otaHooks.clearMasksForCurrentCut();
+  }
 }
 
 function setDrawMode(on) {
@@ -2236,14 +2468,24 @@ function setDrawMode(on) {
     return;
   }
   state.drawActive = Boolean(on);
+  if (state.drawActive && state.loupeActive && window.otaHooks && window.otaHooks.setLoupeMode) {
+    window.otaHooks.setLoupeMode(false, true);
+  }
+  if (!state.drawActive) {
+    state.drawTool = "pen";
+  }
   el.drawCanvas.classList.toggle("active", state.drawActive);
   el.drawToolbar.classList.toggle("show", state.drawActive);
+  document.body.classList.toggle("draw-open", state.drawActive);
   el.btnDrawToggle.classList.toggle("active", state.drawActive);
   el.btnDrawToggle.setAttribute("aria-pressed", String(state.drawActive));
+  if (window.otaHooks && window.otaHooks.syncDrawToolUI) {
+    window.otaHooks.syncDrawToolUI();
+  }
   updateEpEndChip();
   if (state.drawActive) {
     resizeDrawCanvas(true);
-    showToast("판서 모드를 켰어요. 화면 위에 자유롭게 표시해 보세요!");
+    showToast("판서·가림막 모드를 켰어요. 형광펜이나 ■ 가림막을 사용해 보세요!");
   }
 }
 
@@ -2357,16 +2599,11 @@ function bindEvents() {
 
   el.brandHome.addEventListener("click", e => {
     blurIfMouseClick(e);
-    const prev = state.currentNum;
-    if (prev === 1) {
-      showToast("이미 첫 번째 컷(001컷)이에요!");
+    if (window.otaHooks && window.otaHooks.toggleHomeView) {
+      window.otaHooks.toggleHomeView();
       return;
     }
     goToCut(1, { closeMobileSidebar: true });
-    showToast("001컷으로 이동했어요", {
-      actionLabel: `${pad3(prev)}컷 되돌리기`,
-      onAction: () => goToCut(prev)
-    });
   });
 
   el.epSelect.addEventListener("change", () => {
@@ -2411,6 +2648,12 @@ function bindEvents() {
     applyBrightness();
     saveState({ preserveLastCut: state.resumePending });
   });
+  el.chkBlueLight.addEventListener("change", () => {
+    state.blueLight = el.chkBlueLight.checked;
+    applyBlueLight();
+    saveState({ preserveLastCut: state.resumePending });
+    showToast(state.blueLight ? "블루라이트 차단 필터를 켰어요 🌙" : "블루라이트 차단 필터를 껐어요");
+  });
   el.chkSpreadMode.addEventListener("change", () => setSpreadMode(el.chkSpreadMode.checked));
   el.chkTapNav.addEventListener("change", () => {
     state.tapNav = el.chkTapNav.checked;
@@ -2444,6 +2687,36 @@ function bindEvents() {
     if (state.mode === "webtoon") attachWebtoonAutoSentinel();
     saveState({ preserveLastCut: state.resumePending });
     showToast(state.wtAutoAppend ? "다음 화 자동 이어보기를 켰어요" : "다음 화 자동 이어보기를 껐어요");
+  });
+
+  el.rsQualityGroup.addEventListener("click", e => {
+    const btn = e.target.closest("[data-img-quality]");
+    if (!btn || btn.dataset.imgQuality === state.imgQuality) return;
+    state.imgQuality = btn.dataset.imgQuality;
+    applyQualityUI();
+    preloadCache.clear();
+    saveState({ preserveLastCut: state.resumePending });
+    if (state.mode === "slide") {
+      loadSlideImageSlot(1, getCutByNum(state.currentNum), 0, false);
+      if (state.spreadRightCutNum) loadSlideImageSlot(2, getCutByNum(state.spreadRightCutNum), 0, false);
+    } else {
+      el.webtoonView.querySelectorAll("img[data-file-id]").forEach(img => loadWebtoonCardImage(img, 0, false));
+    }
+    showToast(state.imgQuality === "saver" ? "데이터 절약 화질(800px)로 전환했어요" : "고화질(1600px)로 전환했어요");
+  });
+
+  el.btnPreloadEpisode.addEventListener("click", () => {
+    preloadCurrentEpisode();
+    closeReadSettings();
+  });
+
+  el.chkSfxEnabled.addEventListener("change", () => {
+    state.sfxEnabled = el.chkSfxEnabled.checked;
+    saveState({ preserveLastCut: state.resumePending });
+    if (state.sfxEnabled && window.otaHooks && window.otaHooks.playSfx) {
+      window.otaHooks.playSfx("correct");
+    }
+    showToast(state.sfxEnabled ? "퀴즈·타이머 효과음을 켰어요 🔔" : "효과음을 껐어요");
   });
 
   // More Popover Menu
@@ -2536,16 +2809,40 @@ function bindEvents() {
     const swatch = e.target.closest("[data-pen]");
     if (!swatch) return;
     state.drawPen = swatch.dataset.pen;
+    state.drawTool = "pen";
     el.drawToolbar.querySelectorAll(".pen-swatch").forEach(s => s.classList.toggle("active", s === swatch));
+    if (window.otaHooks && window.otaHooks.syncDrawToolUI) window.otaHooks.syncDrawToolUI();
+  });
+  el.btnDrawPersist.addEventListener("click", () => {
+    state.drawPersistPerCut = !state.drawPersistPerCut;
+    el.btnDrawPersist.classList.toggle("active", state.drawPersistPerCut);
+    el.btnDrawPersist.setAttribute("aria-pressed", String(state.drawPersistPerCut));
+    if (state.drawPersistPerCut) syncCurrentCutStrokes();
+    showToast(state.drawPersistPerCut ? "컷별 판서·가림막 유지를 켰어요" : "컷 이동 시 판서를 새로 비웁니다");
   });
   el.btnDrawUndo.addEventListener("click", () => {
+    if (state.drawTool === "mask" && window.otaHooks && window.otaHooks.undoMask && window.otaHooks.undoMask()) {
+      return;
+    }
     state.drawStrokes.pop();
+    syncCurrentCutStrokes();
     redrawStrokes();
   });
-  el.btnDrawClear.addEventListener("click", clearDrawCanvas);
+  el.btnDrawClear.addEventListener("click", () => {
+    clearDrawCanvas(true);
+    showToast("이 컷의 판서와 가림막을 지웠어요");
+  });
   el.btnDrawDone.addEventListener("click", () => setDrawMode(false));
 
   el.btnBookmark.addEventListener("click", e => { blurIfMouseClick(e); toggleBookmark(state.currentNum); });
+  el.btnSpreadBm1.addEventListener("click", e => {
+    e.stopPropagation();
+    toggleBookmark(state.currentNum);
+  });
+  el.btnSpreadBm2.addEventListener("click", e => {
+    e.stopPropagation();
+    if (state.spreadRightCutNum) toggleBookmark(state.spreadRightCutNum);
+  });
   el.btnShareCut.addEventListener("click", e => { blurIfMouseClick(e); copyCurrentCutLink(); });
   el.btnRetryImg.addEventListener("click", () => loadSlideImageSlot(1, getCutByNum(state.currentNum), 0, true));
   el.btnRetryImg2.addEventListener("click", () => {
@@ -2851,7 +3148,9 @@ function bindEvents() {
       if (el.readSettingsPopover.classList.contains("show")) { closeReadSettings(); return; }
       if (el.morePopover.classList.contains("show")) { closeMoreMenu(); return; }
       if (openM) { closeModal(openM); return; }
+      if (state.loupeActive && window.otaHooks && window.otaHooks.setLoupeMode) { window.otaHooks.setLoupeMode(false); return; }
       if (state.drawActive) { setDrawMode(false); return; }
+      if (state.homeOpen && window.otaHooks && window.otaHooks.setHomeOpen) { window.otaHooks.setHomeOpen(false); return; }
       if (isMobile() && !el.sidebar.classList.contains("collapsed")) { setSidebarOpen(false); return; }
       if (state.immersive) { setImmersive(false); return; }
       if (state.autoplayActive) { stopAutoplay(); showToast("자동 넘김을 중지했어요"); return; }
@@ -2879,7 +3178,7 @@ function bindEvents() {
     if (e.key === " " && e.target.closest("button, a")) return;
 
     const k = e.key.toLowerCase();
-    if (state.mode === "slide") {
+    if (state.mode === "slide" && !state.homeOpen) {
       if (e.key === "ArrowLeft") { e.preventDefault(); stepCut(-1); return; }
       if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); stepCut(1); return; }
       if (e.key === "Home") { e.preventDefault(); goToCut(1); return; }
@@ -2889,6 +3188,7 @@ function bindEvents() {
       if (e.key === "-") { setZoom(state.zoom - 0.25); return; }
       if (k === "d") { setDrawMode(!state.drawActive); return; }
       if (k === "s") { setSpreadMode(!state.spreadMode); return; }
+      if (k === "l" && window.otaHooks && window.otaHooks.setLoupeMode) { window.otaHooks.setLoupeMode(!state.loupeActive); return; }
     }
 
     if (e.key === "[") {
@@ -2914,6 +3214,8 @@ function bindEvents() {
       openStudyTipModal();
     } else if (k === "q") {
       openQuizModal();
+    } else if (k === "c") {
+      if (window.otaHooks && window.otaHooks.openBestiary) window.otaHooks.openBestiary();
     } else if (k === "m") {
       setMode(state.mode === "slide" ? "webtoon" : "slide");
     } else if (e.key === "?") {
@@ -2932,7 +3234,7 @@ function bindEvents() {
   }
 
   el.drawCanvas.addEventListener("pointerdown", e => {
-    if (!state.drawActive) return;
+    if (!state.drawActive || state.drawTool !== "pen") return;
     e.preventDefault();
     el.drawCanvas.setPointerCapture(e.pointerId);
     drawingNow = true;
@@ -2948,8 +3250,10 @@ function bindEvents() {
   });
 
   const finishStroke = () => {
+    if (!drawingNow) return;
     drawingNow = false;
     currentStroke = null;
+    syncCurrentCutStrokes();
   };
   el.drawCanvas.addEventListener("pointerup", finishStroke);
   el.drawCanvas.addEventListener("pointercancel", finishStroke);
@@ -2959,11 +3263,11 @@ function bindEvents() {
   let lastTouchEndTs = 0;
 
   function isInteractiveFrameTarget(target) {
-    return Boolean(target && target.closest("button, a, input, select, .draw-toolbar, .ep-end-chip, .zoom-float-pill, .autoplay-pill, .error-actions"));
+    return Boolean(target && target.closest("button, a, input, select, .draw-toolbar, .ep-end-chip, .zoom-float-pill, .autoplay-pill, .error-actions, .spread-pane-bar, .mask-box, .mask-box-del"));
   }
 
   function handleTapZone(clientX) {
-    if (!state.tapNav || state.drawActive || state.zoom > 1.05 || state.mode !== "slide") return;
+    if (!state.tapNav || state.drawActive || state.loupeActive || state.zoom > 1.05 || state.mode !== "slide") return;
     const rect = el.imgFrame.getBoundingClientRect();
     const ratio = (clientX - rect.left) / Math.max(1, rect.width);
     if (ratio < 0.28) {
@@ -3003,7 +3307,7 @@ function bindEvents() {
   }
 
   el.imgFrame.addEventListener("touchstart", e => {
-    if (state.drawActive) return;
+    if (state.drawActive || state.loupeActive) return;
     if (e.touches.length === 2) {
       wasPinching = true;
       touchDragging = false;
@@ -3024,7 +3328,7 @@ function bindEvents() {
   }, { passive: true });
 
   el.imgFrame.addEventListener("touchmove", e => {
-    if (state.drawActive) return;
+    if (state.drawActive || state.loupeActive) return;
     if (e.touches.length === 2 && wasPinching) {
       e.preventDefault();
       const dist = getTouchDist(e.touches[0], e.touches[1]);
@@ -3043,7 +3347,12 @@ function bindEvents() {
   }, { passive: false });
 
   el.imgFrame.addEventListener("touchend", e => {
-    if (state.drawActive) return;
+    if (state.drawActive || state.loupeActive) return;
+    if (window.otaHooks && window.otaHooks.wasLongPressLoupe && window.otaHooks.wasLongPressLoupe()) {
+      touchDragging = false;
+      clearTimeout(singleTapTimer);
+      return;
+    }
     el.spreadStage.classList.remove("dragging");
     lastTouchEndTs = Date.now();
 
@@ -3090,7 +3399,7 @@ function bindEvents() {
   let mouseOriginPanX = 0, mouseOriginPanY = 0;
 
   el.spreadStage.addEventListener("mousedown", e => {
-    if (state.drawActive || state.zoom <= 1.05 || e.button !== 0) return;
+    if (state.drawActive || state.loupeActive || state.zoom <= 1.05 || e.button !== 0) return;
     if (isInteractiveFrameTarget(e.target)) return;
     mouseDragging = true;
     mouseDidDrag = false;
@@ -3122,7 +3431,7 @@ function bindEvents() {
   el.imgFrame.addEventListener("click", e => {
     if (Date.now() - lastTouchEndTs < 500) return;
     if (mouseDidDrag) { mouseDidDrag = false; return; }
-    if (state.drawActive || state.zoom > 1.05 || isInteractiveFrameTarget(e.target)) return;
+    if (state.drawActive || state.loupeActive || state.zoom > 1.05 || isInteractiveFrameTarget(e.target)) return;
     if (e.detail >= 2) {
       scheduleTapZoneOrDoubleZoom(e.clientX, true);
       return;
@@ -3131,7 +3440,7 @@ function bindEvents() {
   });
 
   el.imgFrame.addEventListener("dblclick", e => {
-    if (state.drawActive || isInteractiveFrameTarget(e.target)) return;
+    if (state.drawActive || state.loupeActive || isInteractiveFrameTarget(e.target)) return;
     scheduleTapZoneOrDoubleZoom(e.clientX, true);
   });
 
@@ -3143,7 +3452,7 @@ function bindEvents() {
       setZoom(state.zoom + (e.deltaY < 0 ? 0.18 : -0.18));
       return;
     }
-    if (!state.wheelNav || state.mode !== "slide" || state.drawActive || state.zoom > 1.05) return;
+    if (!state.wheelNav || state.mode !== "slide" || state.drawActive || state.loupeActive || state.zoom > 1.05) return;
     if (Math.abs(e.deltaY) < 18) return;
     e.preventDefault();
     const now = Date.now();

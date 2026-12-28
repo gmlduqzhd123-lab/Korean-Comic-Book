@@ -3,12 +3,13 @@
  * 만화 그림은 모두 14MB라 미리 받지 않고, 한 번 본 컷만 저장한다.
  * 같은 주소(github.io)의 다른 앱과 캐시 저장소를 함께 쓰므로 반드시 이 앱의 캐시만 지운다. */
 const CACHE_PREFIX = "ota-monster-shell-v";
-const CACHE_NAME = CACHE_PREFIX + "3";
+const CACHE_NAME = CACHE_PREFIX + "4";
 const SHELL_ASSETS = [
   "./",
   "./styles.css",
   "./data.js",
   "./app.js",
+  "./features.js",
   "./ys-install.js",
   "./ys-qr.js",
   "./qr.svg",

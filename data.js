@@ -536,3 +536,105 @@ const CUTS = [
   { num: 99, ep: 11, id: "1nbwio4ru85y7qax_ZU32aLVGtDhe4eFj", file: "099컷_완결_말끝수호대임명장.jpg", title: "말끝 수호대 임명장 (완결)" },
   { num: 100, ep: 11, id: "140l0M492oPkhh2CvvsWnFFa8ey_8oa-h", file: "100컷_완결_우리말지킴이대단원.jpg", title: "우리말 지킴이 대단원 (완결)" }
 ];
+
+// 몬스터 도감 메타데이터 및 마법 연필 직접 입력 받아쓰기 문항 (11화 × 2문항 = 22문항)
+const EPISODE_EXTRAS = {
+  1: {
+    monsterCut: 2,
+    monsterDesc: "‘낫다’를 ‘낳다’로 잘못 쓰면 통통 튀는 알을 계속 낳아 교실을 어지럽히는 슬라임이에요.",
+    dictations: [
+      { before: "할머니, 감기 어서 ", wrong: "낳으세요", after: "!", answers: ["나으세요"], explain: "병이 좋아질 때는 ‘낫다’를 활용해 ‘나으세요’라고 써요." },
+      { before: "어미 새가 둥지에 알을 세 개 ", wrong: "나았다", after: ".", answers: ["낳았다"], explain: "알이나 새끼를 낳을 때는 ㅎ 받침인 ‘낳았다’가 맞아요." }
+    ]
+  },
+  2: {
+    monsterCut: 9,
+    monsterDesc: "‘금세’를 ‘금새’로 쓰면 분필까지 50만 원 가격표를 붙여 버리는 황금새 몬스터예요.",
+    dictations: [
+      { before: "숙제를 집중해서 했더니 ", wrong: "금새", after: " 다 끝났어!", answers: ["금세"], explain: "‘금시에’의 줄임말인 ‘금세’가 바른 표기예요." },
+      { before: "아이스크림이 더워서 ", wrong: "금새", after: " 녹아 버렸다.", answers: ["금세"], explain: "짧은 시간 안에 바로 일어날 때는 ‘금세’를 써요." }
+    ]
+  },
+  3: {
+    monsterCut: 17,
+    monsterDesc: "‘어이없다’를 ‘어의없다’로 쓰면 조선 시대 임금님 의사가 나타나 진맥 소동을 일으켜요.",
+    dictations: [
+      { before: "지우개를 필통에 두고 한참 찾아서 정말 ", wrong: "어의없다", after: ".", answers: ["어이없다"], explain: "황당하고 기막힐 때는 맷돌 손잡이(어이)에서 온 ‘어이없다’가 맞아요." },
+      { before: "너무 ", wrong: "어의없는", after: " 실수에 웃음이 터졌다.", answers: ["어이없는"], explain: "‘어의’는 임금님 의사! 황당한 일에는 ‘어이없는’이라고 적어요." }
+    ]
+  },
+  4: {
+    monsterCut: 25,
+    monsterDesc: "띄어쓰기 한 칸을 빼먹으면 아빠를 가방에 집어삼키고 나물 산을 만드는 거대 가방 몬스터예요.",
+    dictations: [
+      { before: "", wrong: "아버지 가방에", after: " 들어가신다.", answers: ["아버지가 방에"], explain: "조사 ‘가’는 ‘아버지’에 붙이고 새 단어 ‘방에’를 띄어 ‘아버지가 방에’로 써요." },
+      { before: "목말라요, ", wrong: "나물 좀 줘", after: "!", answers: ["나 물 좀 줘", "나 물 좀 줘요"], explain: "마실 물을 부탁할 때는 ‘나’와 ‘물’을 띄어 ‘나 물 좀 줘’라고 적어요." }
+    ]
+  },
+  5: {
+    monsterCut: 34,
+    monsterDesc: "‘어떻게’와 ‘어떡해’를 헷갈리면 교실을 눈물바다로 만들어 버리는 울보 몬스터예요.",
+    dictations: [
+      { before: "숙제 공책을 집에 두고 왔어, 이제 ", wrong: "어떻게", after: "!", answers: ["어떡해"], explain: "‘어떻게 해’의 줄임말로 문장을 끝맺을 때는 ‘어떡해’가 맞아요." },
+      { before: "이 어려운 문제를 ", wrong: "어떡해", after: " 풀어야 할까?", answers: ["어떻게"], explain: "뒤의 ‘풀어야’를 꾸미며 방법을 물을 때는 ‘어떻게’를 써요." }
+    ]
+  },
+  6: {
+    monsterCut: 43,
+    monsterDesc: "‘웬’과 ‘왠’을 헷갈리면 덩굴 물음표로 공책을 휘감아 버리는 수수께끼 몬스터예요.",
+    dictations: [
+      { before: "네가 이렇게 일찍 등교하다니 ", wrong: "왠일", after: "이야?", answers: ["웬일"], explain: "‘왠지’를 뺀 나머지는 모두 ‘웬’! 따라서 ‘웬일’이 맞아요." },
+      { before: "오늘은 ", wrong: "웬지", after: " 기분이 아주 좋아.", answers: ["왠지"], explain: "‘왜인지’의 줄임말인 ‘왠지’만 ‘ㅙ’를 써요." }
+    ]
+  },
+  7: {
+    monsterCut: 52,
+    monsterDesc: "세상에 없는 글자 ‘됬’에서 태어나 ‘안 되/안 돼’ 혼란 공격을 퍼붓는 몬스터예요.",
+    dictations: [
+      { before: "선생님, 교실 청소 다 ", wrong: "됬어요", after: "!", answers: ["됐어요"], explain: "‘되어+ㅆ어요 → 됐어요’! ‘됬’은 없는 글자예요." },
+      { before: "복도에서 뛰면 절대 안 ", wrong: "되", after: "!", answers: ["돼"], explain: "‘안 해’를 넣어 자연스러우므로 ‘안 돼’가 맞아요." }
+    ]
+  },
+  8: {
+    monsterCut: 62,
+    monsterDesc: "‘며칠’을 ‘몇일’로 적으면 소풍 날짜를 엉뚱하게 뒤섞어 버리는 달력 몬스터예요.",
+    dictations: [
+      { before: "우리 반 소풍이 몇 월 ", wrong: "몇일", after: "이었지?", answers: ["며칠"], explain: "날짜를 물을 때도 예외 없이 무조건 ‘며칠’이에요." },
+      { before: "", wrong: "몇일", after: " 뒤에 재미있는 운동회가 열려요.", answers: ["며칠"], explain: "기간을 말할 때도 언제나 ‘며칠’만 바른 표기예요." }
+    ]
+  },
+  9: {
+    monsterCut: 71,
+    monsterDesc: "‘부치다’와 ‘붙이다’를 헷갈리면 부채와 김치전까지 칠판에 찰싹 붙여 버리는 풀딱지 몬스터예요.",
+    dictations: [
+      { before: "할머니께 드릴 편지를 우체통에 ", wrong: "붙였다", after: ".", answers: ["부쳤다"], explain: "편지나 짐을 보낼 때는 ‘부치다(부쳤다)’를 써요." },
+      { before: "봉투 오른쪽 위에 예쁜 우표를 ", wrong: "부쳤다", after: ".", answers: ["붙였다"], explain: "우표를 봉투에 달라붙게 하는 것은 ‘붙이다(붙였다)’예요." }
+    ]
+  },
+  10: {
+    monsterCut: 82,
+    monsterDesc: "‘안’과 ‘않’을 틀리면 교실을 거꾸로 뒤집어 놓는 청개구리 몬스터예요.",
+    dictations: [
+      { before: "어제 일찍 잤더니 오늘은 졸리지 ", wrong: "안아", after: "!", answers: ["않아"], explain: "‘졸리지 아니해’의 줄임말이므로 ‘않아’가 맞아요." },
+      { before: "오늘은 우산이 없는데 비가 ", wrong: "않", after: " 왔으면 좋겠어.", answers: ["안"], explain: "빼고 읽어도 말이 되는 짧은 부정은 ‘안’이에요." }
+    ]
+  },
+  11: {
+    monsterCut: 91,
+    monsterDesc: "서로 다른 취향과 생각에 빨간 X 도장을 마구 찍어 대는 도장 몬스터예요.",
+    dictations: [
+      { before: "나와 친구는 좋아하는 색깔이 서로 ", wrong: "틀려요", after: ".", answers: ["달라요"], explain: "취향·생각이 같지 않을 때는 ‘다르다(달라요)’를 써요." },
+      { before: "받아쓰기 시험에서 아쉽게 한 문제를 ", wrong: "달랐다", after: ".", answers: ["틀렸다"], explain: "정답에 어긋난 오답에는 ‘틀리다(틀렸다)’가 맞아요." }
+    ]
+  }
+};
+
+EPISODES.forEach(ep => {
+  const extra = EPISODE_EXTRAS[ep.id];
+  if (extra) {
+    ep.monsterCut = extra.monsterCut;
+    ep.monsterDesc = extra.monsterDesc;
+    ep.dictations = extra.dictations;
+  }
+});
+

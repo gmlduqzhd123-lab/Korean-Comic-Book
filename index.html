@@ -28,9 +28,13 @@
 </head>
 <body>
 <div class="dim-overlay" id="dimOverlay" aria-hidden="true"></div>
+<div class="blue-light-overlay" id="blueLightOverlay" aria-hidden="true"></div>
 <div class="immersive-hud" id="immersiveHud">
   <span id="immersiveHudText">001 / 100</span>
   <button class="immersive-hud-btn" id="btnImmersiveExit" type="button">메뉴 보기</button>
+</div>
+<div class="immersive-progress-rail" id="immersiveProgressRail" aria-hidden="true">
+  <div class="immersive-progress-fill" id="immersiveProgressFill"></div>
 </div>
 <div class="app" id="app">
   <div class="progress-rail" title="전체 읽기 진행률" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressRail">
@@ -42,7 +46,7 @@
       <button class="icon-btn icon-only" id="btnToggleSidebar" type="button" title="목차 열기/닫기" aria-label="목차 열기/닫기" aria-expanded="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
-      <button class="brand-btn" id="brandHome" type="button" title="1컷으로 이동">
+      <button class="brand-btn" id="brandHome" type="button" title="표지 · 책장 홈 보기">
         <span class="brand-badge" aria-hidden="true">오</span>
         <h1 class="brand-title">오타 몬스터</h1>
         <span class="brand-sub" id="totalCutsBadge">100컷</span>
@@ -64,7 +68,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
         <span class="btn-label btn-label-lg">비법</span>
       </button>
-      <button class="icon-btn desktop-only-btn" id="btnQuizOpen" type="button" title="오타 몬스터 정화 퀴즈 (Q)">
+      <button class="icon-btn desktop-only-btn" id="btnQuizOpen" type="button" title="오타 몬스터 정화 퀴즈 · 받아쓰기 (Q)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
         <span class="btn-label btn-label-lg">퀴즈</span>
       </button>
@@ -79,7 +83,7 @@
 
       <!-- Unified Reading Comfort Settings Popover -->
       <div class="read-settings-wrap">
-        <button class="icon-btn" id="btnReadSettings" type="button" title="편안한 읽기 설정 (테마·밝기·양면·심리스·몰입)" aria-label="읽기 설정" aria-haspopup="dialog" aria-expanded="false">
+        <button class="icon-btn" id="btnReadSettings" type="button" title="편안한 읽기 설정 (테마·밝기·양면·심리스·화질·효과음)" aria-label="읽기 설정" aria-haspopup="dialog" aria-expanded="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
           <span class="btn-label btn-label-lg">읽기설정</span>
         </button>
@@ -105,6 +109,10 @@
               <input type="range" id="rsBrightnessSlider" min="55" max="100" step="5" value="100" aria-label="화면 밝기 조절">
               <span style="font-size:12px;">🔆</span>
             </div>
+            <label class="rs-toggle-row">
+              <span>블루라이트 차단 필터<span class="rs-toggle-desc">취침 전 눈부심을 줄이는 따뜻한 앰버 톤</span></span>
+              <input type="checkbox" class="rs-switch" id="chkBlueLight">
+            </label>
           </div>
 
           <div class="rs-section">
@@ -120,6 +128,10 @@
             <label class="rs-toggle-row">
               <span>마우스 휠로 컷 넘김<span class="rs-toggle-desc">휠 위/아래로 간편 넘김 (Ctrl+휠은 확대)</span></span>
               <input type="checkbox" class="rs-switch" id="chkWheelNav" checked>
+            </label>
+            <label class="rs-toggle-row">
+              <span>말풍선 돋보기(루페) <span class="kbd-hint">L</span><span class="rs-toggle-desc">커서·길게 누른 부분만 2.2배 확대</span></span>
+              <input type="checkbox" class="rs-switch" id="chkLoupeMode">
             </label>
             <label class="rs-toggle-row">
               <span>몰입 모드 (메뉴 숨기기) <span class="kbd-hint">I</span><span class="rs-toggle-desc">상·하단 바를 숨겨 만화에 집중</span></span>
@@ -144,6 +156,19 @@
               <input type="checkbox" class="rs-switch" id="chkWtAutoAppend" checked>
             </label>
           </div>
+
+          <div class="rs-section">
+            <div class="rs-label"><span>화질 · 데이터 &amp; 효과음</span><span id="rsQualityVal">고화질</span></div>
+            <div class="rs-seg" style="grid-template-columns:1fr 1fr;" id="rsQualityGroup">
+              <button class="rs-seg-btn active" data-img-quality="high" type="button">고화질 (1600px)</button>
+              <button class="rs-seg-btn" data-img-quality="saver" type="button">절약 (800px)</button>
+            </div>
+            <button class="icon-btn compact" id="btnPreloadEpisode" type="button" style="width:100%;">⚡ 현재 화 이미지 미리 불러오기</button>
+            <label class="rs-toggle-row">
+              <span>퀴즈·정화 효과음 (SFX)<span class="rs-toggle-desc">정답·완독·타이머 종료 시 경쾌한 알림음</span></span>
+              <input type="checkbox" class="rs-switch" id="chkSfxEnabled">
+            </label>
+          </div>
         </div>
       </div>
 
@@ -159,12 +184,26 @@
           <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
         </button>
         <div class="more-popover" id="morePopover" role="menu">
+          <button class="popover-item" id="menuHomeView" type="button" role="menuitem">
+            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>표지 · 11화 책장 홈</span>
+          </button>
+          <button class="popover-item" id="menuBestiary" type="button" role="menuitem">
+            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L15 8l6 1-4.5 4.2L18 20l-6-3.2L6 20l1.5-6.8L3 9l6-1z"/></svg>오타 몬스터 11종 도감</span>
+            <span class="kbd-hint">C</span>
+          </button>
+          <button class="popover-item" id="menuStudySheet" type="button" role="menuitem">
+            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>11화 요약 학습지 인쇄</span>
+          </button>
+          <button class="popover-item" id="menuClassGame" type="button" role="menuitem">
+            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>학급 점수판 · 타이머</span>
+          </button>
+          <div class="popover-sep"></div>
           <button class="popover-item mobile-only-item" id="menuStudyTip" type="button" role="menuitem">
             <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>맞춤법 핵심 비법</span>
             <span class="kbd-hint">T</span>
           </button>
           <button class="popover-item mobile-only-item" id="menuQuizOpen" type="button" role="menuitem">
-            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>정화 퀴즈 도전</span>
+            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>정화 퀴즈 · 받아쓰기</span>
             <span class="kbd-hint">Q</span>
           </button>
           <button class="popover-item mobile-only-item" id="menuGridOpen" type="button" role="menuitem">
@@ -199,6 +238,9 @@
           </button>
           <button class="popover-item" id="menuCopyLink" type="button" role="menuitem">
             <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>현재 컷 링크 복사</span>
+          </button>
+          <button class="popover-item" id="menuBackupOpen" type="button" role="menuitem">
+            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>진도 백업 · 기기 동기화</span>
           </button>
           <button class="popover-item" id="menuShortcuts" type="button" role="menuitem">
             <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>단축키 안내</span>
@@ -263,6 +305,45 @@
         </div>
       </div>
 
+      <!-- Classroom 2-Team Scoreboard & Countdown Timer Bar -->
+      <div class="class-game-bar" id="classGameBar" aria-label="학급 퀴즈 점수판 및 타이머">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="team-box team-a">
+            <input type="text" class="team-name-input" id="teamAName" value="청팀" maxlength="10" aria-label="A팀 이름">
+            <span class="team-score-val" id="teamAScore">0</span>
+            <button class="team-mini-btn" data-team="a" data-delta="-1" type="button">-1</button>
+            <button class="team-mini-btn" data-team="a" data-delta="1" type="button">+1</button>
+            <button class="team-mini-btn" data-team="a" data-delta="5" type="button">+5</button>
+          </div>
+          <div class="team-box team-b">
+            <input type="text" class="team-name-input" id="teamBName" value="백팀" maxlength="10" aria-label="B팀 이름">
+            <span class="team-score-val" id="teamBScore">0</span>
+            <button class="team-mini-btn" data-team="b" data-delta="-1" type="button">-1</button>
+            <button class="team-mini-btn" data-team="b" data-delta="1" type="button">+1</button>
+            <button class="team-mini-btn" data-team="b" data-delta="5" type="button">+5</button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <div class="timer-box">
+            <span>⏱</span>
+            <span class="timer-display" id="classTimerDisplay">00:15</span>
+            <select class="autoplay-select" id="classTimerPreset" aria-label="타이머 시간">
+              <option value="10">10초</option>
+              <option value="15" selected>15초</option>
+              <option value="30">30초</option>
+              <option value="60">60초</option>
+            </select>
+            <button class="icon-btn compact active" id="btnClassTimerStart" type="button">시작</button>
+            <button class="icon-btn compact" id="btnClassTimerReset" type="button">초기화</button>
+          </div>
+          <button class="icon-btn compact" id="btnClassScoreReset" type="button" title="점수 초기화">점수 리셋</button>
+          <button class="icon-btn compact" id="btnClassGameClose" type="button" title="점수판 닫기">닫기</button>
+        </div>
+      </div>
+
+      <!-- Home / Visual Bookcase View -->
+      <div class="home-view" id="homeView" aria-label="표지 및 11화 책장 홈"></div>
+
       <!-- Slide Mode -->
       <div class="slide-view" id="slideView">
         <div class="slide-meta-bar">
@@ -280,12 +361,16 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
               <span class="tool-text-sm" id="hideTitleLabel">가리기</span>
             </button>
+            <button class="icon-btn compact" id="btnLoupeToggle" type="button" title="말풍선 돋보기 켜기/끄기 (L · 모바일 길게 누르기)" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>
+              <span class="tool-text-sm">돋보기</span>
+            </button>
             <button class="icon-btn compact" id="btnNoteToggle" type="button" title="이 컷 한 줄 메모(오답 노트)" aria-pressed="false">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
               <span class="tool-text-sm">메모</span>
               <span class="btn-dot" aria-hidden="true"></span>
             </button>
-            <button class="icon-btn compact" id="btnDrawToggle" type="button" title="수업용 형광펜/판서 도구 (D)" aria-pressed="false">
+            <button class="icon-btn compact" id="btnDrawToggle" type="button" title="수업용 형광펜 · 판서 · 말풍선 가림막 (D)" aria-pressed="false">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
               <span class="tool-text-sm">판서</span>
             </button>
@@ -322,7 +407,11 @@
                   <span id="loadingText">만화를 불러오는 중...</span>
                 </div>
                 <img class="comic-img hidden" id="comicImg" alt="오타 몬스터 학습만화 컷" draggable="false">
-                <span class="spread-cut-badge" id="spreadBadge1">001컷</span>
+                <div class="spread-pane-bar">
+                  <span id="spreadBadge1">001컷</span>
+                  <button class="spread-pane-btn" id="btnSpreadBm1" type="button" title="왼쪽 컷 즐겨찾기">☆</button>
+                  <a class="spread-pane-btn" id="btnSpreadOrig1" href="#" target="_blank" rel="noopener noreferrer" title="왼쪽 컷 원본">↗</a>
+                </div>
                 <div class="error-state" id="errorState">
                   <div class="error-icon">!</div>
                   <div class="error-title">이미지를 바로 불러오지 못했어요</div>
@@ -342,7 +431,11 @@
                   <span id="loadingText2">다음 컷 불러오는 중...</span>
                 </div>
                 <img class="comic-img hidden" id="comicImg2" alt="오타 몬스터 학습만화 다음 컷" draggable="false">
-                <span class="spread-cut-badge" id="spreadBadge2">002컷</span>
+                <div class="spread-pane-bar">
+                  <span id="spreadBadge2">002컷</span>
+                  <button class="spread-pane-btn" id="btnSpreadBm2" type="button" title="오른쪽 컷 즐겨찾기">☆</button>
+                  <a class="spread-pane-btn" id="btnSpreadOrig2" href="#" target="_blank" rel="noopener noreferrer" title="오른쪽 컷 원본">↗</a>
+                </div>
                 <div class="error-state" id="errorState2">
                   <div class="error-icon">!</div>
                   <div class="error-title">오른쪽 컷을 불러오지 못했어요</div>
@@ -355,7 +448,11 @@
             </div>
 
             <div class="tap-zone-flash" id="tapZoneFlash" aria-hidden="true"></div>
+            <div class="loupe-lens" id="loupeLens" aria-hidden="true"></div>
             <canvas class="draw-canvas" id="drawCanvas"></canvas>
+            <div class="mask-layer" id="maskLayer" aria-label="말풍선 가림막 영역">
+              <div class="mask-preview-rect" id="maskPreviewRect"></div>
+            </div>
 
             <div class="autoplay-pill" id="autoplayPill">
               <span>▶ 자동 넘김 중</span>
@@ -376,14 +473,17 @@
               </div>
             </div>
 
-            <div class="draw-toolbar" id="drawToolbar" aria-label="판서 도구">
+            <div class="draw-toolbar" id="drawToolbar" aria-label="판서 및 말풍선 가림막 도구">
               <button class="pen-swatch active" data-pen="highlighter" type="button" title="노랑 형광펜" aria-label="노랑 형광펜" style="background:rgba(250,204,21,0.75);"></button>
               <button class="pen-swatch" data-pen="red" type="button" title="빨강 펜" aria-label="빨강 펜" style="background:#EF4444;"></button>
               <button class="pen-swatch" data-pen="blue" type="button" title="파랑 펜" aria-label="파랑 펜" style="background:#2563EB;"></button>
               <button class="pen-swatch" data-pen="green" type="button" title="초록 펜" aria-label="초록 펜" style="background:#10B981;"></button>
               <span class="draw-sep"></span>
+              <button class="icon-btn compact" id="btnDrawMaskTool" type="button" title="드래그해 말풍선 가림막 만들기 (클릭해 공개)" aria-pressed="false">■ 가림막</button>
+              <button class="icon-btn compact active" id="btnDrawPersist" type="button" title="컷 이동 후 돌아와도 판서·가림막 유지" aria-pressed="true">컷별 유지</button>
               <button class="icon-btn compact" id="btnDrawUndo" type="button" title="실행 취소">되돌리기</button>
-              <button class="icon-btn compact" id="btnDrawClear" type="button" title="모두 지우기">지우기</button>
+              <button class="icon-btn compact" id="btnDrawClear" type="button" title="이 컷 판서·가림막 지우기">지우기</button>
+              <button class="icon-btn compact" id="btnDrawExport" type="button" title="판서 이미지 저장 (PNG)">📷 저장</button>
               <button class="icon-btn compact active" id="btnDrawDone" type="button">완료</button>
             </div>
           </div>
@@ -431,6 +531,14 @@
 
       <!-- Webtoon Mode -->
       <div class="webtoon-view" id="webtoonView" aria-label="웹툰 세로 스크롤 뷰"></div>
+
+      <!-- Webtoon Floating Quick Dock -->
+      <div class="wt-float-dock" id="wtFloatDock" aria-label="웹툰 빠른 이동">
+        <span class="wt-dock-label" id="wtDockLabel">1화 · 001컷</span>
+        <button class="icon-btn compact icon-only" id="btnWtDockPrev" type="button" title="이전 화" aria-label="이전 화">←</button>
+        <button class="icon-btn compact icon-only" id="btnWtDockNext" type="button" title="다음 화" aria-label="다음 화">→</button>
+        <button class="icon-btn compact active" id="btnWtDockTop" type="button" title="맨 위로 스크롤">↑ 맨 위</button>
+      </div>
     </section>
   </div>
 </div>
@@ -520,12 +628,14 @@
         <div class="shortcut-row"><span>슬라이드 ↔ 웹툰 전환</span><span class="shortcut-keys"><kbd>M</kbd></span></div>
         <div class="shortcut-row"><span>양면(2컷) 펼침 보기</span><span class="shortcut-keys"><kbd>S</kbd></span></div>
         <div class="shortcut-row"><span>몰입 모드 (메뉴 숨기기)</span><span class="shortcut-keys"><kbd>I</kbd></span></div>
+        <div class="shortcut-row"><span>말풍선 돋보기(루페)</span><span class="shortcut-keys"><kbd>L</kbd></span></div>
         <div class="shortcut-row"><span>즐겨찾기 토글</span><span class="shortcut-keys"><kbd>B</kbd></span></div>
         <div class="shortcut-row"><span>제목·주제 가리기</span><span class="shortcut-keys"><kbd>H</kbd></span></div>
         <div class="shortcut-row"><span>수업(발표) 모드</span><span class="shortcut-keys"><kbd>P</kbd></span></div>
-        <div class="shortcut-row"><span>형광펜 / 판서 모드</span><span class="shortcut-keys"><kbd>D</kbd></span></div>
+        <div class="shortcut-row"><span>판서 · 말풍선 가림막</span><span class="shortcut-keys"><kbd>D</kbd></span></div>
         <div class="shortcut-row"><span>맞춤법 핵심 비법</span><span class="shortcut-keys"><kbd>T</kbd></span></div>
-        <div class="shortcut-row"><span>오타 몬스터 정화 퀴즈</span><span class="shortcut-keys"><kbd>Q</kbd></span></div>
+        <div class="shortcut-row"><span>정화 퀴즈 · 받아쓰기</span><span class="shortcut-keys"><kbd>Q</kbd></span></div>
+        <div class="shortcut-row"><span>오타 몬스터 11종 도감</span><span class="shortcut-keys"><kbd>C</kbd></span></div>
         <div class="shortcut-row"><span>전체 100컷 목록</span><span class="shortcut-keys"><kbd>G</kbd></span></div>
         <div class="shortcut-row"><span>확대 / 축소 / 초기화</span><span class="shortcut-keys"><kbd>+</kbd><kbd>-</kbd><kbd>Z</kbd></span></div>
         <div class="shortcut-row"><span>전체화면 전환</span><span class="shortcut-keys"><kbd>F</kbd></span></div>
@@ -533,7 +643,7 @@
         <div class="shortcut-row"><span>모달·몰입·판서·수업 닫기</span><span class="shortcut-keys"><kbd>Esc</kbd></span></div>
       </div>
       <p style="margin:14px 0 0;font-size:12.5px;color:var(--ink-muted);font-weight:600;line-height:1.5;">
-        팁: 슬라이드 화면의 <strong>좌/우 가장자리를 탭</strong>하면 이전·다음 컷으로, <strong>가운데를 탭</strong>하면 몰입 모드로 전환돼요. <strong>마우스 휠</strong>로 간편 넘김, <strong>더블클릭</strong> 또는 <strong>Ctrl + 휠</strong>(모바일 핀치)로 확대·축소할 수 있어요.
+        팁: 슬라이드 화면의 <strong>좌/우 가장자리를 탭</strong>하면 이전·다음 컷으로, <strong>가운데를 탭</strong>하면 몰입 모드로 전환돼요. 모바일에서는 만화를 <strong>길게 누르면 말풍선 돋보기</strong>가 열리고, PC에서는 <strong>마우스 휠</strong>로 컷을 넘길 수 있어요.
       </p>
     </div>
   </div>
@@ -557,12 +667,70 @@
         </button>
         <button class="reset-card-btn" id="btnResetQuizzesOnly" type="button">
           <div class="reset-card-title">퀴즈 정화 기록만 초기화</div>
-          <div class="reset-card-desc">11화별 오타 몬스터 정화 퀴즈 점수를 초기화해요.</div>
+          <div class="reset-card-desc">11화별 오타 몬스터 정화 퀴즈·받아쓰기 점수를 초기화해요.</div>
         </button>
         <button class="reset-card-btn danger" id="btnResetEverything" type="button">
           <div class="reset-card-title" style="color:var(--rose);">모든 학습 기록 전체 초기화</div>
           <div class="reset-card-desc">읽음, 즐겨찾기, 컷 메모, 퀴즈 기록, 임명장 이름을 모두 비웁니다.</div>
         </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 7. Monster Bestiary Modal (11종 오타 몬스터 도감) -->
+<div class="modal-overlay" id="bestiaryModal" role="dialog" aria-modal="true" aria-labelledby="bestiaryModalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="bestiaryModalTitle">👾 오타 몬스터 11종 도감</h3>
+      <button class="icon-btn compact" id="btnBestiaryClose" type="button">닫기</button>
+    </div>
+    <div class="modal-body" id="bestiaryBody"></div>
+  </div>
+</div>
+
+<!-- 8. Printable 11-Episode Study Sheet Modal -->
+<div class="modal-overlay" id="sheetModal" role="dialog" aria-modal="true" aria-labelledby="sheetModalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="sheetModalTitle">📄 11화 우리말 맞춤법 핵심 요약 학습지</h3>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="icon-btn compact active" id="btnPrintSheet" type="button">🖨 A4 인쇄 / PDF 저장</button>
+        <button class="icon-btn compact" id="btnSheetClose" type="button">닫기</button>
+      </div>
+    </div>
+    <div class="modal-body" id="sheetBody"></div>
+  </div>
+</div>
+
+<!-- 9. Progress Backup & Device Sync Modal -->
+<div class="modal-overlay" id="backupModal" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
+  <div class="modal modal-md">
+    <div class="modal-head">
+      <h3 id="backupModalTitle">💾 학습 진도 백업 · 기기 간 동기화</h3>
+      <button class="icon-btn compact" id="btnBackupClose" type="button">닫기</button>
+    </div>
+    <div class="modal-body">
+      <div class="backup-section">
+        <h4>1. 짧은 동기화 코드로 옮기기 (PC ↔ 스마트폰)</h4>
+        <p>아래 코드를 복사해 다른 기기의 같은 칸에 붙여 넣고 <strong>‘코드로 불러오기’</strong>를 누르면 읽음·즐겨찾기·퀴즈 정화 기록이 그대로 옮겨져요.</p>
+        <textarea class="sync-code-area" id="syncCodeArea" placeholder="동기화 코드가 여기에 생성되거나, 다른 기기에서 복사한 코드를 붙여 넣으세요..."></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="nav-btn-mobile" id="btnCopySyncCode" type="button">📋 내 진도 코드 복사</button>
+          <button class="nav-btn-mobile secondary" id="btnApplySyncCode" type="button">📥 붙여 넣은 코드 적용</button>
+        </div>
+      </div>
+
+      <div class="backup-section" style="margin-bottom:0;">
+        <h4>2. JSON 파일로 전체 백업 / 복원 (메모 포함)</h4>
+        <p>컷별 메모, 임명장 이름, 읽기 설정까지 모두 파일로 저장해 안전하게 보관할 수 있어요.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button class="nav-btn-mobile mint" id="btnExportJson" type="button">⬇ 백업 파일 저장 (.json)</button>
+          <label class="nav-btn-mobile secondary" style="cursor:pointer;">
+            ⬆ 백업 파일 불러오기
+            <input type="file" id="inputImportJson" accept=".json,application/json" style="display:none;">
+          </label>
+        </div>
       </div>
     </div>
   </div>
@@ -577,5 +745,6 @@
 <script src="ys-qr.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
+<script src="features.js"></script>
 </body>
 </html>
