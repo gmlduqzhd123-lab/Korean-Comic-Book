@@ -37,8 +37,43 @@
   --radius-sm: 10px;
   --sidebar-w: 304px;
   --header-h: 58px;
+  --wt-max-w: 780px;
   --font-sans: "Noto Sans KR", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, -apple-system, sans-serif;
   --font-display: "Jua", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+}
+
+/* Warm Paper (Sepia) Theme for comfortable long reading */
+[data-theme="sepia"] {
+  --bg: #F3E9D2;
+  --surface: #FAF2E1;
+  --surface-soft: #EDE0C4;
+  --surface-hover: #E3D3B1;
+  --surface-canvas: #EBE0C7;
+  --surface-elevated: #FDF7EA;
+  --ink: #382B1E;
+  --ink-muted: #6C5A46;
+  --ink-subtle: #8C7860;
+  --primary: #B45309;
+  --primary-hover: #92400E;
+  --primary-soft: #FDE68A;
+  --primary-ink: #78350F;
+  --accent: #C2410C;
+  --accent-bright: #EA580C;
+  --accent-soft: #FFEDD5;
+  --accent-ink: #9A3412;
+  --mint: #15803D;
+  --mint-bright: #22C55E;
+  --mint-soft: #DCFCE7;
+  --mint-ink: #166534;
+  --rose: #B91C1C;
+  --rose-soft: #FEE2E2;
+  --rose-ink: #7F1D1D;
+  --border: #DCCBA9;
+  --border-strong: #C6B18B;
+  --backdrop: rgba(42, 31, 18, 0.5);
+  --shadow-sm: 0 1px 3px rgba(56, 43, 30, 0.08);
+  --shadow-md: 0 8px 24px rgba(56, 43, 30, 0.11);
+  --shadow-lg: 0 18px 44px rgba(56, 43, 30, 0.16);
 }
 
 /* Dark Theme & Presenter Mode share cohesive high-contrast dark tokens (no purple-on-dark) */
@@ -1639,9 +1674,20 @@ button, input, select, textarea {
   display: flex;
 }
 
+.webtoon-view > *,
+.wt-header,
+.wt-comfort-bar,
+.wt-card,
+.wt-study-box,
+.wt-nav-footer,
+.wt-ep-divider,
+.wt-next-sentinel {
+  flex-shrink: 0;
+}
+
 .wt-header {
   width: 100%;
-  max-width: 780px;
+  max-width: var(--wt-max-w, 780px);
   background: var(--surface);
   border: 1.5px solid var(--border);
   border-radius: var(--radius);
@@ -1676,7 +1722,7 @@ button, input, select, textarea {
 
 .wt-card {
   width: 100%;
-  max-width: 780px;
+  max-width: var(--wt-max-w, 780px);
   background: var(--surface);
   border: 1.5px solid var(--border);
   border-radius: var(--radius);
@@ -1781,7 +1827,7 @@ button, input, select, textarea {
 
 .wt-study-box {
   width: 100%;
-  max-width: 780px;
+  max-width: var(--wt-max-w, 780px);
   background: var(--surface);
   border: 1.5px solid var(--mint);
   border-radius: var(--radius);
@@ -1810,7 +1856,7 @@ button, input, select, textarea {
 
 .wt-nav-footer {
   width: 100%;
-  max-width: 780px;
+  max-width: var(--wt-max-w, 780px);
   display: flex;
   justify-content: space-between;
   gap: 10px;
@@ -2591,6 +2637,473 @@ body.presenter .canvas-area {
 }
 
 /* ==========================================================================
+   Reading Comfort: Dimmer, Sepia Tone, Settings Panel, Immersive, Spread, Seamless Webtoon
+   ========================================================================== */
+.dim-overlay {
+  position: fixed;
+  inset: 0;
+  background: #000000;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 999;
+  transition: opacity 0.15s ease;
+}
+
+[data-theme="sepia"] .comic-img,
+[data-theme="sepia"] .wt-img-wrap img {
+  filter: sepia(0.09) contrast(0.97) brightness(0.98);
+}
+
+/* Reading Settings Popover */
+.read-settings-wrap {
+  position: relative;
+}
+
+.read-settings-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 304px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+  background: var(--surface-elevated);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  padding: 14px;
+  display: none;
+  flex-direction: column;
+  gap: 13px;
+  z-index: 75;
+}
+
+.read-settings-popover.show {
+  display: flex;
+  animation: popIn 0.14s ease-out;
+}
+
+.rs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.rs-head strong {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.rs-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rs-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rs-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  background: var(--surface-soft);
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.rs-seg.cols-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.rs-seg-btn {
+  height: 30px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s;
+}
+
+.rs-seg-btn:hover {
+  color: var(--ink);
+}
+
+.rs-seg-btn.active {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.rs-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rs-slider-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.rs-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 2px;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.rs-toggle-desc {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-subtle);
+  margin-top: 1px;
+}
+
+.rs-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.16s ease;
+}
+
+.rs-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.16s ease;
+}
+
+.rs-switch:checked {
+  background: var(--primary);
+}
+
+.rs-switch:checked::after {
+  transform: translateX(16px);
+}
+
+/* Immersive Reading Mode (UI Auto-Hide) */
+body.immersive .topbar,
+body.immersive .sidebar,
+body.immersive .sidebar-backdrop,
+body.immersive .resume-banner,
+body.immersive .review-banner,
+body.immersive .slide-meta-bar,
+body.immersive .note-drawer,
+body.immersive .bottombar,
+body.immersive .wt-comfort-bar {
+  display: none !important;
+}
+
+body.immersive .canvas-area {
+  padding: 4px !important;
+}
+
+body.immersive .img-frame {
+  border-radius: 10px;
+  border-color: transparent;
+}
+
+body.immersive .webtoon-view {
+  padding-top: 8px;
+}
+
+.immersive-hud {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 60;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #F8FAFC;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(8px);
+}
+
+body.immersive .immersive-hud {
+  display: inline-flex;
+  animation: popIn 0.16s ease-out;
+}
+
+.immersive-hud-btn {
+  border: none;
+  background: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.immersive-hud-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Tap Zone Subtle Visual Feedback */
+.tap-zone-flash {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%) scale(0.9);
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.56);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 900;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 9;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.tap-zone-flash.left { left: 18px; }
+.tap-zone-flash.right { right: 18px; }
+.tap-zone-flash.center { left: 50%; transform: translate(-50%, -50%) scale(0.9); width: auto; padding: 0 16px; height: 40px; border-radius: 999px; font-size: 13px; }
+
+.tap-zone-flash.show {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+}
+
+.tap-zone-flash.center.show {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* 2-Page Spread (Dual-Pane) Layout for Wide Screens */
+.spread-stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  transition: transform 0.16s ease;
+  transform-origin: center center;
+}
+
+.spread-stage.dragging {
+  transition: none;
+}
+
+.spread-pane {
+  position: relative;
+  flex: 1 1 100%;
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spread-pane-second {
+  display: none;
+}
+
+.img-frame.spread-mode .spread-stage {
+  gap: 10px;
+  padding: 6px 10px;
+}
+
+.img-frame.spread-mode .spread-pane {
+  flex: 1 1 50%;
+}
+
+.img-frame.spread-mode .spread-pane-second {
+  display: flex;
+}
+
+.spread-pane .comic-img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.spread-cut-badge {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  z-index: 4;
+  display: none;
+  pointer-events: none;
+}
+
+.img-frame.spread-mode .spread-cut-badge {
+  display: inline-block;
+}
+
+/* Webtoon Quick Comfort Bar, Seamless Mode & Continuous Episode Divider */
+.wt-comfort-bar {
+  width: 100%;
+  max-width: var(--wt-max-w, 780px);
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  box-shadow: var(--shadow-sm);
+}
+
+.wt-comfort-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.wt-comfort-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-muted);
+}
+
+.webtoon-view.wt-seamless {
+  gap: 0;
+}
+
+.webtoon-view.wt-seamless .wt-header,
+.webtoon-view.wt-seamless .wt-comfort-bar,
+.webtoon-view.wt-seamless .wt-study-box,
+.webtoon-view.wt-seamless .wt-nav-footer,
+.webtoon-view.wt-seamless .wt-ep-divider {
+  margin-bottom: 14px;
+}
+
+.webtoon-view.wt-seamless .wt-study-box {
+  margin-top: 14px;
+}
+
+.webtoon-view.wt-seamless .wt-card {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.webtoon-view.wt-seamless .wt-card.is-current {
+  border: none;
+}
+
+.webtoon-view.wt-seamless .wt-card-bar {
+  display: none;
+}
+
+.webtoon-view.wt-seamless .wt-img-wrap {
+  position: relative;
+}
+
+.wt-seamless-badge {
+  display: none;
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.62);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.webtoon-view.wt-seamless .wt-seamless-badge {
+  display: inline-block;
+}
+
+.wt-ep-divider {
+  width: 100%;
+  max-width: var(--wt-max-w, 780px);
+  margin-top: 22px;
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1.5px solid var(--primary);
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  box-shadow: var(--shadow-sm);
+}
+
+.wt-ep-divider h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.wt-ep-divider p {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.wt-next-sentinel {
+  width: 100%;
+  max-width: var(--wt-max-w, 780px);
+  padding: 16px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+/* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
 @media (max-width: 1120px) {
@@ -2688,27 +3201,35 @@ body.presenter .canvas-area {
 
 @media (max-width: 560px) {
   .topbar {
-    padding: 0 8px;
-    gap: 5px;
+    padding: 0 6px;
+    gap: 4px;
   }
 
   .brand-badge {
-    width: 30px;
-    height: 30px;
-    font-size: 16px;
-    border-radius: 9px;
+    width: 28px;
+    height: 28px;
+    font-size: 15px;
+    border-radius: 8px;
   }
 
   .ep-select {
-    max-width: 136px;
-    height: 34px;
+    max-width: 96px;
+    min-width: 68px;
+    height: 32px;
+    padding: 0 5px;
+    font-size: 11.5px;
+  }
+
+  .topbar .icon-btn {
+    height: 32px;
+    min-width: 32px;
     padding: 0 6px;
-    font-size: 12px;
   }
 
   .seg-btn {
-    padding: 0 8px;
-    font-size: 12px;
+    padding: 0 7px;
+    font-size: 11.5px;
+    height: 26px;
   }
 
   .slide-meta-bar {

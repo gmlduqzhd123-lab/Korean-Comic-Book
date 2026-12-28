@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
 <meta name="description" content="오타 몬스터 우리말 학습만화 100컷 뷰어 — 슬라이드·웹툰 보기, 수업 모드, 맞춤법 핵심 비법 카드, 오타 몬스터 정화 퀴즈, 말끝 수호대 임명장까지 한 번에 즐겨 보세요.">
 <title>오타 몬스터 우리말 학습만화 뷰어 (100컷)</title>
+<meta name="theme-color" content="#2563EB" id="metaThemeColor">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="오타 몬스터">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563EB'/%3E%3Cstop offset='100%25' stop-color='%230EA5E9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='43' font-family='sans-serif' font-size='34' font-weight='900' fill='white' text-anchor='middle'%3E%EC%98%A4%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,6 +18,11 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div class="dim-overlay" id="dimOverlay" aria-hidden="true"></div>
+<div class="immersive-hud" id="immersiveHud">
+  <span id="immersiveHudText">001 / 100</span>
+  <button class="immersive-hud-btn" id="btnImmersiveExit" type="button">메뉴 보기</button>
+</div>
 <div class="app" id="app">
   <div class="progress-rail" title="전체 읽기 진행률" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressRail">
     <div class="progress-fill" id="progressFill"></div>
@@ -54,7 +65,78 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
         <span class="btn-label">수업모드</span>
       </button>
-      <button class="icon-btn icon-only desktop-only-btn" id="btnThemeToggle" type="button" title="다크 모드 전환" aria-label="다크 모드 전환" aria-pressed="false">
+
+      <!-- Unified Reading Comfort Settings Popover -->
+      <div class="read-settings-wrap">
+        <button class="icon-btn" id="btnReadSettings" type="button" title="편안한 읽기 설정 (테마·밝기·양면·심리스·몰입)" aria-label="읽기 설정" aria-haspopup="dialog" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span class="btn-label btn-label-lg">읽기설정</span>
+        </button>
+        <div class="read-settings-popover" id="readSettingsPopover" role="dialog" aria-label="편안한 읽기 설정">
+          <div class="rs-head">
+            <strong>📖 편안한 읽기 설정</strong>
+            <button class="icon-btn compact" id="btnCloseReadSettings" type="button">닫기</button>
+          </div>
+
+          <div class="rs-section">
+            <div class="rs-label"><span>화면 테마</span><span id="rsThemeName">라이트</span></div>
+            <div class="rs-seg" id="rsThemeGroup">
+              <button class="rs-seg-btn active" data-theme-pick="light" type="button">☀ 라이트</button>
+              <button class="rs-seg-btn" data-theme-pick="sepia" type="button">📜 세피아</button>
+              <button class="rs-seg-btn" data-theme-pick="dark" type="button">🌙 다크</button>
+            </div>
+          </div>
+
+          <div class="rs-section">
+            <div class="rs-label"><span>화면 밝기 (눈 보호)</span><span id="rsBrightnessVal">100%</span></div>
+            <div class="rs-slider-row">
+              <span style="font-size:12px;">🔅</span>
+              <input type="range" id="rsBrightnessSlider" min="55" max="100" step="5" value="100" aria-label="화면 밝기 조절">
+              <span style="font-size:12px;">🔆</span>
+            </div>
+          </div>
+
+          <div class="rs-section">
+            <div class="rs-label"><span>슬라이드 읽기</span></div>
+            <label class="rs-toggle-row">
+              <span>양면(2컷) 펼침 보기 <span class="kbd-hint">S</span><span class="rs-toggle-desc">넓은 화면에서 2컷씩 책처럼 보기</span></span>
+              <input type="checkbox" class="rs-switch" id="chkSpreadMode">
+            </label>
+            <label class="rs-toggle-row">
+              <span>화면 탭 한 손 넘김<span class="rs-toggle-desc">좌: 이전 · 중앙: 몰입 · 우: 다음</span></span>
+              <input type="checkbox" class="rs-switch" id="chkTapNav" checked>
+            </label>
+            <label class="rs-toggle-row">
+              <span>마우스 휠로 컷 넘김<span class="rs-toggle-desc">휠 위/아래로 간편 넘김 (Ctrl+휠은 확대)</span></span>
+              <input type="checkbox" class="rs-switch" id="chkWheelNav" checked>
+            </label>
+            <label class="rs-toggle-row">
+              <span>몰입 모드 (메뉴 숨기기) <span class="kbd-hint">I</span><span class="rs-toggle-desc">상·하단 바를 숨겨 만화에 집중</span></span>
+              <input type="checkbox" class="rs-switch" id="chkImmersiveMode">
+            </label>
+          </div>
+
+          <div class="rs-section">
+            <div class="rs-label"><span>웹툰 읽기</span><span id="rsWtWidthVal">보통 (780px)</span></div>
+            <div class="rs-seg cols-4" id="rsWtWidthGroup">
+              <button class="rs-seg-btn" data-wt-width="narrow" type="button">좁게</button>
+              <button class="rs-seg-btn active" data-wt-width="normal" type="button">보통</button>
+              <button class="rs-seg-btn" data-wt-width="wide" type="button">넓게</button>
+              <button class="rs-seg-btn" data-wt-width="full" type="button">최대</button>
+            </div>
+            <label class="rs-toggle-row">
+              <span>심리스 보기 (제목 바 숨김)<span class="rs-toggle-desc">컷 사이 여백·헤더 없이 매끄럽게</span></span>
+              <input type="checkbox" class="rs-switch" id="chkWtSeamless">
+            </label>
+            <label class="rs-toggle-row">
+              <span>다음 화 자동 이어보기<span class="rs-toggle-desc">끝까지 스크롤하면 다음 화 자동 연결</span></span>
+              <input type="checkbox" class="rs-switch" id="chkWtAutoAppend" checked>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <button class="icon-btn icon-only desktop-only-btn" id="btnThemeToggle" type="button" title="테마 순환 (라이트 → 세피아 → 다크)" aria-label="화면 테마 전환" aria-pressed="false">
         <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
       <button class="icon-btn icon-only desktop-only-btn" id="btnFullscreen" type="button" title="전체화면 (F)" aria-label="전체화면 전환" aria-pressed="false">
@@ -83,13 +165,24 @@
             <span class="kbd-hint">P</span>
           </button>
           <button class="popover-item mobile-only-item" id="menuThemeToggle" type="button" role="menuitem">
-            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>다크 모드 전환</span>
+            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>테마 순환 (라이트·세피아·다크)</span>
           </button>
           <button class="popover-item mobile-only-item" id="menuFullscreen" type="button" role="menuitem">
             <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>전체화면</span>
             <span class="kbd-hint">F</span>
           </button>
           <div class="popover-sep mobile-only-item"></div>
+          <button class="popover-item" id="menuImmersive" type="button" role="menuitem">
+            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 9h6v6H9z"/></svg>몰입 모드 (메뉴 숨기기)</span>
+            <span class="kbd-hint">I</span>
+          </button>
+          <button class="popover-item" id="menuSpreadMode" type="button" role="menuitem">
+            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>양면(2컷) 펼침 보기</span>
+            <span class="kbd-hint">S</span>
+          </button>
+          <button class="popover-item" id="menuInstallPwa" type="button" role="menuitem" style="display:none;">
+            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>홈 화면에 앱 설치</span>
+          </button>
           <button class="popover-item" id="menuCertOpen" type="button" role="menuitem">
             <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>말끝 수호대 임명장</span>
           </button>
@@ -213,13 +306,46 @@
           </button>
 
           <div class="img-frame" id="imgFrame">
-            <div class="loading-state" id="loadingState">
-              <div class="spinner"></div>
-              <span id="loadingText">만화를 불러오는 중...</span>
+            <div class="spread-stage" id="spreadStage">
+              <div class="spread-pane" id="spreadPane1">
+                <div class="loading-state" id="loadingState">
+                  <div class="spinner"></div>
+                  <span id="loadingText">만화를 불러오는 중...</span>
+                </div>
+                <img class="comic-img hidden" id="comicImg" alt="오타 몬스터 학습만화 컷" draggable="false">
+                <span class="spread-cut-badge" id="spreadBadge1">001컷</span>
+                <div class="error-state" id="errorState">
+                  <div class="error-icon">!</div>
+                  <div class="error-title">이미지를 바로 불러오지 못했어요</div>
+                  <div class="error-desc">
+                    구글 드라이브 폴더의 공유 권한이 <strong>‘제한됨’</strong>이거나 일시적 네트워크 지연일 수 있어요. 다시 시도하거나 구글 드라이브에서 원본을 바로 열어 보세요.
+                  </div>
+                  <div class="error-actions">
+                    <button class="icon-btn active" id="btnRetryImg" type="button">다시 시도</button>
+                    <a class="icon-btn" id="btnFallbackDrive" href="#" target="_blank" rel="noopener noreferrer">구글 드라이브에서 원본 보기 ↗</a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="spread-pane spread-pane-second" id="spreadPane2">
+                <div class="loading-state hidden" id="loadingState2">
+                  <div class="spinner"></div>
+                  <span id="loadingText2">다음 컷 불러오는 중...</span>
+                </div>
+                <img class="comic-img hidden" id="comicImg2" alt="오타 몬스터 학습만화 다음 컷" draggable="false">
+                <span class="spread-cut-badge" id="spreadBadge2">002컷</span>
+                <div class="error-state" id="errorState2">
+                  <div class="error-icon">!</div>
+                  <div class="error-title">오른쪽 컷을 불러오지 못했어요</div>
+                  <div class="error-actions">
+                    <button class="icon-btn active" id="btnRetryImg2" type="button">다시 시도</button>
+                    <a class="icon-btn" id="btnFallbackDrive2" href="#" target="_blank" rel="noopener noreferrer">드라이브 원본 ↗</a>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <img class="comic-img hidden" id="comicImg" alt="오타 몬스터 학습만화 컷" draggable="false">
-
+            <div class="tap-zone-flash" id="tapZoneFlash" aria-hidden="true"></div>
             <canvas class="draw-canvas" id="drawCanvas"></canvas>
 
             <div class="autoplay-pill" id="autoplayPill">
@@ -250,18 +376,6 @@
               <button class="icon-btn compact" id="btnDrawUndo" type="button" title="실행 취소">되돌리기</button>
               <button class="icon-btn compact" id="btnDrawClear" type="button" title="모두 지우기">지우기</button>
               <button class="icon-btn compact active" id="btnDrawDone" type="button">완료</button>
-            </div>
-
-            <div class="error-state" id="errorState">
-              <div class="error-icon">!</div>
-              <div class="error-title">이미지를 바로 불러오지 못했어요</div>
-              <div class="error-desc">
-                구글 드라이브 폴더의 공유 권한이 <strong>‘제한됨’</strong>이거나 일시적 네트워크 지연일 수 있어요. 다시 시도하거나 구글 드라이브에서 원본을 바로 열어 보세요.
-              </div>
-              <div class="error-actions">
-                <button class="icon-btn active" id="btnRetryImg" type="button">다시 시도</button>
-                <a class="icon-btn" id="btnFallbackDrive" href="#" target="_blank" rel="noopener noreferrer">구글 드라이브에서 원본 보기 ↗</a>
-              </div>
             </div>
           </div>
 
@@ -395,6 +509,8 @@
         <div class="shortcut-row"><span>이전 화 / 다음 화</span><span class="shortcut-keys"><kbd>[</kbd><kbd>]</kbd></span></div>
         <div class="shortcut-row"><span>첫 컷 / 마지막 컷</span><span class="shortcut-keys"><kbd>Home</kbd><kbd>End</kbd></span></div>
         <div class="shortcut-row"><span>슬라이드 ↔ 웹툰 전환</span><span class="shortcut-keys"><kbd>M</kbd></span></div>
+        <div class="shortcut-row"><span>양면(2컷) 펼침 보기</span><span class="shortcut-keys"><kbd>S</kbd></span></div>
+        <div class="shortcut-row"><span>몰입 모드 (메뉴 숨기기)</span><span class="shortcut-keys"><kbd>I</kbd></span></div>
         <div class="shortcut-row"><span>즐겨찾기 토글</span><span class="shortcut-keys"><kbd>B</kbd></span></div>
         <div class="shortcut-row"><span>제목·주제 가리기</span><span class="shortcut-keys"><kbd>H</kbd></span></div>
         <div class="shortcut-row"><span>수업(발표) 모드</span><span class="shortcut-keys"><kbd>P</kbd></span></div>
@@ -405,10 +521,10 @@
         <div class="shortcut-row"><span>확대 / 축소 / 초기화</span><span class="shortcut-keys"><kbd>+</kbd><kbd>-</kbd><kbd>Z</kbd></span></div>
         <div class="shortcut-row"><span>전체화면 전환</span><span class="shortcut-keys"><kbd>F</kbd></span></div>
         <div class="shortcut-row"><span>단축키 안내 열기</span><span class="shortcut-keys"><kbd>?</kbd></span></div>
-        <div class="shortcut-row"><span>모달·판서·수업모드 닫기</span><span class="shortcut-keys"><kbd>Esc</kbd></span></div>
+        <div class="shortcut-row"><span>모달·몰입·판서·수업 닫기</span><span class="shortcut-keys"><kbd>Esc</kbd></span></div>
       </div>
       <p style="margin:14px 0 0;font-size:12.5px;color:var(--ink-muted);font-weight:600;line-height:1.5;">
-        팁: 만화 이미지를 <strong>더블클릭</strong>하거나 <strong>Ctrl + 마우스 휠</strong>(모바일에서는 두 손가락 핀치)로 확대·축소할 수 있어요. 브라우저 기본 단축키(Ctrl+F 등)는 그대로 동작합니다.
+        팁: 슬라이드 화면의 <strong>좌/우 가장자리를 탭</strong>하면 이전·다음 컷으로, <strong>가운데를 탭</strong>하면 몰입 모드로 전환돼요. <strong>마우스 휠</strong>로 간편 넘김, <strong>더블클릭</strong> 또는 <strong>Ctrl + 휠</strong>(모바일 핀치)로 확대·축소할 수 있어요.
       </p>
     </div>
   </div>

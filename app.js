@@ -79,7 +79,16 @@ const state = {
   hideMode: 0, // 0: show all, 1: hide cut title, 2: hide cut title + ep topic
   peekCutNum: null,
   presenter: false,
-  theme: "light", // "light" | "dark"
+  theme: "light", // "light" | "sepia" | "dark"
+  brightness: 100, // 55..100
+  immersive: false,
+  tapNav: true,
+  wheelNav: true,
+  spreadMode: false,
+  spreadRightCutNum: null,
+  wtSeamless: false,
+  wtWidth: "normal", // "narrow" | "normal" | "wide" | "full"
+  wtAutoAppend: true,
   studentName: "",
   celebratedAllRead: false,
   preferredUrlIdx: 0,
@@ -93,6 +102,8 @@ const state = {
   panY: 0,
   loadToken: 0,
   loadTimer: null,
+  loadToken2: 0,
+  loadTimer2: null,
 
   // Grid Modal Filters
   gridEpFilter: "all",
@@ -145,7 +156,14 @@ function loadState() {
     if (!isV1) {
       if (data.notes && typeof data.notes === "object") state.notes = data.notes;
       if (data.quizPassed && typeof data.quizPassed === "object") state.quizPassed = data.quizPassed;
-      if (data.theme === "dark" || data.theme === "light") state.theme = data.theme;
+      if (data.theme === "dark" || data.theme === "light" || data.theme === "sepia") state.theme = data.theme;
+      if (typeof data.brightness === "number" && data.brightness >= 55 && data.brightness <= 100) state.brightness = data.brightness;
+      if (typeof data.tapNav === "boolean") state.tapNav = data.tapNav;
+      if (typeof data.wheelNav === "boolean") state.wheelNav = data.wheelNav;
+      if (typeof data.spreadMode === "boolean") state.spreadMode = data.spreadMode;
+      if (typeof data.wtSeamless === "boolean") state.wtSeamless = data.wtSeamless;
+      if (["narrow", "normal", "wide", "full"].includes(data.wtWidth)) state.wtWidth = data.wtWidth;
+      if (typeof data.wtAutoAppend === "boolean") state.wtAutoAppend = data.wtAutoAppend;
       if (typeof data.studentName === "string") state.studentName = data.studentName;
       if (typeof data.celebratedAllRead === "boolean") state.celebratedAllRead = data.celebratedAllRead;
       if (typeof data.preferredUrlIdx === "number" && data.preferredUrlIdx >= 0 && data.preferredUrlIdx <= 2) {
@@ -166,6 +184,13 @@ function saveState(opts = {}) {
       notes: state.notes,
       quizPassed: state.quizPassed,
       theme: state.theme,
+      brightness: state.brightness,
+      tapNav: state.tapNav,
+      wheelNav: state.wheelNav,
+      spreadMode: state.spreadMode,
+      wtSeamless: state.wtSeamless,
+      wtWidth: state.wtWidth,
+      wtAutoAppend: state.wtAutoAppend,
       studentName: state.studentName,
       celebratedAllRead: state.celebratedAllRead,
       preferredUrlIdx: state.preferredUrlIdx
@@ -177,6 +202,11 @@ function saveState(opts = {}) {
 // DOM References
 // --------------------------------------------------------------------------
 const el = {
+  metaThemeColor: document.getElementById("metaThemeColor"),
+  dimOverlay: document.getElementById("dimOverlay"),
+  immersiveHud: document.getElementById("immersiveHud"),
+  immersiveHudText: document.getElementById("immersiveHudText"),
+  btnImmersiveExit: document.getElementById("btnImmersiveExit"),
   app: document.getElementById("app"),
   progressRail: document.getElementById("progressRail"),
   progressFill: document.getElementById("progressFill"),
@@ -197,6 +227,24 @@ const el = {
   btnQuizOpen: document.getElementById("btnQuizOpen"),
   btnGridOpen: document.getElementById("btnGridOpen"),
   btnPresenter: document.getElementById("btnPresenter"),
+
+  // Reading Comfort Settings Popover
+  btnReadSettings: document.getElementById("btnReadSettings"),
+  readSettingsPopover: document.getElementById("readSettingsPopover"),
+  btnCloseReadSettings: document.getElementById("btnCloseReadSettings"),
+  rsThemeName: document.getElementById("rsThemeName"),
+  rsThemeGroup: document.getElementById("rsThemeGroup"),
+  rsBrightnessVal: document.getElementById("rsBrightnessVal"),
+  rsBrightnessSlider: document.getElementById("rsBrightnessSlider"),
+  chkSpreadMode: document.getElementById("chkSpreadMode"),
+  chkTapNav: document.getElementById("chkTapNav"),
+  chkWheelNav: document.getElementById("chkWheelNav"),
+  chkImmersiveMode: document.getElementById("chkImmersiveMode"),
+  rsWtWidthVal: document.getElementById("rsWtWidthVal"),
+  rsWtWidthGroup: document.getElementById("rsWtWidthGroup"),
+  chkWtSeamless: document.getElementById("chkWtSeamless"),
+  chkWtAutoAppend: document.getElementById("chkWtAutoAppend"),
+
   btnThemeToggle: document.getElementById("btnThemeToggle"),
   themeIcon: document.getElementById("themeIcon"),
   btnFullscreen: document.getElementById("btnFullscreen"),
@@ -209,6 +257,9 @@ const el = {
   menuPresenter: document.getElementById("menuPresenter"),
   menuThemeToggle: document.getElementById("menuThemeToggle"),
   menuFullscreen: document.getElementById("menuFullscreen"),
+  menuImmersive: document.getElementById("menuImmersive"),
+  menuSpreadMode: document.getElementById("menuSpreadMode"),
+  menuInstallPwa: document.getElementById("menuInstallPwa"),
   menuCertOpen: document.getElementById("menuCertOpen"),
   menuAutoplay: document.getElementById("menuAutoplay"),
   menuAutoplayText: document.getElementById("menuAutoplayText"),
@@ -258,9 +309,24 @@ const el = {
 
   canvasArea: document.getElementById("canvasArea"),
   imgFrame: document.getElementById("imgFrame"),
+  spreadStage: document.getElementById("spreadStage"),
+  spreadPane1: document.getElementById("spreadPane1"),
+  spreadPane2: document.getElementById("spreadPane2"),
+  spreadBadge1: document.getElementById("spreadBadge1"),
+  spreadBadge2: document.getElementById("spreadBadge2"),
   loadingState: document.getElementById("loadingState"),
   loadingText: document.getElementById("loadingText"),
   comicImg: document.getElementById("comicImg"),
+  errorState: document.getElementById("errorState"),
+  btnRetryImg: document.getElementById("btnRetryImg"),
+  btnFallbackDrive: document.getElementById("btnFallbackDrive"),
+  loadingState2: document.getElementById("loadingState2"),
+  loadingText2: document.getElementById("loadingText2"),
+  comicImg2: document.getElementById("comicImg2"),
+  errorState2: document.getElementById("errorState2"),
+  btnRetryImg2: document.getElementById("btnRetryImg2"),
+  btnFallbackDrive2: document.getElementById("btnFallbackDrive2"),
+  tapZoneFlash: document.getElementById("tapZoneFlash"),
   drawCanvas: document.getElementById("drawCanvas"),
   drawToolbar: document.getElementById("drawToolbar"),
   btnDrawUndo: document.getElementById("btnDrawUndo"),
@@ -276,9 +342,6 @@ const el = {
   epEndChipLabel: document.getElementById("epEndChipLabel"),
   btnEndChipTip: document.getElementById("btnEndChipTip"),
   btnEndChipQuiz: document.getElementById("btnEndChipQuiz"),
-  errorState: document.getElementById("errorState"),
-  btnRetryImg: document.getElementById("btnRetryImg"),
-  btnFallbackDrive: document.getElementById("btnFallbackDrive"),
   arrowPrev: document.getElementById("arrowPrev"),
   arrowNext: document.getElementById("arrowNext"),
 
@@ -378,6 +441,7 @@ function getOpenModal() {
 
 function openModal(modalEl) {
   closeMoreMenu();
+  closeReadSettings();
   ALL_MODALS.forEach(m => {
     if (m !== modalEl) m.classList.remove("show");
   });
@@ -404,36 +468,196 @@ function closeAllModals() {
 }
 
 // --------------------------------------------------------------------------
-// More Popover Menu
+// Popovers (More Menu & Reading Settings)
 // --------------------------------------------------------------------------
 function setMoreMenuOpen(open) {
+  if (open) closeReadSettings();
   el.morePopover.classList.toggle("show", open);
   el.btnMoreMenu.setAttribute("aria-expanded", String(open));
 }
 
 function closeMoreMenu() {
-  setMoreMenuOpen(false);
+  el.morePopover.classList.remove("show");
+  el.btnMoreMenu.setAttribute("aria-expanded", "false");
+}
+
+function setReadSettingsOpen(open) {
+  if (open) closeMoreMenu();
+  el.readSettingsPopover.classList.toggle("show", open);
+  el.btnReadSettings.setAttribute("aria-expanded", String(open));
+  el.btnReadSettings.classList.toggle("active", open);
+}
+
+function closeReadSettings() {
+  el.readSettingsPopover.classList.remove("show");
+  el.btnReadSettings.setAttribute("aria-expanded", "false");
+  el.btnReadSettings.classList.remove("active");
 }
 
 // --------------------------------------------------------------------------
-// Theme & Presenter Mode
+// Reading Comfort: 3-Way Theme (Light / Sepia / Dark), Brightness, Immersive, Spread, Webtoon Comfort
 // --------------------------------------------------------------------------
+const THEME_META = {
+  light: { label: "라이트", color: "#2563EB", toast: "라이트 테마로 전환했어요 ☀" },
+  sepia: { label: "종이책 세피아", color: "#B45309", toast: "눈이 편한 종이책(세피아) 테마로 전환했어요 📜" },
+  dark: { label: "다크", color: "#0D1526", toast: "야간 다크 테마로 전환했어요 🌙" }
+};
+
+const WT_WIDTH_MAP = {
+  narrow: { css: "600px", label: "좁게 (600px)" },
+  normal: { css: "780px", label: "보통 (780px)" },
+  wide: { css: "980px", label: "넓게 (980px)" },
+  full: { css: "100%", label: "최대 (100%)" }
+};
+
 function applyTheme() {
-  const isDark = state.theme === "dark";
-  document.documentElement.setAttribute("data-theme", state.theme);
-  el.btnThemeToggle.setAttribute("aria-pressed", String(isDark));
-  el.btnThemeToggle.classList.toggle("active", isDark);
-  el.menuThemeToggle.classList.toggle("active-item", isDark);
-  el.themeIcon.innerHTML = isDark
-    ? '<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>'
-    : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  const t = THEME_META[state.theme] ? state.theme : "light";
+  state.theme = t;
+  document.documentElement.setAttribute("data-theme", t);
+  if (el.metaThemeColor) el.metaThemeColor.setAttribute("content", THEME_META[t].color);
+
+  const nonLight = t !== "light";
+  el.btnThemeToggle.setAttribute("aria-pressed", String(nonLight));
+  el.btnThemeToggle.classList.toggle("active", t === "dark");
+  el.btnThemeToggle.classList.toggle("accent-active", t === "sepia");
+  el.menuThemeToggle.classList.toggle("active-item", nonLight);
+
+  if (t === "dark") {
+    el.themeIcon.innerHTML = '<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>';
+  } else if (t === "sepia") {
+    el.themeIcon.innerHTML = '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>';
+  } else {
+    el.themeIcon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  }
+
+  el.rsThemeName.textContent = THEME_META[t].label;
+  el.rsThemeGroup.querySelectorAll("[data-theme-pick]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.themePick === t);
+  });
+}
+
+function setTheme(nextTheme, silent = false) {
+  if (!THEME_META[nextTheme]) return;
+  state.theme = nextTheme;
+  applyTheme();
+  saveState({ preserveLastCut: state.resumePending });
+  if (!silent) showToast(THEME_META[nextTheme].toast);
 }
 
 function toggleTheme() {
-  state.theme = state.theme === "dark" ? "light" : "dark";
-  applyTheme();
+  const order = ["light", "sepia", "dark"];
+  const next = order[(order.indexOf(state.theme) + 1) % order.length];
+  setTheme(next);
+}
+
+function applyBrightness() {
+  const val = Math.max(55, Math.min(100, parseInt(state.brightness, 10) || 100));
+  state.brightness = val;
+  const dimOpacity = ((100 - val) / 100) * 0.72;
+  el.dimOverlay.style.opacity = dimOpacity.toFixed(3);
+  el.rsBrightnessSlider.value = String(val);
+  el.rsBrightnessVal.textContent = `${val}%`;
+}
+
+function updateImmersiveHud() {
+  if (isSpreadActive() && state.spreadRightCutNum) {
+    el.immersiveHudText.textContent = `${pad3(state.currentNum)}~${pad3(state.spreadRightCutNum)} / ${TOTAL_CUTS}`;
+  } else {
+    el.immersiveHudText.textContent = `${pad3(state.currentNum)} / ${TOTAL_CUTS}`;
+  }
+}
+
+function setImmersive(on, silent = false) {
+  state.immersive = Boolean(on);
+  if (state.immersive) {
+    closeMoreMenu();
+    closeReadSettings();
+  }
+  document.body.classList.toggle("immersive", state.immersive);
+  el.chkImmersiveMode.checked = state.immersive;
+  el.menuImmersive.classList.toggle("active-item", state.immersive);
+  updateImmersiveHud();
+  requestAnimationFrame(() => {
+    clampPan();
+    applyTransform();
+    resizeDrawCanvas(true);
+  });
+  if (!silent) {
+    showToast(state.immersive ? "몰입 모드를 켰어요 (가운데 탭 또는 Esc로 복귀)" : "메뉴를 다시 표시했어요");
+  }
+}
+
+let tapFlashTimer = null;
+function showTapZoneFlash(zone, text) {
+  el.tapZoneFlash.className = `tap-zone-flash ${zone} show`;
+  el.tapZoneFlash.textContent = text;
+  clearTimeout(tapFlashTimer);
+  tapFlashTimer = setTimeout(() => {
+    el.tapZoneFlash.classList.remove("show");
+  }, 360);
+}
+
+function isSpreadActive() {
+  return state.spreadMode && state.mode === "slide" && !state.reviewMode && window.innerWidth > 760;
+}
+
+function getSpreadPair(num) {
+  const clamped = Math.max(1, Math.min(TOTAL_CUTS, parseInt(num, 10) || 1));
+  if (!isSpreadActive()) return { left: clamped, right: null };
+  // All 11 episodes have even cut counts (8 or 10), so odd-even pairs stay cleanly inside each episode!
+  const left = clamped % 2 === 1 ? clamped : Math.max(1, clamped - 1);
+  const right = left + 1 <= TOTAL_CUTS ? left + 1 : null;
+  return { left, right };
+}
+
+function setSpreadMode(on, silent = false) {
+  state.spreadMode = Boolean(on);
+  el.chkSpreadMode.checked = state.spreadMode;
+  el.menuSpreadMode.classList.toggle("active-item", state.spreadMode);
   saveState({ preserveLastCut: state.resumePending });
-  showToast(state.theme === "dark" ? "다크 모드로 전환했어요" : "라이트 모드로 전환했어요");
+  if (state.mode === "slide") {
+    goToCut(state.currentNum, { skipHash: true });
+  }
+  if (!silent) {
+    if (state.spreadMode && window.innerWidth <= 760) {
+      showToast("양면 보기를 켰어요 (화면이 넓은 PC·가로 태블릿에서 2컷씩 펼쳐져요)");
+    } else {
+      showToast(state.spreadMode ? "양면(2컷) 펼침 보기를 켰어요 📖" : "한 컷씩 보기로 전환했어요");
+    }
+  }
+}
+
+function applyWebtoonComfortUI() {
+  const wConf = WT_WIDTH_MAP[state.wtWidth] || WT_WIDTH_MAP.normal;
+  document.documentElement.style.setProperty("--wt-max-w", wConf.css);
+  el.webtoonView.classList.toggle("wt-seamless", state.wtSeamless);
+  el.rsWtWidthVal.textContent = wConf.label;
+  el.rsWtWidthGroup.querySelectorAll("[data-wt-width]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.wtWidth === state.wtWidth);
+  });
+  el.chkWtSeamless.checked = state.wtSeamless;
+  el.chkWtAutoAppend.checked = state.wtAutoAppend;
+
+  // Sync quick comfort bar inside webtoonView if rendered
+  el.webtoonView.querySelectorAll("[data-wt-quick-width]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.wtQuickWidth === state.wtWidth);
+  });
+  const seamBtn = el.webtoonView.querySelector("#btnWtQuickSeamless");
+  if (seamBtn) seamBtn.classList.toggle("active", state.wtSeamless);
+  const autoBtn = el.webtoonView.querySelector("#btnWtQuickAuto");
+  if (autoBtn) autoBtn.classList.toggle("active", state.wtAutoAppend);
+}
+
+function syncReadingSettingControls() {
+  applyTheme();
+  applyBrightness();
+  applyWebtoonComfortUI();
+  el.chkSpreadMode.checked = state.spreadMode;
+  el.menuSpreadMode.classList.toggle("active-item", state.spreadMode);
+  el.chkTapNav.checked = state.tapNav;
+  el.chkWheelNav.checked = state.wheelNav;
+  el.chkImmersiveMode.checked = state.immersive;
+  el.menuImmersive.classList.toggle("active-item", state.immersive);
 }
 
 function setPresenter(on) {
@@ -460,7 +684,7 @@ function setSidebarOpen(open) {
   if (open) {
     el.sidebar.classList.remove("collapsed");
     el.btnToggleSidebar.setAttribute("aria-expanded", "true");
-    if (isMobile() && !state.presenter) {
+    if (isMobile() && !state.presenter && !state.immersive) {
       el.sidebarBackdrop.classList.add("show");
     } else {
       el.sidebarBackdrop.classList.remove("show");
@@ -478,19 +702,25 @@ function setSidebarOpen(open) {
 }
 
 let lastWasMobile = isMobile();
+let lastSpreadActive = false;
 function handleResize() {
   const nowMobile = isMobile();
   if (nowMobile !== lastWasMobile) {
     lastWasMobile = nowMobile;
     if (nowMobile) {
-      // Entering mobile: collapse sidebar and hide backdrop cleanly
       setSidebarOpen(false);
     } else {
-      // Returning to desktop: never leave stale backdrop
       el.sidebarBackdrop.classList.remove("show");
     }
   } else if (!nowMobile) {
     el.sidebarBackdrop.classList.remove("show");
+  }
+
+  const nowSpread = isSpreadActive();
+  if (nowSpread !== lastSpreadActive && state.mode === "slide") {
+    lastSpreadActive = nowSpread;
+    goToCut(state.currentNum, { skipHash: true, skipSave: true });
+    return;
   }
   clampPan();
   applyTransform();
@@ -665,6 +895,7 @@ function renderSidebar() {
 // --------------------------------------------------------------------------
 function updateMaskingUI() {
   const cut = getCutByNum(state.currentNum);
+  const rightCut = state.spreadRightCutNum ? getCutByNum(state.spreadRightCutNum) : null;
   const ep = getEpById(cut.ep);
   const isPeeked = state.peekCutNum === cut.num;
   const titleMasked = state.hideMode >= 1 && !isPeeked;
@@ -676,12 +907,14 @@ function updateMaskingUI() {
   el.slideEpTag.title = topicMasked ? "클릭해서 주제 잠깐 보기" : `${ep.label} · ${ep.topic}`;
 
   el.slideTitleBtn.classList.toggle("is-masked", titleMasked);
+  const cutPrefix = rightCut ? `${pad3(cut.num)}~${pad3(rightCut.num)}컷` : `${pad3(cut.num)}컷`;
   if (titleMasked) {
-    el.slideTitle.textContent = `${pad3(cut.num)}컷 · 🔒 제목 숨김 (클릭해 확인)`;
+    el.slideTitle.textContent = `${cutPrefix} · 🔒 제목 숨김 (클릭해 확인)`;
     el.slideTitleBtn.title = "클릭해서 이 컷 제목 확인하기";
   } else {
-    el.slideTitle.textContent = `${pad3(cut.num)}컷 · ${cut.title}`;
-    el.slideTitleBtn.title = `${pad3(cut.num)}컷 · ${cut.title}`;
+    const titleBody = rightCut ? `${cut.title} / ${rightCut.title}` : cut.title;
+    el.slideTitle.textContent = `${cutPrefix} · ${titleBody}`;
+    el.slideTitleBtn.title = `${cutPrefix} · ${titleBody}`;
   }
 
   const labels = ["가리기", "제목 숨김", "주제+숨김"];
@@ -717,21 +950,22 @@ function clampPan() {
   }
   const frameW = el.imgFrame.clientWidth || 1;
   const frameH = el.imgFrame.clientHeight || 1;
-  const imgW = el.comicImg.offsetWidth || frameW;
-  const imgH = el.comicImg.offsetHeight || frameH;
-  const maxX = Math.max(0, (imgW * state.zoom - frameW) / 2 + 40);
-  const maxY = Math.max(0, (imgH * state.zoom - frameH) / 2 + 40);
+  const targetW = isSpreadActive() ? frameW : (el.comicImg.offsetWidth || frameW);
+  const targetH = isSpreadActive() ? frameH : (el.comicImg.offsetHeight || frameH);
+  const maxX = Math.max(0, (targetW * state.zoom - frameW) / 2 + 40);
+  const maxY = Math.max(0, (targetH * state.zoom - frameH) / 2 + 40);
   state.panX = Math.max(-maxX, Math.min(maxX, state.panX));
   state.panY = Math.max(-maxY, Math.min(maxY, state.panY));
 }
 
 function applyTransform() {
-  el.comicImg.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+  el.spreadStage.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
   const pct = Math.round(state.zoom * 100);
   el.zoomLabel.textContent = `${pct}%`;
   el.zoomFloatText.textContent = `${pct}%`;
   const isZoomed = state.zoom > 1.05;
   el.comicImg.classList.toggle("zoomed", isZoomed);
+  el.comicImg2.classList.toggle("zoomed", isZoomed);
   el.zoomFloatPill.classList.toggle("show", Math.abs(state.zoom - 1) > 0.02);
 }
 
@@ -749,69 +983,82 @@ function setZoom(next) {
 }
 
 // --------------------------------------------------------------------------
-// Image Loading with Remembered Drive Host + Timeout Fallback
+// Image Loading with Remembered Drive Host + Timeout Fallback (Dual Slot)
 // --------------------------------------------------------------------------
-function clearLoadTimer() {
-  if (state.loadTimer) {
-    clearTimeout(state.loadTimer);
-    state.loadTimer = null;
+function clearLoadTimer(slot = 1) {
+  if (slot === 2) {
+    if (state.loadTimer2) { clearTimeout(state.loadTimer2); state.loadTimer2 = null; }
+  } else {
+    if (state.loadTimer) { clearTimeout(state.loadTimer); state.loadTimer = null; }
   }
 }
 
-function loadSlideImage(cut, attempt = 0, bustCache = false) {
-  const token = ++state.loadToken;
-  clearLoadTimer();
+function loadSlideImageSlot(slot, cut, attempt = 0, bustCache = false) {
+  const isSecond = slot === 2;
+  const imgEl = isSecond ? el.comicImg2 : el.comicImg;
+  const loadingEl = isSecond ? el.loadingState2 : el.loadingState;
+  const loadingTxt = isSecond ? el.loadingText2 : el.loadingText;
+  const errEl = isSecond ? el.errorState2 : el.errorState;
+
+  const token = isSecond ? ++state.loadToken2 : ++state.loadToken;
+  clearLoadTimer(slot);
   const candidates = getOrderedImageCandidates(cut.id, 1600, bustCache);
 
-  el.loadingState.classList.remove("hidden");
-  el.errorState.classList.remove("show");
-  el.comicImg.classList.add("hidden");
-  el.loadingText.textContent = attempt === 0
+  loadingEl.classList.remove("hidden");
+  errEl.classList.remove("show");
+  imgEl.classList.add("hidden");
+  loadingTxt.textContent = attempt === 0
     ? `${pad3(cut.num)}컷을 불러오는 중...`
     : `다른 경로로 다시 불러오는 중 (${attempt + 1}/${candidates.length})...`;
 
   const cand = candidates[attempt];
 
   const handleFailure = () => {
-    if (token !== state.loadToken) return;
-    clearLoadTimer();
+    const curToken = isSecond ? state.loadToken2 : state.loadToken;
+    if (token !== curToken) return;
+    clearLoadTimer(slot);
     if (attempt + 1 < candidates.length) {
-      loadSlideImage(cut, attempt + 1, bustCache);
+      loadSlideImageSlot(slot, cut, attempt + 1, bustCache);
     } else {
-      el.loadingState.classList.add("hidden");
-      el.comicImg.classList.add("hidden");
-      el.errorState.classList.add("show");
+      loadingEl.classList.add("hidden");
+      imgEl.classList.add("hidden");
+      errEl.classList.add("show");
     }
   };
 
-  el.comicImg.onload = () => {
-    if (token !== state.loadToken) return;
-    clearLoadTimer();
+  imgEl.onload = () => {
+    const curToken = isSecond ? state.loadToken2 : state.loadToken;
+    if (token !== curToken) return;
+    clearLoadTimer(slot);
     if (state.preferredUrlIdx !== cand.origIdx) {
       state.preferredUrlIdx = cand.origIdx;
       saveState({ preserveLastCut: state.resumePending });
     }
-    el.loadingState.classList.add("hidden");
-    el.errorState.classList.remove("show");
-    el.comicImg.classList.remove("hidden");
-    el.comicImg.alt = `${pad3(cut.num)}컷 ${cut.title}`;
+    loadingEl.classList.add("hidden");
+    errEl.classList.remove("show");
+    imgEl.classList.remove("hidden");
+    imgEl.alt = `${pad3(cut.num)}컷 ${cut.title}`;
     clampPan();
     applyTransform();
     preloadAdjacent(cut.num);
   };
 
-  el.comicImg.onerror = handleFailure;
+  imgEl.onerror = handleFailure;
 
-  state.loadTimer = setTimeout(() => {
-    handleFailure();
-  }, IMAGE_TIMEOUT_MS);
+  const tId = setTimeout(handleFailure, IMAGE_TIMEOUT_MS);
+  if (isSecond) state.loadTimer2 = tId;
+  else state.loadTimer = tId;
 
-  el.comicImg.src = cand.url;
+  imgEl.src = cand.url;
+}
+
+function loadSlideImage(cut, attempt = 0, bustCache = false) {
+  loadSlideImageSlot(1, cut, attempt, bustCache);
 }
 
 const preloadCache = new Set();
 function preloadAdjacent(num) {
-  [num + 1, num + 2, num - 1].forEach(n => {
+  [num + 1, num + 2, num + 3, num - 1].forEach(n => {
     if (n < 1 || n > TOTAL_CUTS) return;
     const key = `${n}-${state.preferredUrlIdx}`;
     if (preloadCache.has(key)) return;
@@ -953,7 +1200,8 @@ function stepCut(delta) {
     return;
   }
 
-  const nextNum = state.currentNum + delta;
+  const stride = isSpreadActive() ? 2 : 1;
+  const nextNum = state.currentNum + delta * stride;
   if (nextNum < 1 || nextNum > TOTAL_CUTS) {
     if (state.autoplayActive) stopAutoplay();
     return;
@@ -972,10 +1220,11 @@ function updateNavButtonStates() {
     el.arrowNext.disabled = atEnd;
     el.btnNext.disabled = atEnd;
   } else {
+    const rightmost = state.spreadRightCutNum || state.currentNum;
     el.arrowPrev.disabled = state.currentNum <= 1;
     el.btnPrev.disabled = state.currentNum <= 1;
-    el.arrowNext.disabled = state.currentNum >= TOTAL_CUTS;
-    el.btnNext.disabled = state.currentNum >= TOTAL_CUTS;
+    el.arrowNext.disabled = rightmost >= TOTAL_CUTS;
+    el.btnNext.disabled = rightmost >= TOTAL_CUTS;
   }
 }
 
@@ -991,25 +1240,33 @@ function updateNoteUI() {
 function updateEpEndChip() {
   const cut = getCutByNum(state.currentNum);
   const ep = getEpById(cut.ep);
-  const isEnd = cut.num === ep.end && state.mode === "slide" && !state.drawActive;
+  const visibleEnd = state.spreadRightCutNum || cut.num;
+  const isEnd = (cut.num === ep.end || visibleEnd === ep.end) && state.mode === "slide" && !state.drawActive;
   el.epEndChip.classList.toggle("show", isEnd);
   if (isEnd) {
-    el.epEndChipLabel.textContent = cut.num === TOTAL_CUTS
+    const isFinal = visibleEnd === TOTAL_CUTS;
+    el.epEndChipLabel.textContent = isFinal
       ? `🎉 ${TOTAL_CUTS}컷 완결!`
       : `${ep.label} 마지막 컷!`;
-    el.btnEndChipQuiz.textContent = cut.num === TOTAL_CUTS ? "종합 퀴즈" : "정화 퀴즈";
+    el.btnEndChipQuiz.textContent = isFinal ? "종합 퀴즈" : "정화 퀴즈";
   }
 }
 
 function goToCut(num, opts = {}) {
-  const clamped = Math.max(1, Math.min(TOTAL_CUTS, parseInt(num, 10) || 1));
-  const changed = clamped !== state.currentNum;
+  const rawClamped = Math.max(1, Math.min(TOTAL_CUTS, parseInt(num, 10) || 1));
+  const spreadOn = isSpreadActive();
+  lastSpreadActive = spreadOn;
+  const pair = spreadOn ? getSpreadPair(rawClamped) : { left: rawClamped, right: null };
+  const clamped = pair.left;
+  const changed = clamped !== state.currentNum || pair.right !== state.spreadRightCutNum;
 
   state.currentNum = clamped;
+  state.spreadRightCutNum = pair.right;
   state.peekCutNum = null;
 
   if (!opts.skipReadMark && state.mode === "slide") {
     state.readSet.add(clamped);
+    if (pair.right) state.readSet.add(pair.right);
   }
 
   // Only dismiss pending resume when user actively navigated
@@ -1023,10 +1280,12 @@ function goToCut(num, opts = {}) {
   }
 
   const cut = getCutByNum(clamped);
+  const rightCut = pair.right ? getCutByNum(pair.right) : null;
   const ep = getEpById(cut.ep);
 
   el.epSelect.value = String(ep.id);
   updateMaskingUI();
+  updateImmersiveHud();
 
   const driveUrl = getDriveViewUrl(cut.id);
   el.btnOpenOriginal.href = driveUrl;
@@ -1051,8 +1310,23 @@ function goToCut(num, opts = {}) {
 
   if (state.mode === "slide") {
     resetZoom();
-    loadSlideImage(cut, 0, false);
+    el.imgFrame.classList.toggle("spread-mode", Boolean(rightCut));
+    el.spreadBadge1.textContent = `${pad3(cut.num)}컷`;
+    loadSlideImageSlot(1, cut, 0, false);
+
+    if (rightCut) {
+      el.spreadBadge2.textContent = `${pad3(rightCut.num)}컷`;
+      el.btnFallbackDrive2.href = getDriveViewUrl(rightCut.id);
+      loadSlideImageSlot(2, rightCut, 0, false);
+    } else {
+      clearLoadTimer(2);
+      state.loadToken2++;
+      el.loadingState2.classList.add("hidden");
+      el.errorState2.classList.remove("show");
+      el.comicImg2.classList.add("hidden");
+    }
   } else {
+    el.imgFrame.classList.remove("spread-mode");
     renderWebtoonEpisode(ep.id, clamped);
   }
 
@@ -1094,10 +1368,13 @@ function toggleBookmark(num = state.currentNum) {
 }
 
 // --------------------------------------------------------------------------
-// Webtoon Scroll Mode (with IntersectionObserver, Skeleton, Retry & Sync)
+// Webtoon Scroll Mode (Seamless, Width, Continuous Auto-Append & Observer Sync)
 // --------------------------------------------------------------------------
 let currentWtEpId = null;
+let loadedWtEps = new Set();
+let maxLoadedWtEpId = null;
 let wtObserver = null;
+let wtAutoObserver = null;
 let wtVisibleRatios = new Map();
 let wtTargetCutForScroll = null;
 let wtUserScrolled = false;
@@ -1106,6 +1383,10 @@ function disconnectWtObserver() {
   if (wtObserver) {
     wtObserver.disconnect();
     wtObserver = null;
+  }
+  if (wtAutoObserver) {
+    wtAutoObserver.disconnect();
+    wtAutoObserver = null;
   }
   wtVisibleRatios.clear();
 }
@@ -1148,7 +1429,6 @@ function loadWebtoonCardImage(img, attempt = 0, bustCache = false) {
     if (loadingEl) loadingEl.classList.add("hidden");
     if (wrap) wrap.classList.add("loaded");
 
-    // Stabilize target cut scroll position if earlier images finished loading
     if (wtTargetCutForScroll && !wtUserScrolled) {
       const cardNum = parseInt(img.dataset.cutNum, 10);
       if (cardNum <= wtTargetCutForScroll) {
@@ -1166,11 +1446,10 @@ function loadWebtoonCardImage(img, attempt = 0, bustCache = false) {
 function applyWebtoonMasking() {
   const hideTitle = state.hideMode >= 1;
   const hideTopic = state.hideMode === 2;
-  const headerTitle = el.webtoonView.querySelector(".wt-header h2");
-  if (headerTitle && currentWtEpId) {
-    const ep = getEpById(currentWtEpId);
-    headerTitle.textContent = hideTopic ? `${ep.label} · 주제 숨김` : `${ep.label} · ${ep.topic}`;
-  }
+  el.webtoonView.querySelectorAll("[data-wt-ep-heading]").forEach(h2 => {
+    const ep = getEpById(parseInt(h2.dataset.wtEpHeading, 10));
+    h2.textContent = hideTopic ? `${ep.label} · 주제 숨김` : `${ep.label} · ${ep.topic}`;
+  });
   el.webtoonView.querySelectorAll(".wt-card-title").forEach(span => {
     const num = parseInt(span.dataset.titleCut, 10);
     const cut = getCutByNum(num);
@@ -1204,7 +1483,6 @@ function setupWebtoonObserver() {
       }
     });
 
-    // Pick highest-visibility cut (tie-break: closest to top of viewport)
     if (wtVisibleRatios.size) {
       let bestNum = null;
       let bestScore = -1;
@@ -1227,10 +1505,14 @@ function setupWebtoonObserver() {
       if (bestNum && bestNum !== state.currentNum) {
         state.currentNum = bestNum;
         state.resumePending = false;
+        const activeCut = getCutByNum(bestNum);
+        currentWtEpId = activeCut.ep;
+        el.epSelect.value = String(activeCut.ep);
         el.jumpInput.value = String(bestNum);
         el.scrubber.value = String(bestNum);
         updateBookmarkBtn();
         updateMaskingUI();
+        updateImmersiveHud();
         updateNoteUI();
         el.webtoonView.querySelectorAll(".wt-card.is-current").forEach(c => c.classList.remove("is-current"));
         const activeCard = document.getElementById(`wt-cut-${bestNum}`);
@@ -1252,23 +1534,58 @@ function setupWebtoonObserver() {
   });
 
   el.webtoonView.querySelectorAll(".wt-card").forEach(card => wtObserver.observe(card));
+  attachWebtoonAutoSentinel();
 }
 
-function renderWebtoonEpisode(epId, scrollToCutNum = null) {
-  const ep = getEpById(epId);
-  const needRebuild = currentWtEpId !== ep.id;
+function attachWebtoonAutoSentinel() {
+  if (wtAutoObserver) {
+    wtAutoObserver.disconnect();
+    wtAutoObserver = null;
+  }
+  const existing = el.webtoonView.querySelector(".wt-next-sentinel");
+  if (existing) existing.remove();
 
-  if (needRebuild) {
-    currentWtEpId = ep.id;
-    const epCuts = CUTS.filter(c => c.ep === ep.id);
-    const prevEp = ep.id > 1 ? getEpById(ep.id - 1) : null;
-    const nextEp = ep.id < EPISODES.length ? getEpById(ep.id + 1) : null;
-    const topicText = state.hideMode === 2 ? "주제 숨김" : ep.topic;
+  if (!state.wtAutoAppend || !maxLoadedWtEpId || maxLoadedWtEpId >= EPISODES.length) return;
+  if (typeof IntersectionObserver === "undefined") return;
 
-    el.webtoonView.innerHTML = `
-      <div class="wt-header">
+  const nextEp = getEpById(maxLoadedWtEpId + 1);
+  const sentinel = document.createElement("div");
+  sentinel.className = "wt-next-sentinel";
+  sentinel.id = "wtNextSentinel";
+  sentinel.textContent = `↓ 아래로 계속 스크롤하면 ${nextEp.label}(${nextEp.shortTopic})가 자동으로 이어져요`;
+  el.webtoonView.appendChild(sentinel);
+
+  wtAutoObserver = new IntersectionObserver(entries => {
+    if (entries.some(en => en.isIntersecting)) {
+      appendNextWebtoonEpisode();
+    }
+  }, {
+    root: el.webtoonView,
+    rootMargin: "260px"
+  });
+  wtAutoObserver.observe(sentinel);
+}
+
+function buildWebtoonEpisodeBlockHtml(ep, isAppended, scrollToCutNum = null) {
+  const epCuts = CUTS.filter(c => c.ep === ep.id);
+  const prevEp = ep.id > 1 ? getEpById(ep.id - 1) : null;
+  const nextEp = ep.id < EPISODES.length ? getEpById(ep.id + 1) : null;
+  const topicText = state.hideMode === 2 ? "주제 숨김" : ep.topic;
+
+  const headerHtml = isAppended
+    ? `<div class="wt-ep-divider" id="wt-ep-start-${ep.id}">
         <div>
-          <h2>${ep.label} · ${escapeHtml(topicText)}</h2>
+          <h2 data-wt-ep-heading="${ep.id}">${ep.label} · ${escapeHtml(topicText)}</h2>
+          <p>자동 이어보기 · ${ep.start}~${ep.end}컷 (${epCuts.length}컷)</p>
+        </div>
+        <div class="wt-header-actions">
+          <button class="icon-btn compact" type="button" data-wt-tip="${ep.id}">💡 핵심 비법</button>
+          <button class="icon-btn compact" type="button" data-wt-quiz="${ep.id}">✔ 정화 퀴즈</button>
+        </div>
+      </div>`
+    : `<div class="wt-header" id="wt-ep-start-${ep.id}">
+        <div>
+          <h2 data-wt-ep-heading="${ep.id}">${ep.label} · ${escapeHtml(topicText)}</h2>
           <p>${ep.start}~${ep.end}컷 (${epCuts.length}컷 세로 웹툰 보기)</p>
         </div>
         <div class="wt-header-actions">
@@ -1278,57 +1595,118 @@ function renderWebtoonEpisode(epId, scrollToCutNum = null) {
           ${nextEp ? `<button class="icon-btn compact active" type="button" data-wt-ep="${nextEp.id}">${nextEp.label} →</button>` : ""}
         </div>
       </div>
-      ${epCuts.map(c => {
-        const bmOn = state.bookmarks.has(c.num);
-        const driveUrl = getDriveViewUrl(c.id);
-        const isCurrent = c.num === (scrollToCutNum || state.currentNum);
-        const eager = scrollToCutNum ? c.num <= scrollToCutNum + 1 : c.num <= ep.start + 2;
-        const hideT = state.hideMode >= 1;
-        return `<article class="wt-card ${isCurrent ? "is-current" : ""}" id="wt-cut-${c.num}" data-cut-num="${c.num}">
-          <div class="wt-card-bar">
-            <div class="wt-card-left">
-              <span class="cut-pill">${pad3(c.num)}</span>
-              <span class="wt-card-title ${hideT ? "masked" : ""}" data-title-cut="${c.num}" data-revealed="0">${hideT ? "🔒 제목 숨김 (클릭해 확인)" : escapeHtml(c.title)}</span>
-            </div>
-            <div style="display:flex;gap:5px;flex-shrink:0;">
-              <button class="icon-btn compact ${bmOn ? "accent-active" : ""}" type="button" data-wt-bm="${c.num}">${bmOn ? "★ 저장됨" : "☆ 즐겨찾기"}</button>
-              <a class="icon-btn compact" href="${driveUrl}" target="_blank" rel="noopener noreferrer">원본 ↗</a>
-            </div>
-          </div>
-          <div class="wt-img-wrap">
-            <div class="wt-loading">
-              <div class="spinner" style="width:28px;height:28px;border-width:3px;"></div>
-              <span>${pad3(c.num)}컷 불러오는 중...</span>
-            </div>
-            <img data-file-id="${c.id}" data-cut-num="${c.num}" alt="${pad3(c.num)}컷 ${escapeHtml(c.title)}" loading="${eager ? "eager" : "lazy"}">
-            <div class="wt-fallback">
-              <div style="font-weight:800;font-size:14px;">${pad3(c.num)}컷 이미지를 불러오지 못했어요</div>
-              <div style="font-size:12.5px;color:var(--ink-muted);">잠시 후 다시 시도하거나 구글 드라이브에서 원본을 열어 보세요.</div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
-                <button class="icon-btn compact active" type="button" data-wt-retry="${c.num}">다시 시도</button>
-                <a class="icon-btn compact" href="${driveUrl}" target="_blank" rel="noopener noreferrer">구글 드라이브에서 보기 ↗</a>
-              </div>
-            </div>
-          </div>
-        </article>`;
-      }).join("")}
-      <div class="wt-study-box">
-        <div>
-          <h3>✨ ${ep.label} 학습 정리 · ${escapeHtml(ep.topic)}</h3>
-          <p>${escapeHtml(ep.ruleBadge)}</p>
+      <div class="wt-comfort-bar" aria-label="웹툰 읽기 편의 설정">
+        <div class="wt-comfort-group">
+          <span class="wt-comfort-label">폭</span>
+          <button class="pill-btn ${state.wtWidth === "narrow" ? "active" : ""}" data-wt-quick-width="narrow" type="button">좁게</button>
+          <button class="pill-btn ${state.wtWidth === "normal" ? "active" : ""}" data-wt-quick-width="normal" type="button">보통</button>
+          <button class="pill-btn ${state.wtWidth === "wide" ? "active" : ""}" data-wt-quick-width="wide" type="button">넓게</button>
+          <button class="pill-btn ${state.wtWidth === "full" ? "active" : ""}" data-wt-quick-width="full" type="button">최대</button>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="nav-btn-mobile secondary" type="button" data-wt-tip="${ep.id}">핵심 비법 보기</button>
-          <button class="nav-btn-mobile mint" type="button" data-wt-quiz="${ep.id}">${ep.label} 정화 퀴즈 도전</button>
+        <div class="wt-comfort-group">
+          <button class="pill-btn ${state.wtSeamless ? "active" : ""}" id="btnWtQuickSeamless" type="button">✨ 심리스 보기</button>
+          <button class="pill-btn ${state.wtAutoAppend ? "active" : ""}" id="btnWtQuickAuto" type="button">∞ 다음 화 자동</button>
+          <button class="pill-btn" id="btnWtQuickImmersive" type="button">몰입(I)</button>
+        </div>
+      </div>`;
+
+  const cardsHtml = epCuts.map(c => {
+    const bmOn = state.bookmarks.has(c.num);
+    const driveUrl = getDriveViewUrl(c.id);
+    const isCurrent = c.num === (scrollToCutNum || state.currentNum);
+    const eager = !isAppended && (scrollToCutNum ? c.num <= scrollToCutNum + 1 : c.num <= ep.start + 2);
+    const hideT = state.hideMode >= 1;
+    return `<article class="wt-card ${isCurrent ? "is-current" : ""}" id="wt-cut-${c.num}" data-cut-num="${c.num}">
+      <div class="wt-card-bar">
+        <div class="wt-card-left">
+          <span class="cut-pill">${pad3(c.num)}</span>
+          <span class="wt-card-title ${hideT ? "masked" : ""}" data-title-cut="${c.num}" data-revealed="0">${hideT ? "🔒 제목 숨김 (클릭해 확인)" : escapeHtml(c.title)}</span>
+        </div>
+        <div style="display:flex;gap:5px;flex-shrink:0;">
+          <button class="icon-btn compact ${bmOn ? "accent-active" : ""}" type="button" data-wt-bm="${c.num}">${bmOn ? "★ 저장됨" : "☆ 즐겨찾기"}</button>
+          <a class="icon-btn compact" href="${driveUrl}" target="_blank" rel="noopener noreferrer">원본 ↗</a>
         </div>
       </div>
-      <div class="wt-nav-footer">
-        ${prevEp ? `<button class="nav-btn-mobile secondary" type="button" data-wt-ep="${prevEp.id}">← 이전화 (${prevEp.label})</button>` : `<span></span>`}
-        ${nextEp
-          ? `<button class="nav-btn-mobile" type="button" data-wt-ep="${nextEp.id}">다음화 (${nextEp.label}) →</button>`
-          : `<button class="nav-btn-mobile mint" type="button" id="wtCertBtn">🏆 말끝 수호대 임명장 받기</button>`}
+      <div class="wt-img-wrap" data-wt-tap-immersive="1">
+        <span class="wt-seamless-badge">${pad3(c.num)}컷</span>
+        <div class="wt-loading">
+          <div class="spinner" style="width:28px;height:28px;border-width:3px;"></div>
+          <span>${pad3(c.num)}컷 불러오는 중...</span>
+        </div>
+        <img data-file-id="${c.id}" data-cut-num="${c.num}" alt="${pad3(c.num)}컷 ${escapeHtml(c.title)}" loading="${eager ? "eager" : "lazy"}">
+        <div class="wt-fallback">
+          <div style="font-weight:800;font-size:14px;">${pad3(c.num)}컷 이미지를 불러오지 못했어요</div>
+          <div style="font-size:12.5px;color:var(--ink-muted);">잠시 후 다시 시도하거나 구글 드라이브에서 원본을 열어 보세요.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+            <button class="icon-btn compact active" type="button" data-wt-retry="${c.num}">다시 시도</button>
+            <a class="icon-btn compact" href="${driveUrl}" target="_blank" rel="noopener noreferrer">구글 드라이브에서 보기 ↗</a>
+          </div>
+        </div>
       </div>
-    `;
+    </article>`;
+  }).join("");
+
+  const footerHtml = `
+    <div class="wt-study-box">
+      <div>
+        <h3>✨ ${ep.label} 학습 정리 · ${escapeHtml(ep.topic)}</h3>
+        <p>${escapeHtml(ep.ruleBadge)}</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="nav-btn-mobile secondary" type="button" data-wt-tip="${ep.id}">핵심 비법 보기</button>
+        <button class="nav-btn-mobile mint" type="button" data-wt-quiz="${ep.id}">${ep.label} 정화 퀴즈 도전</button>
+      </div>
+    </div>
+    <div class="wt-nav-footer" data-wt-ep-footer="${ep.id}">
+      ${!isAppended && prevEp ? `<button class="nav-btn-mobile secondary" type="button" data-wt-ep="${prevEp.id}">← 이전화 (${prevEp.label})</button>` : `<span></span>`}
+      ${nextEp
+        ? `<button class="nav-btn-mobile" type="button" data-wt-ep="${nextEp.id}">다음화 (${nextEp.label}) →</button>`
+        : `<button class="nav-btn-mobile mint" type="button" id="wtCertBtn">🏆 말끝 수호대 임명장 받기</button>`}
+    </div>
+  `;
+
+  return headerHtml + cardsHtml + footerHtml;
+}
+
+function appendNextWebtoonEpisode() {
+  if (!maxLoadedWtEpId || maxLoadedWtEpId >= EPISODES.length) return;
+  const nextEpId = maxLoadedWtEpId + 1;
+  if (loadedWtEps.has(nextEpId)) return;
+
+  const sentinel = el.webtoonView.querySelector(".wt-next-sentinel");
+  if (sentinel) sentinel.remove();
+
+  // Hide redundant next-episode button on the previous episode footer once appended
+  const prevFooter = el.webtoonView.querySelector(`[data-wt-ep-footer="${maxLoadedWtEpId}"]`);
+  if (prevFooter) prevFooter.style.display = "none";
+
+  const nextEp = getEpById(nextEpId);
+  loadedWtEps.add(nextEpId);
+  maxLoadedWtEpId = nextEpId;
+
+  const wrapper = document.createElement("div");
+  wrapper.style.display = "contents";
+  wrapper.innerHTML = buildWebtoonEpisodeBlockHtml(nextEp, true, null);
+  const newImgs = Array.from(wrapper.querySelectorAll("img[data-file-id]"));
+  const newCards = Array.from(wrapper.querySelectorAll(".wt-card"));
+  el.webtoonView.appendChild(wrapper);
+
+  newImgs.forEach(img => loadWebtoonCardImage(img, 0, false));
+  if (wtObserver) newCards.forEach(card => wtObserver.observe(card));
+  attachWebtoonAutoSentinel();
+}
+
+function renderWebtoonEpisode(epId, scrollToCutNum = null) {
+  const ep = getEpById(epId);
+  const alreadyLoaded = loadedWtEps.has(ep.id);
+
+  if (!alreadyLoaded) {
+    loadedWtEps = new Set([ep.id]);
+    currentWtEpId = ep.id;
+    maxLoadedWtEpId = ep.id;
+
+    el.webtoonView.innerHTML = buildWebtoonEpisodeBlockHtml(ep, false, scrollToCutNum);
+    applyWebtoonComfortUI();
 
     el.webtoonView.querySelectorAll("img[data-file-id]").forEach(img => {
       loadWebtoonCardImage(img, 0, false);
@@ -1337,19 +1715,19 @@ function renderWebtoonEpisode(epId, scrollToCutNum = null) {
     setupWebtoonObserver();
   }
 
-  if (!needRebuild && scrollToCutNum) {
+  if (alreadyLoaded && scrollToCutNum) {
     el.webtoonView.querySelectorAll(".wt-card.is-current").forEach(c => c.classList.remove("is-current"));
     const activeCard = document.getElementById(`wt-cut-${scrollToCutNum}`);
     if (activeCard) activeCard.classList.add("is-current");
   }
 
   wtUserScrolled = false;
-  if (scrollToCutNum && scrollToCutNum !== ep.start) {
+  if (scrollToCutNum && (alreadyLoaded || scrollToCutNum !== ep.start)) {
     wtTargetCutForScroll = scrollToCutNum;
     const target = document.getElementById(`wt-cut-${scrollToCutNum}`);
     if (target) {
       requestAnimationFrame(() => {
-        target.scrollIntoView({ behavior: needRebuild ? "auto" : "smooth", block: "start" });
+        target.scrollIntoView({ behavior: alreadyLoaded ? "smooth" : "auto", block: "start" });
       });
     }
   } else {
@@ -1379,10 +1757,12 @@ function setMode(mode, opts = {}) {
 
   if (isSlide) {
     disconnectWtObserver();
+    loadedWtEps.clear();
     if (!opts.skipGoTo) goToCut(state.currentNum);
   } else {
     const cut = getCutByNum(state.currentNum);
     currentWtEpId = null;
+    loadedWtEps.clear();
     renderWebtoonEpisode(cut.ep, cut.num);
     syncHash(false);
   }
@@ -2039,6 +2419,62 @@ function bindEvents() {
   el.btnFullscreen.addEventListener("click", e => { blurIfMouseClick(e); toggleFullscreen(); });
   document.addEventListener("fullscreenchange", updateFullscreenUI);
 
+  // Immersive HUD exit
+  el.btnImmersiveExit.addEventListener("click", () => setImmersive(false));
+
+  // Reading Comfort Settings Popover
+  el.btnReadSettings.addEventListener("click", e => {
+    e.stopPropagation();
+    setReadSettingsOpen(!el.readSettingsPopover.classList.contains("show"));
+  });
+  el.btnCloseReadSettings.addEventListener("click", () => closeReadSettings());
+  el.readSettingsPopover.addEventListener("click", e => e.stopPropagation());
+
+  el.rsThemeGroup.addEventListener("click", e => {
+    const btn = e.target.closest("[data-theme-pick]");
+    if (!btn) return;
+    setTheme(btn.dataset.themePick);
+  });
+  el.rsBrightnessSlider.addEventListener("input", () => {
+    state.brightness = parseInt(el.rsBrightnessSlider.value, 10) || 100;
+    applyBrightness();
+    saveState({ preserveLastCut: state.resumePending });
+  });
+  el.chkSpreadMode.addEventListener("change", () => setSpreadMode(el.chkSpreadMode.checked));
+  el.chkTapNav.addEventListener("change", () => {
+    state.tapNav = el.chkTapNav.checked;
+    saveState({ preserveLastCut: state.resumePending });
+    showToast(state.tapNav ? "화면 탭 한 손 넘김을 켰어요" : "화면 탭 넘김을 껐어요");
+  });
+  el.chkWheelNav.addEventListener("change", () => {
+    state.wheelNav = el.chkWheelNav.checked;
+    saveState({ preserveLastCut: state.resumePending });
+    showToast(state.wheelNav ? "마우스 휠 컷 넘김을 켰어요" : "마우스 휠 컷 넘김을 껐어요");
+  });
+  el.chkImmersiveMode.addEventListener("change", () => setImmersive(el.chkImmersiveMode.checked));
+
+  el.rsWtWidthGroup.addEventListener("click", e => {
+    const btn = e.target.closest("[data-wt-width]");
+    if (!btn) return;
+    state.wtWidth = btn.dataset.wtWidth;
+    applyWebtoonComfortUI();
+    saveState({ preserveLastCut: state.resumePending });
+    showToast(`웹툰 보기 폭: ${(WT_WIDTH_MAP[state.wtWidth] || WT_WIDTH_MAP.normal).label}`);
+  });
+  el.chkWtSeamless.addEventListener("change", () => {
+    state.wtSeamless = el.chkWtSeamless.checked;
+    applyWebtoonComfortUI();
+    saveState({ preserveLastCut: state.resumePending });
+    showToast(state.wtSeamless ? "심리스 보기를 켰어요 (컷 제목 바 숨김)" : "일반 카드 보기로 전환했어요");
+  });
+  el.chkWtAutoAppend.addEventListener("change", () => {
+    state.wtAutoAppend = el.chkWtAutoAppend.checked;
+    applyWebtoonComfortUI();
+    if (state.mode === "webtoon") attachWebtoonAutoSentinel();
+    saveState({ preserveLastCut: state.resumePending });
+    showToast(state.wtAutoAppend ? "다음 화 자동 이어보기를 켰어요" : "다음 화 자동 이어보기를 껐어요");
+  });
+
   // More Popover Menu
   el.btnMoreMenu.addEventListener("click", e => {
     e.stopPropagation();
@@ -2047,6 +2483,9 @@ function bindEvents() {
   document.addEventListener("click", e => {
     if (!el.morePopover.contains(e.target) && e.target !== el.btnMoreMenu && !el.btnMoreMenu.contains(e.target)) {
       closeMoreMenu();
+    }
+    if (!el.readSettingsPopover.contains(e.target) && e.target !== el.btnReadSettings && !el.btnReadSettings.contains(e.target)) {
+      closeReadSettings();
     }
   });
 
@@ -2060,6 +2499,8 @@ function bindEvents() {
   });
   el.menuThemeToggle.addEventListener("click", () => { closeMoreMenu(); toggleTheme(); });
   el.menuFullscreen.addEventListener("click", () => { closeMoreMenu(); toggleFullscreen(); });
+  el.menuImmersive.addEventListener("click", () => { closeMoreMenu(); setImmersive(!state.immersive); });
+  el.menuSpreadMode.addEventListener("click", () => { closeMoreMenu(); setSpreadMode(!state.spreadMode); });
   el.menuCertOpen.addEventListener("click", () => { closeMoreMenu(); openCertModal(); });
   el.menuAutoplay.addEventListener("click", () => { closeMoreMenu(); toggleAutoplay(); });
   el.menuCopyLink.addEventListener("click", () => { closeMoreMenu(); copyCurrentCutLink(); });
@@ -2135,12 +2576,16 @@ function bindEvents() {
 
   el.btnBookmark.addEventListener("click", e => { blurIfMouseClick(e); toggleBookmark(state.currentNum); });
   el.btnShareCut.addEventListener("click", e => { blurIfMouseClick(e); copyCurrentCutLink(); });
-  el.btnRetryImg.addEventListener("click", () => loadSlideImage(getCutByNum(state.currentNum), 0, true));
+  el.btnRetryImg.addEventListener("click", () => loadSlideImageSlot(1, getCutByNum(state.currentNum), 0, true));
+  el.btnRetryImg2.addEventListener("click", () => {
+    if (state.spreadRightCutNum) loadSlideImageSlot(2, getCutByNum(state.spreadRightCutNum), 0, true);
+  });
 
   // Episode end floating CTA
   el.btnEndChipTip.addEventListener("click", () => openStudyTipModal());
   el.btnEndChipQuiz.addEventListener("click", () => {
-    if (state.currentNum === TOTAL_CUTS) openQuizModal("all");
+    const visibleEnd = state.spreadRightCutNum || state.currentNum;
+    if (visibleEnd === TOTAL_CUTS) openQuizModal("all");
     else openQuizModal(`ep-${getCutByNum(state.currentNum).ep}`);
   });
 
@@ -2177,12 +2622,6 @@ function bindEvents() {
       el.autoplayCountdown.textContent = `${state.autoplayRemaining}초`;
     }
     el.autoplaySpeed.blur();
-  });
-
-  el.comicImg.addEventListener("dblclick", () => {
-    if (state.drawActive) return;
-    if (state.zoom > 1.05) resetZoom();
-    else setZoom(1.75);
   });
 
   // Sidebar search & tabs
@@ -2241,6 +2680,36 @@ function bindEvents() {
   el.webtoonView.addEventListener("touchstart", () => { wtUserScrolled = true; }, { passive: true });
 
   el.webtoonView.addEventListener("click", e => {
+    const qWidth = e.target.closest("[data-wt-quick-width]");
+    if (qWidth) {
+      state.wtWidth = qWidth.dataset.wtQuickWidth;
+      applyWebtoonComfortUI();
+      saveState({ preserveLastCut: state.resumePending });
+      return;
+    }
+
+    if (e.target.closest("#btnWtQuickSeamless")) {
+      state.wtSeamless = !state.wtSeamless;
+      applyWebtoonComfortUI();
+      saveState({ preserveLastCut: state.resumePending });
+      showToast(state.wtSeamless ? "심리스 보기를 켰어요" : "일반 카드 보기로 전환했어요");
+      return;
+    }
+
+    if (e.target.closest("#btnWtQuickAuto")) {
+      state.wtAutoAppend = !state.wtAutoAppend;
+      applyWebtoonComfortUI();
+      attachWebtoonAutoSentinel();
+      saveState({ preserveLastCut: state.resumePending });
+      showToast(state.wtAutoAppend ? "다음 화 자동 이어보기를 켰어요" : "다음 화 자동 이어보기를 껐어요");
+      return;
+    }
+
+    if (e.target.closest("#btnWtQuickImmersive")) {
+      setImmersive(!state.immersive);
+      return;
+    }
+
     const bmBtn = e.target.closest("[data-wt-bm]");
     if (bmBtn) { toggleBookmark(parseInt(bmBtn.dataset.wtBm, 10)); return; }
 
@@ -2274,6 +2743,13 @@ function bindEvents() {
 
     if (e.target.closest("#wtCertBtn")) {
       openCertModal();
+      return;
+    }
+
+    // Tapping a comic image area in Webtoon mode toggles Immersive UI cleanly
+    const imgWrap = e.target.closest("[data-wt-tap-immersive]");
+    if (imgWrap && !e.target.closest("button, a")) {
+      setImmersive(!state.immersive, true);
     }
   });
 
@@ -2398,10 +2874,12 @@ function bindEvents() {
 
     // Layered Escape closing (1 layer per press!)
     if (e.key === "Escape") {
+      if (el.readSettingsPopover.classList.contains("show")) { closeReadSettings(); return; }
       if (el.morePopover.classList.contains("show")) { closeMoreMenu(); return; }
       if (openM) { closeModal(openM); return; }
       if (state.drawActive) { setDrawMode(false); return; }
       if (isMobile() && !el.sidebar.classList.contains("collapsed")) { setSidebarOpen(false); return; }
+      if (state.immersive) { setImmersive(false); return; }
       if (state.autoplayActive) { stopAutoplay(); showToast("자동 넘김을 중지했어요"); return; }
       if (state.presenter) { setPresenter(false); showToast("수업 모드를 종료했어요"); return; }
       return;
@@ -2436,6 +2914,7 @@ function bindEvents() {
       if (e.key === "+" || e.key === "=") { setZoom(state.zoom + 0.25); return; }
       if (e.key === "-") { setZoom(state.zoom - 0.25); return; }
       if (k === "d") { setDrawMode(!state.drawActive); return; }
+      if (k === "s") { setSpreadMode(!state.spreadMode); return; }
     }
 
     if (e.key === "[") {
@@ -2444,6 +2923,8 @@ function bindEvents() {
     } else if (e.key === "]") {
       const curEp = getCutByNum(state.currentNum).ep;
       if (curEp < EPISODES.length) goToCut(getEpById(curEp + 1).start);
+    } else if (k === "i") {
+      setImmersive(!state.immersive);
     } else if (k === "b") {
       toggleBookmark(state.currentNum);
     } else if (k === "f") {
@@ -2499,7 +2980,43 @@ function bindEvents() {
   el.drawCanvas.addEventListener("pointerup", finishStroke);
   el.drawCanvas.addEventListener("pointercancel", finishStroke);
 
-  // Touch Swipe + Pinch-to-Zoom + Zoomed Pan (isolated from mouse drag)
+  // One-Handed Tap Zones (Left 28% = Prev, Center 44% = Immersive Toggle, Right 28% = Next)
+  let singleTapTimer = null;
+  let lastTouchEndTs = 0;
+
+  function isInteractiveFrameTarget(target) {
+    return Boolean(target && target.closest("button, a, input, select, .draw-toolbar, .ep-end-chip, .zoom-float-pill, .autoplay-pill, .error-actions"));
+  }
+
+  function handleTapZone(clientX) {
+    if (!state.tapNav || state.drawActive || state.zoom > 1.05 || state.mode !== "slide") return;
+    const rect = el.imgFrame.getBoundingClientRect();
+    const ratio = (clientX - rect.left) / Math.max(1, rect.width);
+    if (ratio < 0.28) {
+      stepCut(-1);
+      showTapZoneFlash("left", "←");
+    } else if (ratio > 0.72) {
+      stepCut(1);
+      showTapZoneFlash("right", "→");
+    } else {
+      setImmersive(!state.immersive, true);
+      showTapZoneFlash("center", state.immersive ? "몰입 모드" : "메뉴 표시");
+    }
+  }
+
+  function scheduleTapZoneOrDoubleZoom(clientX, isDouble) {
+    clearTimeout(singleTapTimer);
+    if (isDouble) {
+      if (state.zoom > 1.05) resetZoom();
+      else setZoom(1.75);
+      return;
+    }
+    singleTapTimer = setTimeout(() => {
+      handleTapZone(clientX);
+    }, 220);
+  }
+
+  // Touch Swipe + Pinch-to-Zoom + Zoomed Pan + One-Handed Tap Zones
   let touchDragging = false;
   let wasPinching = false;
   let touchStartX = 0, touchStartY = 0;
@@ -2516,9 +3033,10 @@ function bindEvents() {
     if (e.touches.length === 2) {
       wasPinching = true;
       touchDragging = false;
+      clearTimeout(singleTapTimer);
       pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
       pinchStartZoom = state.zoom;
-      el.comicImg.classList.add("dragging");
+      el.spreadStage.classList.add("dragging");
       return;
     }
     if (e.touches.length === 1) {
@@ -2527,7 +3045,7 @@ function bindEvents() {
       touchOriginPanX = state.panX;
       touchOriginPanY = state.panY;
       touchDragging = true;
-      if (state.zoom > 1.05) el.comicImg.classList.add("dragging");
+      if (state.zoom > 1.05) el.spreadStage.classList.add("dragging");
     }
   }, { passive: true });
 
@@ -2552,9 +3070,9 @@ function bindEvents() {
 
   el.imgFrame.addEventListener("touchend", e => {
     if (state.drawActive) return;
-    el.comicImg.classList.remove("dragging");
+    el.spreadStage.classList.remove("dragging");
+    lastTouchEndTs = Date.now();
 
-    // Wait until all fingers are lifted after a pinch so swipe never misfires
     if (wasPinching) {
       if (e.touches.length === 0) wasPinching = false;
       touchDragging = false;
@@ -2564,49 +3082,59 @@ function bindEvents() {
     touchDragging = false;
 
     if (e.touches.length === 0 && e.changedTouches.length === 1) {
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
+      const endX = e.changedTouches[0].clientX;
+      const endY = e.changedTouches[0].clientY;
+      const dx = endX - touchStartX;
+      const dy = endY - touchStartY;
 
-      // Double-tap zoom on touch screens
       if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+        if (isInteractiveFrameTarget(e.target)) return;
         const now = Date.now();
-        if (now - lastTapTime < 280) {
-          if (state.zoom > 1.05) resetZoom();
-          else setZoom(1.75);
+        if (now - lastTapTime < 260) {
           lastTapTime = 0;
+          scheduleTapZoneOrDoubleZoom(endX, true);
           return;
         }
         lastTapTime = now;
+        scheduleTapZoneOrDoubleZoom(endX, false);
+        return;
       }
 
       // Single-finger swipe when not zoomed
       if (state.zoom <= 1.05 && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        clearTimeout(singleTapTimer);
         if (dx < 0) stepCut(1);
         else stepCut(-1);
       }
     }
   }, { passive: true });
 
-  // Mouse Drag Pan (when zoomed)
+  // Mouse Drag Pan (when zoomed) + Mouse Click Tap Zones + Double-click Zoom
   let mouseDragging = false;
+  let mouseDidDrag = false;
   let mouseStartX = 0, mouseStartY = 0;
   let mouseOriginPanX = 0, mouseOriginPanY = 0;
 
-  el.comicImg.addEventListener("mousedown", e => {
+  el.spreadStage.addEventListener("mousedown", e => {
     if (state.drawActive || state.zoom <= 1.05 || e.button !== 0) return;
+    if (isInteractiveFrameTarget(e.target)) return;
     mouseDragging = true;
+    mouseDidDrag = false;
     mouseStartX = e.clientX;
     mouseStartY = e.clientY;
     mouseOriginPanX = state.panX;
     mouseOriginPanY = state.panY;
-    el.comicImg.classList.add("dragging");
+    el.spreadStage.classList.add("dragging");
     e.preventDefault();
   });
 
   window.addEventListener("mousemove", e => {
     if (!mouseDragging || state.zoom <= 1.05) return;
-    state.panX = mouseOriginPanX + (e.clientX - mouseStartX);
-    state.panY = mouseOriginPanY + (e.clientY - mouseStartY);
+    const dx = e.clientX - mouseStartX;
+    const dy = e.clientY - mouseStartY;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) mouseDidDrag = true;
+    state.panX = mouseOriginPanX + dx;
+    state.panY = mouseOriginPanY + dy;
     clampPan();
     applyTransform();
   });
@@ -2614,15 +3142,63 @@ function bindEvents() {
   window.addEventListener("mouseup", () => {
     if (!mouseDragging) return;
     mouseDragging = false;
-    el.comicImg.classList.remove("dragging");
+    el.spreadStage.classList.remove("dragging");
   });
 
-  // Ctrl/Meta + Wheel zoom
+  el.imgFrame.addEventListener("click", e => {
+    if (Date.now() - lastTouchEndTs < 500) return;
+    if (mouseDidDrag) { mouseDidDrag = false; return; }
+    if (state.drawActive || state.zoom > 1.05 || isInteractiveFrameTarget(e.target)) return;
+    if (e.detail >= 2) {
+      scheduleTapZoneOrDoubleZoom(e.clientX, true);
+      return;
+    }
+    scheduleTapZoneOrDoubleZoom(e.clientX, false);
+  });
+
+  el.imgFrame.addEventListener("dblclick", e => {
+    if (state.drawActive || isInteractiveFrameTarget(e.target)) return;
+    scheduleTapZoneOrDoubleZoom(e.clientX, true);
+  });
+
+  // Wheel: Ctrl/Meta + Wheel = Zoom, Plain Wheel = Cut Navigation (throttled smoothly)
+  let lastWheelNavTs = 0;
   el.imgFrame.addEventListener("wheel", e => {
-    if (!e.ctrlKey && !e.metaKey) return;
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      setZoom(state.zoom + (e.deltaY < 0 ? 0.18 : -0.18));
+      return;
+    }
+    if (!state.wheelNav || state.mode !== "slide" || state.drawActive || state.zoom > 1.05) return;
+    if (Math.abs(e.deltaY) < 18) return;
     e.preventDefault();
-    setZoom(state.zoom + (e.deltaY < 0 ? 0.18 : -0.18));
+    const now = Date.now();
+    if (now - lastWheelNavTs < 260) return;
+    lastWheelNavTs = now;
+    if (e.deltaY > 0) stepCut(1);
+    else stepCut(-1);
   }, { passive: false });
+
+  // PWA Install Prompt Handling
+  let deferredInstallPrompt = null;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    el.menuInstallPwa.style.display = "flex";
+  });
+  el.menuInstallPwa.addEventListener("click", async () => {
+    closeMoreMenu();
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    try {
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice && choice.outcome === "accepted") {
+        showToast("홈 화면에 오타 몬스터 앱을 설치했어요! 📱");
+      }
+    } catch (e) {}
+    deferredInstallPrompt = null;
+    el.menuInstallPwa.style.display = "none";
+  });
 
   // Window resize & Hashchange
   let resizeRaf = null;
@@ -2644,13 +3220,25 @@ function bindEvents() {
 }
 
 // --------------------------------------------------------------------------
+// PWA Service Worker Registration (HTTP/HTTPS only — silent skip on file://)
+// --------------------------------------------------------------------------
+function registerServiceWorker() {
+  try {
+    if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  } catch (e) {}
+}
+
+// --------------------------------------------------------------------------
 // Initialization
 // --------------------------------------------------------------------------
 function init() {
   loadState();
-  applyTheme();
+  syncReadingSettingControls();
   initStaticBindings();
   bindEvents();
+  registerServiceWorker();
 
   if (isMobile()) setSidebarOpen(false);
   else setSidebarOpen(true);
