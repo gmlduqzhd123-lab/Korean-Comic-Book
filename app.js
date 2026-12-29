@@ -136,11 +136,12 @@ const state = {
     pickerMax: 28
   },
 
-  // Slideshow Autoplay
+  // Slideshow Autoplay & Classroom Timer Runtime
   autoplayActive: false,
   autoplayIntervalSec: 5,
   autoplayRemaining: 5,
   autoplayTimer: null,
+  timerRunning: false,
 
   // Quiz Session
   quizType: "choice", // "choice" | "dictation"
@@ -419,6 +420,7 @@ const el = {
   spotlightOverlay: document.getElementById("spotlightOverlay"),
   drawToolbar: document.getElementById("drawToolbar"),
   btnDrawMaskTool: document.getElementById("btnDrawMaskTool"),
+  btnDrawMaskToggleAll: document.getElementById("btnDrawMaskToggleAll"),
   btnDrawSpotlight: document.getElementById("btnDrawSpotlight"),
   btnDrawSpotSize: document.getElementById("btnDrawSpotSize"),
   btnDrawPersist: document.getElementById("btnDrawPersist"),
@@ -443,6 +445,11 @@ const el = {
   btnPrev: document.getElementById("btnPrev"),
   btnNext: document.getElementById("btnNext"),
   jumpInput: document.getElementById("jumpInput"),
+  scrubberWrap: document.getElementById("scrubberWrap"),
+  scrubberPreview: document.getElementById("scrubberPreview"),
+  scrubberPreviewImg: document.getElementById("scrubberPreviewImg"),
+  scrubberPreviewTop: document.getElementById("scrubberPreviewTop"),
+  scrubberPreviewTitle: document.getElementById("scrubberPreviewTitle"),
   scrubber: document.getElementById("scrubber"),
   btnZoomOut: document.getElementById("btnZoomOut"),
   btnZoomIn: document.getElementById("btnZoomIn"),
@@ -861,12 +868,36 @@ function syncReadingSettingControls() {
   }
 }
 
+// --------------------------------------------------------------------------
+// Screen Wake Lock (Keep classroom / autoplay / timer screen awake gracefully)
+// --------------------------------------------------------------------------
+let wakeLockSentinel = null;
+
+function syncWakeLock() {
+  if (!("wakeLock" in navigator) || !navigator.wakeLock) return;
+  const shouldHold = !document.hidden && (state.presenter || state.autoplayActive || state.timerRunning);
+  if (shouldHold) {
+    if (wakeLockSentinel) return;
+    navigator.wakeLock.request("screen").then(sentinel => {
+      wakeLockSentinel = sentinel;
+      sentinel.addEventListener("release", () => {
+        if (wakeLockSentinel === sentinel) wakeLockSentinel = null;
+      });
+    }).catch(() => {});
+  } else if (wakeLockSentinel) {
+    const s = wakeLockSentinel;
+    wakeLockSentinel = null;
+    s.release().catch(() => {});
+  }
+}
+
 function setPresenter(on) {
   state.presenter = Boolean(on);
   document.body.classList.toggle("presenter", state.presenter);
   el.btnPresenter.classList.toggle("active", state.presenter);
   el.btnPresenter.setAttribute("aria-pressed", String(state.presenter));
   el.menuPresenter.classList.toggle("active-item", state.presenter);
+  syncWakeLock();
   requestAnimationFrame(() => {
     clampPan();
     applyTransform();
@@ -2181,6 +2212,9 @@ function renderStudyTip(epId) {
       <button class="nav-btn-mobile secondary" type="button" id="btnTipJumpCut">
         📖 비법 만화 ${pad3(tipCutObj.num)}컷 바로가기
       </button>
+      <button class="nav-btn-mobile secondary" type="button" id="btnTipOpenSheet">
+        📄 ${ep.label} 1장 학습지
+      </button>
       <button class="nav-btn-mobile mint" type="button" id="btnTipStartQuiz">
         ⚡ ${ep.label} 오타 몬스터 정화 퀴즈
       </button>
@@ -2200,6 +2234,11 @@ function renderStudyTip(epId) {
   document.getElementById("btnTipJumpCut").addEventListener("click", () => {
     closeModal(el.tipModal);
     goToCut(ep.tipCut);
+  });
+  document.getElementById("btnTipOpenSheet").addEventListener("click", () => {
+    if (window.otaHooks && window.otaHooks.openStudySheet) {
+      window.otaHooks.openStudySheet(`ep-${ep.id}`);
+    }
   });
   document.getElementById("btnTipStartQuiz").addEventListener("click", () => {
     openQuizModal(`ep-${ep.id}`);
@@ -2769,6 +2808,7 @@ function stopAutoplay() {
   clearInterval(state.autoplayTimer);
   state.autoplayTimer = null;
   updateAutoplayUI();
+  syncWakeLock();
 }
 
 function startAutoplay() {
@@ -2779,6 +2819,7 @@ function startAutoplay() {
   state.autoplayRemaining = state.autoplayIntervalSec;
   state.autoplayActive = true;
   updateAutoplayUI();
+  syncWakeLock();
 
   clearInterval(state.autoplayTimer);
   state.autoplayTimer = setInterval(() => {
@@ -3068,17 +3109,55 @@ function bindEvents() {
     if (state.drawPersistPerCut) syncCurrentCutStrokes();
     showToast(state.drawPersistPerCut ? "컷별 판서·가림막 유지를 켰어요" : "컷 이동 시 판서를 새로 비웁니다");
   });
-  el.btnDrawUndo.addEventListener("click", () => {
+  function performDrawUndo() {
     if (state.drawTool === "mask" && window.otaHooks && window.otaHooks.undoMask && window.otaHooks.undoMask()) {
-      return;
+      return true;
     }
-    state.drawStrokes.pop();
-    syncCurrentCutStrokes();
-    redrawStrokes();
+    if (state.drawStrokes.length > 0) {
+      state.drawStrokes.pop();
+      syncCurrentCutStrokes();
+      redrawStrokes();
+      return true;
+    }
+    if (window.otaHooks && window.otaHooks.undoMask && window.otaHooks.undoMask()) {
+      return true;
+    }
+    return false;
+  }
+
+  el.btnDrawUndo.addEventListener("click", () => {
+    performDrawUndo();
   });
   el.btnDrawClear.addEventListener("click", () => {
+    const key = getAnnotationKey();
+    const prevStrokes = state.drawStrokes.map(s => ({ pen: s.pen, points: (s.points || []).map(p => ({ ...p })) }));
+    const prevMasks = (state.masksByCut[key] || []).map(m => ({ ...m }));
+    if (!prevStrokes.length && !prevMasks.length) {
+      showToast("지울 판서나 가림막이 없어요");
+      return;
+    }
     clearDrawCanvas(true);
-    showToast("이 컷의 판서와 가림막을 지웠어요");
+    showToast("이 컷의 판서와 가림막을 지웠어요", {
+      actionLabel: "되돌리기",
+      duration: 4500,
+      onAction: () => {
+        if (prevStrokes.length) {
+          state.drawByCut[key] = prevStrokes;
+          if (getAnnotationKey() === key) {
+            state.drawStrokes = prevStrokes.slice();
+            redrawStrokes();
+          }
+        }
+        if (prevMasks.length) {
+          state.masksByCut[key] = prevMasks;
+          if (window.otaHooks && window.otaHooks.renderMasksForCurrentCut) {
+            window.otaHooks.renderMasksForCurrentCut();
+          }
+        }
+        saveState({ preserveLastCut: state.resumePending });
+        showToast("방금 지운 판서·가림막을 되돌렸어요 ↩");
+      }
+    });
   });
   el.btnDrawDone.addEventListener("click", () => setDrawMode(false));
 
@@ -3105,7 +3184,7 @@ function bindEvents() {
     else openQuizModal(`ep-${getCutByNum(state.currentNum).ep}`);
   });
 
-  // Slide navigation & scrubber
+  // Slide navigation & scrubber (with live cut preview popover)
   el.arrowPrev.addEventListener("click", e => { blurIfMouseClick(e); stepCut(-1); });
   el.arrowNext.addEventListener("click", e => { blurIfMouseClick(e); stepCut(1); });
   el.btnPrev.addEventListener("click", e => { blurIfMouseClick(e); stepCut(-1); });
@@ -3115,12 +3194,79 @@ function bindEvents() {
   el.jumpInput.addEventListener("keydown", e => {
     if (e.key === "Enter") { goToCut(el.jumpInput.value); el.jumpInput.blur(); }
   });
+
+  let scrubberDragging = false;
+  let lastPreviewCutNum = 0;
+
+  function showScrubberPreview(cutNum) {
+    if (!el.scrubberPreview || !el.scrubberWrap) return;
+    const clamped = Math.max(1, Math.min(TOTAL_CUTS, parseInt(cutNum, 10) || 1));
+    const cut = getCutByNum(clamped);
+    const ep = getEpById(cut.ep);
+    const ratio = (clamped - 1) / Math.max(1, TOTAL_CUTS - 1);
+    const wrapW = el.scrubberWrap.clientWidth || 200;
+    const minX = Math.min(wrapW / 2, 104);
+    const maxX = Math.max(wrapW / 2, wrapW - 104);
+    const posX = Math.max(minX, Math.min(maxX, ratio * wrapW));
+
+    el.scrubberPreview.style.left = `${posX.toFixed(1)}px`;
+    el.scrubberPreviewTop.textContent = `${ep.label} · ${pad3(cut.num)}컷`;
+    el.scrubberPreviewTitle.textContent = state.hideMode >= 1 ? "🔒 제목 숨김" : cut.title;
+
+    if (lastPreviewCutNum !== cut.num && el.scrubberPreviewImg) {
+      lastPreviewCutNum = cut.num;
+      const cands = getOrderedImageCandidates(cut.id, 320, false);
+      el.scrubberPreviewImg.onerror = () => {
+        el.scrubberPreviewImg.onerror = null;
+        if (cands[1]) el.scrubberPreviewImg.src = cands[1].url;
+      };
+      el.scrubberPreviewImg.src = cands[0].url;
+    }
+    el.scrubberPreview.classList.add("show");
+  }
+
+  function hideScrubberPreview() {
+    if (el.scrubberPreview) el.scrubberPreview.classList.remove("show");
+  }
+
+  el.scrubber.addEventListener("pointerdown", () => {
+    scrubberDragging = true;
+    showScrubberPreview(el.scrubber.value);
+  });
+  el.scrubber.addEventListener("pointermove", e => {
+    if (scrubberDragging) {
+      showScrubberPreview(el.scrubber.value);
+      return;
+    }
+    if (e.pointerType === "mouse") {
+      const rect = el.scrubber.getBoundingClientRect();
+      if (rect.width > 10) {
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const hoverCut = Math.round(1 + ratio * (TOTAL_CUTS - 1));
+        showScrubberPreview(hoverCut);
+      }
+    }
+  });
+  el.scrubber.addEventListener("pointerleave", () => {
+    if (!scrubberDragging) hideScrubberPreview();
+  });
+  el.scrubber.addEventListener("pointerup", () => {
+    scrubberDragging = false;
+    hideScrubberPreview();
+  });
   el.scrubber.addEventListener("input", () => {
     el.jumpInput.value = el.scrubber.value;
+    showScrubberPreview(el.scrubber.value);
   });
   el.scrubber.addEventListener("change", () => {
+    scrubberDragging = false;
+    hideScrubberPreview();
     goToCut(el.scrubber.value);
     el.scrubber.blur();
+  });
+  el.scrubber.addEventListener("blur", () => {
+    scrubberDragging = false;
+    hideScrubberPreview();
   });
 
   // Zoom & Autoplay
@@ -3479,12 +3625,20 @@ function bindEvents() {
       return;
     }
 
-    // Do NOT hijack browser shortcuts (Ctrl+F, Ctrl+Z, Alt+Left, etc.)
+    // Draw mode Undo shortcut (Ctrl+Z / Cmd+Z) when not typing in an input
+    const tag = e.target.tagName;
+    const isEditingField = tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || e.target.isContentEditable;
+    if (state.drawActive && !openM && !isEditingField && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      if (performDrawUndo()) showToast("직전 판서·가림막을 되돌렸어요 ↩");
+      return;
+    }
+
+    // Do NOT hijack other browser shortcuts (Ctrl+F, Ctrl+P, Alt+Left, etc.)
     if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     // Do NOT trigger shortcuts while typing in inputs/selects/textareas
-    const tag = e.target.tagName;
-    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || e.target.isContentEditable) return;
+    if (isEditingField) return;
 
     // Pause shortcuts while a modal is open (except ? toggling shortcuts modal & quiz 1-4 / Enter)
     if (openM) {
@@ -3818,6 +3972,31 @@ function bindEvents() {
     }
     if (parsed.cut && parsed.cut !== state.currentNum) {
       goToCut(parsed.cut, { skipHash: true });
+    }
+  });
+
+  // Network offline / online feedback & background tab autoplay protection + Wake Lock sync
+  window.addEventListener("offline", () => {
+    showToast("📴 오프라인 모드로 전환됐어요. 저장된 컷은 인터넷 없이도 볼 수 있어요.", { duration: 3600 });
+  });
+  window.addEventListener("online", () => {
+    showToast("🌐 인터넷에 다시 연결되었어요!");
+  });
+
+  let autoplayPausedByHidden = false;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      if (state.autoplayActive) {
+        stopAutoplay();
+        autoplayPausedByHidden = true;
+      }
+      syncWakeLock();
+    } else {
+      syncWakeLock();
+      if (autoplayPausedByHidden) {
+        autoplayPausedByHidden = false;
+        showToast("다른 화면으로 전환되어 자동 넘김을 안전하게 일시 중지했어요");
+      }
     }
   });
 }

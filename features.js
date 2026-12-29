@@ -92,10 +92,9 @@
   }
 
   // ------------------------------------------------------------------------
-  // 2. Offline Full-Book Cache Manager (Cache API synced with sw.js)
+  // 2. Offline Full-Book Cache Manager (Dedicated MEDIA_CACHE synced with sw.js)
   // ------------------------------------------------------------------------
-  const SW_CACHE_PREFIX = "ota-monster-shell-v";
-  const SW_DEFAULT_CACHE = SW_CACHE_PREFIX + "6";
+  const MEDIA_CACHE = "ota-monster-cuts-v1";
   let offlineBulkRunning = false;
   let offlineBulkAbort = false;
 
@@ -103,10 +102,8 @@
     return typeof caches !== "undefined" && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1");
   }
 
-  async function openActiveCache() {
-    const keys = await caches.keys();
-    const matched = keys.filter(k => k.startsWith(SW_CACHE_PREFIX)).sort().pop();
-    return caches.open(matched || SW_DEFAULT_CACHE);
+  async function openMediaCache() {
+    return caches.open(MEDIA_CACHE);
   }
 
   async function refreshOfflineCacheStatus() {
@@ -119,7 +116,7 @@
       return;
     }
     try {
-      const cache = await openActiveCache();
+      const cache = await openMediaCache();
       const reqs = await cache.keys();
       const cachedNums = new Set();
       reqs.forEach(r => {
@@ -151,7 +148,7 @@
       return;
     }
 
-    const cache = await openActiveCache();
+    const cache = await openMediaCache();
     let done = 0;
     let failed = 0;
     let cursor = 0;
@@ -195,7 +192,7 @@
     } else if (failed > 0) {
       showToast(`${label} 저장 완료 (일부 ${failed}컷 실패 — 네트워크 확인 후 다시 시도해 주세요)`);
     } else {
-      showToast(`📥 ${label} (${total}컷) 오프라인 저장 완료! 인터넷 없이도 읽을 수 있어요.`);
+      showToast(`📥 ${label} (${total}컷) 오프라인 저장 완료! 앱이 업데이트돼도 유지돼요.`);
     }
   }
 
@@ -239,14 +236,12 @@
         return;
       }
       try {
-        const cache = await openActiveCache();
+        const cache = await openMediaCache();
         const reqs = await cache.keys();
         let removed = 0;
         for (const r of reqs) {
-          if (r.url.includes("/cuts/")) {
-            await cache.delete(r);
-            removed++;
-          }
+          await cache.delete(r);
+          removed++;
         }
         await refreshOfflineCacheStatus();
         showToast(removed > 0 ? "오프라인 컷 캐시를 깨끗하게 비웠어요 🗑" : "비울 오프라인 컷 캐시가 없어요");
@@ -825,24 +820,37 @@
   }
 
   // ------------------------------------------------------------------------
-  // 7. 11화 맞춤법 핵심 요약 & 화별 1장 집중 학습지 인쇄 (학생용 / 교사용 토글)
+  // 7. 11화 맞춤법 핵심 요약 · 화별 1장 집중 · 오답 집중 학습지 인쇄
   // ------------------------------------------------------------------------
   let sheetMode = "student"; // "student" | "teacher"
-  let sheetScope = "all"; // "all" | "ep-1".."ep-11"
+  let sheetScope = "all"; // "all" | "wrong" | "ep-1".."ep-11"
+
+  function getWrongSheetCounts() {
+    const c = (state.wrongQuizzes && Array.isArray(state.wrongQuizzes.choice)) ? state.wrongQuizzes.choice.length : 0;
+    const d = (state.wrongQuizzes && Array.isArray(state.wrongQuizzes.dictation)) ? state.wrongQuizzes.dictation.length : 0;
+    return { choiceCount: c, dictCount: d, total: c + d };
+  }
 
   function populateSheetScopeSelect() {
     if (!el.sheetScopeSelect) return;
-    el.sheetScopeSelect.innerHTML = [
-      `<option value="all">전체 11화 총정리</option>`,
-      ...EPISODES.map(ep =>
-        `<option value="ep-${ep.id}">${ep.label} · ${escapeHtml(ep.shortTopic)} (1장 집중)</option>`
-      )
-    ].join("");
+    const { total } = getWrongSheetCounts();
+    const opts = [`<option value="all">전체 11화 총정리</option>`];
+    if (total > 0 || sheetScope === "wrong") {
+      opts.push(`<option value="wrong">🎯 내 오답 집중 학습지 (${total}문항)</option>`);
+    }
+    EPISODES.forEach(ep => {
+      opts.push(`<option value="ep-${ep.id}">${ep.label} · ${escapeHtml(ep.shortTopic)} (1장 집중)</option>`);
+    });
+    el.sheetScopeSelect.innerHTML = opts.join("");
+    if (sheetScope === "wrong" && total === 0 && !el.sheetScopeSelect.querySelector('option[value="wrong"]')) {
+      sheetScope = "all";
+    }
     el.sheetScopeSelect.value = sheetScope;
   }
   populateSheetScopeSelect();
 
   function renderStudySheet() {
+    populateSheetScopeSelect();
     const todayStr = new Date().toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
     const studentLine = state.studentName.trim() || "________________";
     const isTeacher = sheetMode === "teacher";
@@ -855,6 +863,89 @@
         btn.classList.toggle("active", active);
         btn.setAttribute("aria-selected", String(active));
       });
+    }
+
+    if (sheetScope === "wrong") {
+      const choiceItems = (state.wrongQuizzes.choice || []).map(wid => {
+        const [epStr, idxStr] = wid.split(":");
+        const ep = EPISODES.find(e => e.id === parseInt(epStr, 10));
+        const q = ep && ep.quizzes && ep.quizzes[parseInt(idxStr, 10)];
+        return q ? { ep, q } : null;
+      }).filter(Boolean);
+
+      const dictItems = (state.wrongQuizzes.dictation || []).map(wid => {
+        const [epStr, idxStr] = wid.split(":");
+        const ep = EPISODES.find(e => e.id === parseInt(epStr, 10));
+        const d = ep && ep.dictations && ep.dictations[parseInt(idxStr, 10)];
+        return d ? { ep, d } : null;
+      }).filter(Boolean);
+
+      const totalWrong = choiceItems.length + dictItems.length;
+      if (totalWrong === 0) {
+        el.sheetBody.innerHTML = `
+          <div class="study-sheet-paper" id="studySheetPaper" style="text-align:center;padding:34px 20px;">
+            <div style="font-size:38px;margin-bottom:8px;">🎉✨</div>
+            <h4 style="margin:0 0 8px;font-family:var(--font-display);font-size:20px;color:#1E3A8A;">오답 노트가 깨끗하게 비어 있어요!</h4>
+            <p style="margin:0 0 16px;font-size:13px;color:#4B5563;font-weight:600;">퀴즈에서 틀린 문제가 생기면 이곳에서 자동으로 나만의 오답 집중 학습지를 인쇄할 수 있어요.</p>
+            <button class="nav-btn-mobile" type="button" id="btnSheetBackToAll">전체 11화 총정리 보기</button>
+          </div>
+        `;
+        const backBtn = document.getElementById("btnSheetBackToAll");
+        if (backBtn) backBtn.addEventListener("click", () => { sheetScope = "all"; renderStudySheet(); });
+        return;
+      }
+
+      const epSet = Array.from(new Set([...choiceItems.map(x => x.ep.label), ...dictItems.map(x => x.ep.label)]));
+      const choiceSectionHtml = choiceItems.length
+        ? `<div class="sheet-practice">
+            <h5>✏️ 1. 객관식 오답 다시 풀기 (알맞은 말에 ○표 하세요)</h5>
+            <ol>${choiceItems.map(({ ep, q }) =>
+              `<li><strong>[${ep.label}]</strong> ${escapeHtml(q.q)} &nbsp;[ ${q.choices.map(escapeHtml).join(" / ")} ]</li>`
+            ).join("")}</ol>
+          </div>`
+        : "";
+
+      const dictSectionHtml = dictItems.length
+        ? `<div class="sheet-practice">
+            <h5>✍️ ${choiceItems.length ? "2" : "1"}. 마법 연필 받아쓰기 오답 다시 쓰기</h5>
+            <ol>${dictItems.map(({ ep, d }) =>
+              `<li><strong>[${ep.label}]</strong> ${escapeHtml(d.before)}<span style="color:#DC2626;text-decoration:underline wavy #DC2626;font-weight:800;">${escapeHtml(d.wrong)}</span>${escapeHtml(d.after)} &nbsp;→&nbsp; <span class="sheet-write-line"></span></li>`
+            ).join("")}</ol>
+          </div>`
+        : "";
+
+      const teacherAnswerHtml = isTeacher
+        ? `<div class="sheet-answer-key" id="sheetAnswerKey">
+            <h5>✅ 교사용 오답 정답 및 해설 (총 ${totalWrong}문항)</h5>
+            <ol>
+              ${choiceItems.map(({ ep, q }) =>
+                `<li>[고르기 · ${ep.label}] <strong>${escapeHtml(q.choices[q.answer])}</strong> — ${escapeHtml(q.explain)}</li>`
+              ).join("")}
+              ${dictItems.map(({ ep, d }) =>
+                `<li>[받아쓰기 · ${ep.label}] <strong>${escapeHtml(d.answers[0])}</strong> — ${escapeHtml(d.explain)}</li>`
+              ).join("")}
+            </ol>
+          </div>`
+        : "";
+
+      el.sheetBody.innerHTML = `
+        <div class="study-sheet-paper" id="studySheetPaper">
+          <div class="sheet-header">
+            <h4>오타 몬스터 내 오답 집중 복습 학습지 (${totalWrong}문항${isTeacher ? " · 교사용" : ""})</h4>
+            <p>날짜: ${escapeHtml(todayStr)} &nbsp;&nbsp;|&nbsp;&nbsp; ${isTeacher ? "교사용 (정답·해설 포함)" : `학년·반 / 이름: ${escapeHtml(studentLine)}`}</p>
+          </div>
+
+          <div class="sheet-ep-banner">
+            <div class="sheet-ep-banner-kicker">🎯 맞춤 오답 클리닉 · 출제 단원: ${escapeHtml(epSet.join(", "))}</div>
+            <div class="sheet-ep-banner-rule">틀렸던 ${totalWrong}문항만 집중 복습해서 오타 몬스터를 완전히 정화해 보세요!</div>
+          </div>
+
+          ${choiceSectionHtml}
+          ${dictSectionHtml}
+          ${teacherAnswerHtml}
+        </div>
+      `;
+      return;
     }
 
     if (sheetScope !== "all") {
@@ -996,21 +1087,31 @@
     `;
   }
 
-  function openStudySheet() {
+  function openStudySheet(scopeOverride) {
+    if (typeof scopeOverride === "string" && scopeOverride) {
+      sheetScope = scopeOverride;
+    }
     renderStudySheet();
     openModal(el.sheetModal);
   }
 
   function printStudySheet() {
     document.body.classList.add("printing-sheet");
-    const cleanup = () => {
-      document.body.classList.remove("printing-sheet");
-      window.removeEventListener("afterprint", cleanup);
-    };
-    window.addEventListener("afterprint", cleanup);
     window.print();
-    setTimeout(cleanup, 1200);
+    setTimeout(() => document.body.classList.remove("printing-sheet"), 1200);
   }
+
+  // Ctrl+P safety: auto-toggle printing-sheet whenever #sheetModal is open so Ctrl+P never prints blank
+  window.addEventListener("beforeprint", () => {
+    if (el.sheetModal && el.sheetModal.classList.contains("show")) {
+      document.body.classList.add("printing-sheet");
+    } else {
+      document.body.classList.remove("printing-sheet");
+    }
+  });
+  window.addEventListener("afterprint", () => {
+    document.body.classList.remove("printing-sheet");
+  });
 
   if (el.sheetScopeSelect) {
     el.sheetScopeSelect.addEventListener("change", () => {
@@ -1274,6 +1375,18 @@
   }
   syncMaskIdSeq();
 
+  function updateMaskToggleAllBtn() {
+    if (!el.btnDrawMaskToggleAll) return;
+    const list = state.masksByCut[getAnnotationKey()] || [];
+    const show = Boolean(state.drawActive && list.length > 0);
+    el.btnDrawMaskToggleAll.style.display = show ? "inline-flex" : "none";
+    if (show) {
+      const allRevealed = list.every(b => b.revealed);
+      el.btnDrawMaskToggleAll.textContent = allRevealed ? "🙈 모두 가리기" : "👁 모두 공개";
+      el.btnDrawMaskToggleAll.classList.toggle("active", allRevealed);
+    }
+  }
+
   function syncDrawToolUI() {
     const isMaskTool = state.drawActive && state.drawTool === "mask";
     const isSpotTool = state.drawActive && state.drawTool === "spotlight";
@@ -1296,6 +1409,7 @@
     el.drawToolbar.querySelectorAll(".pen-swatch").forEach(s => {
       s.classList.toggle("active", isPenTool && s.dataset.pen === state.drawPen);
     });
+    updateMaskToggleAllBtn();
   }
 
   function renderMasksForCurrentCut() {
@@ -1313,6 +1427,7 @@
       div.innerHTML = `<span>${box.revealed ? `✓ ${idx + 1}` : `? ${idx + 1}`}</span><button class="mask-box-del" type="button" data-mask-del="${box.id}" aria-label="가림막 삭제">×</button>`;
       el.maskLayer.appendChild(div);
     });
+    updateMaskToggleAllBtn();
   }
 
   function undoMask() {
@@ -1339,6 +1454,20 @@
       showToast("드래그해 말풍선 가림막을 만드세요! 만든 상자를 클릭하면 정답이 공개돼요.");
     }
   });
+
+  if (el.btnDrawMaskToggleAll) {
+    el.btnDrawMaskToggleAll.addEventListener("click", () => {
+      const key = getAnnotationKey();
+      const list = state.masksByCut[key];
+      if (!list || !list.length) return;
+      const nextReveal = !list.every(b => b.revealed);
+      list.forEach(b => { b.revealed = nextReveal; });
+      saveState({ preserveLastCut: state.resumePending });
+      renderMasksForCurrentCut();
+      if (nextReveal) playSfx("correct");
+      showToast(nextReveal ? "이 컷의 가림막을 한 번에 모두 공개했어요!" : "이 컷의 가림막을 모두 다시 가렸어요");
+    });
+  }
 
   if (el.btnDrawSpotlight) {
     el.btnDrawSpotlight.addEventListener("click", () => {
@@ -1635,6 +1764,8 @@
       clearInterval(classTimerId);
       classTimerId = null;
     }
+    state.timerRunning = false;
+    if (typeof syncWakeLock === "function") syncWakeLock();
     btnTimerStart.textContent = "시작";
     if (clearPopup) hideBigTimerPopup();
   }
@@ -1722,6 +1853,8 @@
       classTimerSec = state.classGame.timerPreset || parseInt(timerPresetEl.value, 10) || 15;
       renderClassTimer();
     }
+    state.timerRunning = true;
+    if (typeof syncWakeLock === "function") syncWakeLock();
     btnTimerStart.textContent = "일시정지";
     if (classTimerSec <= 5 && classTimerSec > 0) showBigTimerPopup(String(classTimerSec), false);
     classTimerId = setInterval(() => {
@@ -2014,6 +2147,7 @@
     bindQuizTypeTabs,
     startDictationSession,
     syncDrawToolUI,
+    renderMasksForCurrentCut,
     undoMask,
     clearMasksForCurrentCut,
     setLoupeMode,

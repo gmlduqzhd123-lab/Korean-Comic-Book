@@ -489,10 +489,11 @@
               <button class="pen-swatch" data-pen="green" type="button" title="초록 펜" aria-label="초록 펜" style="background:#10B981;"></button>
               <span class="draw-sep"></span>
               <button class="icon-btn compact" id="btnDrawMaskTool" type="button" title="드래그해 말풍선 가림막 만들기 (클릭해 공개)" aria-pressed="false">■ 가림막</button>
+              <button class="icon-btn compact" id="btnDrawMaskToggleAll" type="button" title="이 컷의 가림막을 한 번에 모두 공개하거나 다시 가립니다" style="display:none;">👁 모두 공개</button>
               <button class="icon-btn compact" id="btnDrawSpotlight" type="button" title="주변을 어둡게 해 말풍선만 밝게 비추기" aria-pressed="false">🔦 조명</button>
               <button class="icon-btn compact" id="btnDrawSpotSize" type="button" title="조명 크기 변경 (마우스 휠로도 조절 가능)" style="display:none;">크기: 보통</button>
               <button class="icon-btn compact active" id="btnDrawPersist" type="button" title="컷 이동 후 돌아와도 판서·가림막 유지" aria-pressed="true">컷별 유지</button>
-              <button class="icon-btn compact" id="btnDrawUndo" type="button" title="실행 취소">되돌리기</button>
+              <button class="icon-btn compact" id="btnDrawUndo" type="button" title="실행 취소 (Ctrl+Z)">되돌리기</button>
               <button class="icon-btn compact" id="btnDrawClear" type="button" title="이 컷 판서·가림막 지우기">지우기</button>
               <button class="icon-btn compact" id="btnDrawExport" type="button" title="판서 이미지 저장 (PNG)">📷 저장</button>
               <button class="icon-btn compact active" id="btnDrawDone" type="button">완료</button>
@@ -514,7 +515,14 @@
               </div>
             </div>
 
-            <div class="scrubber-wrap">
+            <div class="scrubber-wrap" id="scrubberWrap">
+              <div class="scrubber-preview" id="scrubberPreview" aria-hidden="true">
+                <div class="scrubber-preview-thumb"><img id="scrubberPreviewImg" alt=""></div>
+                <div class="scrubber-preview-meta">
+                  <div class="scrubber-preview-top" id="scrubberPreviewTop">1화 · 001컷</div>
+                  <div class="scrubber-preview-title" id="scrubberPreviewTitle">편지 쓰기</div>
+                </div>
+              </div>
               <input type="range" class="scrubber" id="scrubber" min="1" max="100" value="1" aria-label="컷 탐색 슬라이더">
             </div>
 
@@ -643,9 +651,11 @@
         <div class="shortcut-row"><span>즐겨찾기 토글</span><span class="shortcut-keys"><kbd>B</kbd></span></div>
         <div class="shortcut-row"><span>제목·주제 가리기</span><span class="shortcut-keys"><kbd>H</kbd></span></div>
         <div class="shortcut-row"><span>수업(발표) 모드</span><span class="shortcut-keys"><kbd>P</kbd></span></div>
-        <div class="shortcut-row"><span>판서 · 말풍선 가림막</span><span class="shortcut-keys"><kbd>D</kbd></span></div>
+        <div class="shortcut-row"><span>판서 · 가림막 · 조명</span><span class="shortcut-keys"><kbd>D</kbd></span></div>
+        <div class="shortcut-row"><span>판서 중 실행 취소</span><span class="shortcut-keys"><kbd>Ctrl</kbd><kbd>Z</kbd></span></div>
         <div class="shortcut-row"><span>맞춤법 핵심 비법</span><span class="shortcut-keys"><kbd>T</kbd></span></div>
         <div class="shortcut-row"><span>정화 퀴즈 · 받아쓰기</span><span class="shortcut-keys"><kbd>Q</kbd></span></div>
+        <div class="shortcut-row"><span>객관식 답안 선택 / 다음</span><span class="shortcut-keys"><kbd>1</kbd>~<kbd>4</kbd><kbd>Enter</kbd></span></div>
         <div class="shortcut-row"><span>오타 몬스터 11종 도감</span><span class="shortcut-keys"><kbd>C</kbd></span></div>
         <div class="shortcut-row"><span>전체 100컷 목록</span><span class="shortcut-keys"><kbd>G</kbd></span></div>
         <div class="shortcut-row"><span>확대 / 축소 / 초기화</span><span class="shortcut-keys"><kbd>+</kbd><kbd>-</kbd><kbd>Z</kbd></span></div>
@@ -654,7 +664,7 @@
         <div class="shortcut-row"><span>모달·몰입·판서·수업 닫기</span><span class="shortcut-keys"><kbd>Esc</kbd></span></div>
       </div>
       <p style="margin:14px 0 0;font-size:12.5px;color:var(--ink-muted);font-weight:600;line-height:1.5;">
-        팁: 슬라이드 화면의 <strong>좌/우 가장자리를 탭</strong>하면 이전·다음 컷으로, <strong>가운데를 탭</strong>하면 몰입 모드로 전환돼요. 모바일에서는 만화를 <strong>길게 누르면 말풍선 돋보기</strong>가 열리고, PC에서는 <strong>마우스 휠</strong>로 컷을 넘길 수 있어요.
+        팁: 슬라이드 화면의 <strong>좌/우 가장자리를 탭</strong>하면 이전·다음 컷으로, <strong>가운데를 탭</strong>하면 몰입 모드로 전환돼요. 모바일에서는 만화를 <strong>길게 누르면 말풍선 돋보기</strong>가 열리고, 스포트라이트(🔦) 중에는 <strong>마우스 휠·크기 버튼</strong>으로 조명 넓이를 조절하며, 점수판 바에서 <strong>🎲 발표자 랜덤 뽑기</strong>도 쓸 수 있어요.
       </p>
     </div>
   </div>
