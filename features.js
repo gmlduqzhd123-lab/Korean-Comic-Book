@@ -65,28 +65,63 @@
     } catch (e) {}
   }
 
+  let activeTtsBtn = null;
+  let activeTtsToken = 0;
+
+  function resetActiveTtsBtn() {
+    if (!activeTtsBtn) return;
+    if (activeTtsBtn.dataset.ttsOrigText) {
+      activeTtsBtn.textContent = activeTtsBtn.dataset.ttsOrigText;
+    }
+    activeTtsBtn.classList.remove("speaking");
+    activeTtsBtn.setAttribute("aria-pressed", "false");
+    activeTtsBtn = null;
+  }
+
   function stopSpeech() {
+    activeTtsToken++;
+    resetActiveTtsBtn();
     try {
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     } catch (e) {}
   }
 
-  function speakKorean(text, rate = 1.0) {
+  function speakKorean(text, rate = 1.0, btnEl = null) {
     if (!text) return;
+    if (btnEl && activeTtsBtn === btnEl) {
+      stopSpeech();
+      return;
+    }
     if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
       showToast("이 브라우저에서는 음성 읽어주기를 지원하지 않아요.");
       return;
     }
     try {
-      window.speechSynthesis.cancel();
+      stopSpeech();
+      const token = activeTtsToken;
       const utter = new SpeechSynthesisUtterance(String(text));
       utter.lang = "ko-KR";
       utter.rate = Math.max(0.6, Math.min(1.4, rate));
       const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
       const koVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("ko"));
       if (koVoice) utter.voice = koVoice;
+
+      if (btnEl) {
+        if (!btnEl.dataset.ttsOrigText) btnEl.dataset.ttsOrigText = btnEl.textContent;
+        activeTtsBtn = btnEl;
+        btnEl.classList.add("speaking");
+        btnEl.setAttribute("aria-pressed", "true");
+        btnEl.textContent = "⏹ 정지";
+      }
+
+      const cleanup = () => {
+        if (token === activeTtsToken) resetActiveTtsBtn();
+      };
+      utter.onend = cleanup;
+      utter.onerror = cleanup;
       window.speechSynthesis.speak(utter);
     } catch (e) {
+      resetActiveTtsBtn();
       showToast("음성을 재생하지 못했어요.");
     }
   }
@@ -285,6 +320,47 @@
   // ------------------------------------------------------------------------
   // 4. Visual Bookcase / Cover Home View (#homeView)
   // ------------------------------------------------------------------------
+  function getActiveStreakCount() {
+    const st = state.studyStreak || {};
+    const today = getLocalDateKey(0);
+    const yesterday = getLocalDateKey(-1);
+    if (st.lastDate === today || st.lastDate === yesterday) {
+      return Math.max(0, st.count || 0);
+    }
+    return 0;
+  }
+
+  function diagnoseWeakEpisodes() {
+    const choiceWrongs = state.wrongQuizzes && Array.isArray(state.wrongQuizzes.choice) ? state.wrongQuizzes.choice : [];
+    const dictWrongs = state.wrongQuizzes && Array.isArray(state.wrongQuizzes.dictation) ? state.wrongQuizzes.dictation : [];
+    const scored = EPISODES.map(ep => {
+      const total = ep.end - ep.start + 1;
+      let readInEp = 0;
+      for (let n = ep.start; n <= ep.end; n++) if (state.readSet.has(n)) readInEp++;
+      const qRec = state.quizPassed[ep.id];
+      const quizClear = Boolean(qRec && qRec.best >= qRec.total);
+      const wrongCount = choiceWrongs.filter(w => w.startsWith(`${ep.id}:`)).length
+        + dictWrongs.filter(w => w.startsWith(`${ep.id}:`)).length;
+      let score = 0;
+      let reason = "";
+      if (wrongCount > 0) {
+        score += 100 + wrongCount * 10;
+        reason = `오답 ${wrongCount}문항`;
+      } else if (!quizClear && readInEp > 0) {
+        score += 40 + readInEp;
+        reason = "읽음 · 퀴즈 미완료";
+      } else if (!quizClear) {
+        score += 20;
+        reason = "미정화";
+      } else if (readInEp < total) {
+        score += 10;
+        reason = `미독 ${total - readInEp}컷`;
+      }
+      return { ep, wrongCount, quizClear, readInEp, total, score, reason };
+    });
+    return scored.filter(x => x.score > 0).sort((a, b) => b.score - a.score || a.ep.id - b.ep.id).slice(0, 3);
+  }
+
   function renderHomeView() {
     const readCount = state.readSet.size;
     const pct = Math.round((readCount / TOTAL_CUTS) * 100);
@@ -292,6 +368,13 @@
       const rec = state.quizPassed[ep.id];
       return rec && rec.best >= rec.total;
     }).length;
+    const todayKey = getLocalDateKey(0);
+    const streakDays = getActiveStreakCount();
+    const dailyDone = Boolean(state.studyStreak && state.studyStreak.dailyDoneDate === todayKey);
+    const totalFlashCards = EPISODES.reduce((sum, ep) => sum + (ep.comparisons ? ep.comparisons.length : 0), 0);
+    const masteredFlashCount = Array.isArray(state.flashMastered) ? state.flashMastered.length : 0;
+    const weakList = diagnoseWeakEpisodes();
+
     const continueNum = state.resumePending ? state.savedLastCut : state.currentNum;
     const continueCut = getCutByNum(continueNum);
     const continueEp = getEpById(continueCut.ep);
@@ -329,6 +412,14 @@
       </button>`;
     }).join("");
 
+    const weakChipsHtml = weakList.length
+      ? weakList.map(w => `
+          <button class="weak-ep-chip ${w.wrongCount > 0 ? "has-wrong" : ""}" type="button" data-home-weak-ep="${w.ep.id}">
+            <span>${w.ep.label} · ${escapeHtml(w.ep.shortTopic)}</span>
+            <span style="opacity:0.8;font-size:11px;">(${escapeHtml(w.reason)})</span>
+          </button>`).join("")
+      : `<button class="weak-ep-chip" type="button" id="btnHomeAllStrongQuiz">🏆 전 단원 탄탄! 종합 퀴즈 도전</button>`;
+
     el.homeView.innerHTML = `
       <div class="home-container">
         <section class="home-hero">
@@ -339,8 +430,10 @@
             <h2>오타 몬스터 우리말 학습만화</h2>
             <p>11가지 헷갈리는 우리말 맞춤법과 띄어쓰기를 100컷 만화로 쉽고 재미있게 익혀 보세요. 오타 몬스터를 정화하고 말끝 수호대 임명장까지 도전할 수 있어요!</p>
             <div class="home-stat-pills">
+              <span class="home-stat-pill streak-pill" id="homeStreakPill">🔥 연속 ${streakDays}일 학습</span>
               <span class="home-stat-pill">📖 읽음 ${readCount} / ${TOTAL_CUTS}컷 (${pct}%)</span>
               <span class="home-stat-pill">✨ 몬스터 정화 ${clearedQuizCount} / ${EPISODES.length}화</span>
+              <span class="home-stat-pill">🃏 암기 ${masteredFlashCount} / ${totalFlashCards}장</span>
               <span class="home-stat-pill">★ 즐겨찾기 ${state.bookmarks.size}컷</span>
             </div>
             <div class="home-hero-actions">
@@ -351,6 +444,40 @@
               <button class="nav-btn-mobile mint" id="btnHomeOpenBestiary" type="button">👾 몬스터 도감</button>
               <button class="nav-btn-mobile secondary" id="btnHomeOpenFlash" type="button">🃏 암기 카드</button>
               <button class="nav-btn-mobile secondary" id="btnHomeOpenSheet" type="button">📄 요약 학습지</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="home-mission-grid" aria-label="오늘의 워밍업과 약점 단원 복습">
+          <div class="home-mission-card ${dailyDone ? "is-done" : ""}">
+            <div class="home-mission-head">
+              <h3 class="home-mission-title">⚡ 오늘의 3문제 워밍업</h3>
+              <span class="home-mission-badge ${dailyDone ? "done" : ""}">${dailyDone ? "✅ 오늘 완료" : "매일 새 문제 3문항"}</span>
+            </div>
+            <p class="home-mission-desc">
+              ${dailyDone
+                ? `오늘의 맞춤법 워밍업을 완료했어요! 연속 학습 ${streakDays}일째를 이어가고 있어요.`
+                : "하루 1분! 오늘 날짜로 엄선된 3가지 단원 맞춤법 문제를 풀고 연속 학습 도전을 이어가 보세요."}
+            </p>
+            <div>
+              <button class="nav-btn-mobile ${dailyDone ? "secondary" : "mint"}" id="btnHomeDailyWarmup" type="button">
+                ${dailyDone ? "↻ 오늘의 3문제 다시 풀기" : "⚡ 오늘의 3문제 시작"}
+              </button>
+            </div>
+          </div>
+
+          <div class="home-mission-card">
+            <div class="home-mission-head">
+              <h3 class="home-mission-title">🎯 약점 단원 자동 진단</h3>
+              <span class="home-mission-badge">${weakList.length ? `추천 ${weakList.length}개 단원` : "완벽 달성!"}</span>
+            </div>
+            <p class="home-mission-desc">
+              ${weakList.length
+                ? "오답이 있거나 아직 정화하지 못한 단원을 자동으로 골랐어요. 누르면 바로 정화 퀴즈로 이동해요."
+                : "11개 단원을 모두 정화하고 오답도 깨끗하게 비웠어요! 전체 종합 테스트로 실력을 뽐내 보세요."}
+            </p>
+            <div class="home-weak-chips" id="homeWeakChips">
+              ${weakChipsHtml}
             </div>
           </div>
         </section>
@@ -378,6 +505,24 @@
     document.getElementById("btnHomeOpenFlash").addEventListener("click", () => openFlashcards("all"));
     document.getElementById("btnHomeOpenSheet").addEventListener("click", openStudySheet);
     document.getElementById("btnHomeCloseBack").addEventListener("click", () => setHomeOpen(false));
+    document.getElementById("btnHomeDailyWarmup").addEventListener("click", () => {
+      state.quizType = "choice";
+      openQuizModal("daily");
+    });
+
+    const weakChipsWrap = document.getElementById("homeWeakChips");
+    if (weakChipsWrap) {
+      weakChipsWrap.addEventListener("click", e => {
+        const chip = e.target.closest("[data-home-weak-ep]");
+        if (chip) {
+          openQuizModal(`ep-${parseInt(chip.dataset.homeWeakEp, 10)}`);
+          return;
+        }
+        if (e.target.closest("#btnHomeAllStrongQuiz")) {
+          openQuizModal("all");
+        }
+      });
+    }
 
     document.getElementById("homeBookcaseGrid").addEventListener("click", e => {
       const card = e.target.closest("[data-home-ep]");
@@ -585,7 +730,20 @@
     let title = "";
     let recordKey = modeKey;
 
-    if (modeKey === "wrong") {
+    if (modeKey === "daily") {
+      const todayKey = getLocalDateKey(0);
+      title = "⚡ 오늘의 3문제 받아쓰기 워밍업";
+      recordKey = "daily";
+      const seeded = getDailySeededIndices(todayKey, EPISODES.length, 3);
+      items = seeded.indices.map(epIdx => {
+        const ep = EPISODES[epIdx];
+        const list = ep.dictations || [];
+        const pickIdx = (seeded.seed + ep.id) % Math.max(1, list.length);
+        const pick = list[pickIdx] || list[0];
+        if (!pick) return null;
+        return { ...pick, epLabel: `${ep.label} · ${ep.shortTopic}`, epId: ep.id, wrongId: `${ep.id}:${pickIdx}` };
+      }).filter(Boolean);
+    } else if (modeKey === "wrong") {
       title = "🎯 마법 연필 받아쓰기 오답 집중 복습";
       recordKey = "wrong";
       items = (state.wrongQuizzes.dictation || []).map(wid => {
@@ -656,7 +814,13 @@
 
     if (s.index >= s.items.length) {
       const perfect = s.score === s.items.length;
-      if (perfect && typeof s.recordKey === "number") {
+      if (s.recordKey === "daily") {
+        touchStudyStreak();
+        state.studyStreak.dailyDoneDate = getLocalDateKey(0);
+        saveState({ preserveLastCut: state.resumePending });
+        updateQuizModeOptions();
+        if (state.homeOpen) renderHomeView();
+      } else if (perfect && typeof s.recordKey === "number") {
         const ep = getEpById(s.recordKey);
         const totalQ = ep.quizzes ? ep.quizzes.length : s.items.length;
         const prev = state.quizPassed[s.recordKey];
@@ -677,7 +841,9 @@
           <div style="font-size:13px;font-weight:800;color:var(--ink-muted);">${escapeHtml(s.title)}</div>
           <div class="quiz-result-score">${s.score} / ${s.items.length}</div>
           <div class="quiz-result-msg">
-            ${s.recordKey === "wrong"
+            ${s.recordKey === "daily"
+              ? `오늘의 3문제 받아쓰기 워밍업 완료! 🔥 연속 ${getActiveStreakCount()}일 학습 중이에요!`
+              : s.recordKey === "wrong"
               ? (perfect ? "받아쓰기 오답을 모두 완벽하게 정복했어요! 🎓" : `맞힌 문장은 오답함에서 졸업했어요! 남은 오답 ${remainWrong}문항을 다시 써 볼까요?`)
               : (perfect
                 ? "마법 연필 완벽 성공! 직접 써서 오타 몬스터를 정화했어요! ★"
@@ -757,8 +923,10 @@
     const quickWrong = document.getElementById("btnDictQuickWrong");
     if (quickWrong) quickWrong.addEventListener("click", () => startDictationSession("wrong"));
 
-    document.getElementById("btnDictSpeak").addEventListener("click", () => speakKorean(spokenSentence, 0.98));
-    document.getElementById("btnDictSpeakSlow").addEventListener("click", () => speakKorean(spokenSentence, 0.78));
+    const dictSpeakBtn = document.getElementById("btnDictSpeak");
+    const dictSpeakSlowBtn = document.getElementById("btnDictSpeakSlow");
+    dictSpeakBtn.addEventListener("click", () => speakKorean(spokenSentence, 0.98, dictSpeakBtn));
+    dictSpeakSlowBtn.addEventListener("click", () => speakKorean(spokenSentence, 0.78, dictSpeakSlowBtn));
 
     const inputEl = document.getElementById("dictationInput");
     const submitBtn = document.getElementById("btnDictationSubmit");
@@ -1213,6 +1381,16 @@
 
     if (isFullJson) {
       if (data.notes && typeof data.notes === "object") state.notes = data.notes;
+      if (data.studyStreak && typeof data.studyStreak === "object") {
+        state.studyStreak = {
+          count: typeof data.studyStreak.count === "number" && data.studyStreak.count >= 0 ? Math.floor(data.studyStreak.count) : 0,
+          lastDate: typeof data.studyStreak.lastDate === "string" ? data.studyStreak.lastDate : "",
+          dailyDoneDate: typeof data.studyStreak.dailyDoneDate === "string" ? data.studyStreak.dailyDoneDate : ""
+        };
+      }
+      if (Array.isArray(data.flashMastered)) {
+        state.flashMastered = Array.from(new Set(data.flashMastered.filter(x => typeof x === "string")));
+      }
       if (data.masksByCut && typeof data.masksByCut === "object") {
         state.masksByCut = data.masksByCut;
         syncMaskIdSeq();
@@ -1247,6 +1425,7 @@
     if (state.mode === "webtoon" && typeof applyWebtoonComfortUI === "function") {
       applyWebtoonComfortUI();
     }
+    if (state.homeOpen) renderHomeView();
     const annKey = getAnnotationKey();
     state.drawStrokes = (state.drawByCut[annKey] || []).slice();
     redrawStrokes();
@@ -1302,6 +1481,8 @@
       notes: state.notes,
       quizPassed: state.quizPassed,
       wrongQuizzes: state.wrongQuizzes,
+      studyStreak: state.studyStreak,
+      flashMastered: state.flashMastered,
       masksByCut: state.masksByCut,
       drawByCut: compactDrawByCutForStorage(state.drawByCut),
       classGame: state.classGame,
@@ -1621,7 +1802,7 @@
       const style = PEN_STYLES[s.pen] || PEN_STYLES.red;
       ctx.save();
       ctx.strokeStyle = style.color;
-      ctx.lineWidth = style.width;
+      ctx.lineWidth = style.width * (s.scale || 1);
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.beginPath();
@@ -2141,6 +2322,29 @@
   // 12b. 11-Episode Flip Flashcards Study Mode (#flashModal, shortcut K)
   // ------------------------------------------------------------------------
   let flashSession = null;
+  let flashOnlyUnmastered = false;
+
+  function getMasteredSet() {
+    if (!Array.isArray(state.flashMastered)) state.flashMastered = [];
+    return new Set(state.flashMastered);
+  }
+
+  function setCardMastered(cardKey, isMastered) {
+    const set = getMasteredSet();
+    const had = set.has(cardKey);
+    if (isMastered && !had) {
+      set.add(cardKey);
+      state.flashMastered = Array.from(set);
+      touchStudyStreak();
+      saveState({ preserveLastCut: state.resumePending });
+      if (state.homeOpen) renderHomeView();
+    } else if (!isMastered && had) {
+      set.delete(cardKey);
+      state.flashMastered = Array.from(set);
+      saveState({ preserveLastCut: state.resumePending });
+      if (state.homeOpen) renderHomeView();
+    }
+  }
 
   function populateFlashEpSelect() {
     if (!el.flashEpSelect) return;
@@ -2152,14 +2356,18 @@
   }
   populateFlashEpSelect();
 
-  function buildFlashCards(scope, shuffle = false) {
+  function buildFlashCards(scope, shuffle = false, onlyUnmastered = false) {
     const eps = scope === "all"
       ? EPISODES
       : [getEpById(parseInt(String(scope).replace("ep-", ""), 10) || 1)];
+    const masteredSet = getMasteredSet();
     const cards = [];
     eps.forEach(ep => {
-      (ep.comparisons || []).forEach(comp => {
+      (ep.comparisons || []).forEach((comp, compIdx) => {
+        const key = `${ep.id}:${compIdx}`;
+        if (onlyUnmastered && masteredSet.has(key)) return;
         cards.push({
+          key,
           epId: ep.id,
           epLabel: ep.label,
           shortTopic: ep.shortTopic,
@@ -2181,11 +2389,21 @@
     return cards;
   }
 
+  function getScopeFlashStats(scope) {
+    const allInScope = buildFlashCards(scope, false, false);
+    const masteredSet = getMasteredSet();
+    const masteredInScope = allInScope.filter(c => masteredSet.has(c.key)).length;
+    return { total: allInScope.length, mastered: masteredInScope, keys: allInScope.map(c => c.key) };
+  }
+
   function startFlashSession(scope = "all", opts = {}) {
     stopSpeech();
+    if (typeof opts.onlyUnmastered === "boolean") {
+      flashOnlyUnmastered = opts.onlyUnmastered;
+    }
     const cards = Array.isArray(opts.customCards)
       ? opts.customCards.slice()
-      : buildFlashCards(scope, Boolean(opts.shuffle));
+      : buildFlashCards(scope, Boolean(opts.shuffle), flashOnlyUnmastered);
     flashSession = {
       scope,
       cards,
@@ -2204,6 +2422,40 @@
     if (!el.flashBody || !flashSession) return;
     stopSpeech();
     const s = flashSession;
+    const stats = getScopeFlashStats(s.scope);
+
+    if (s.cards.length === 0) {
+      el.flashBody.innerHTML = `
+        <div class="quiz-result-box">
+          <div style="font-size:44px;margin-bottom:4px;">🏆🃏✨</div>
+          <div class="quiz-result-score">${stats.mastered} / ${stats.total}</div>
+          <div class="quiz-result-msg">이 범위의 모든 암기 카드를 이미 완벽하게 외웠어요!</div>
+          <p style="margin:0 0 16px;font-size:13px;color:var(--ink-muted);font-weight:600;">
+            전체 카드를 다시 복습하거나 암기 기록을 초기화해 처음부터 도전할 수 있어요.
+          </p>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <button class="nav-btn-mobile" type="button" id="btnFlashShowAll">🃏 전체 카드 보기</button>
+            <button class="nav-btn-mobile secondary" type="button" id="btnFlashClearScopeMastered">↻ 암기 기록 초기화</button>
+            <button class="nav-btn-mobile mint" type="button" id="btnFlashEmptyToQuiz">⚡ 정화 퀴즈 도전</button>
+          </div>
+        </div>
+      `;
+      document.getElementById("btnFlashShowAll").addEventListener("click", () => {
+        startFlashSession(s.scope, { onlyUnmastered: false, shuffle: false });
+      });
+      document.getElementById("btnFlashClearScopeMastered").addEventListener("click", () => {
+        const keySet = new Set(stats.keys);
+        state.flashMastered = (state.flashMastered || []).filter(k => !keySet.has(k));
+        saveState({ preserveLastCut: state.resumePending });
+        if (state.homeOpen) renderHomeView();
+        startFlashSession(s.scope, { onlyUnmastered: true, shuffle: false });
+        showToast("이 범위의 암기 완료 기록을 초기화했어요");
+      });
+      document.getElementById("btnFlashEmptyToQuiz").addEventListener("click", () => {
+        openQuizModal(s.scope === "all" ? "all" : s.scope);
+      });
+      return;
+    }
 
     if (s.index >= s.cards.length) {
       const retryLen = s.retryCards.length;
@@ -2213,6 +2465,7 @@
         <div class="quiz-result-box">
           <div style="font-size:44px;margin-bottom:4px;">${allKnown ? "🃏✨🏆" : "🃏💪"}</div>
           <div class="quiz-result-score">${s.knownCount} / ${s.cards.length}</div>
+          <div style="margin-bottom:10px;"><span class="flash-mastered-pill">✓ 누적 암기 완료 ${stats.mastered} / ${stats.total}장</span></div>
           <div class="quiz-result-msg">
             ${allKnown
               ? "모든 맞춤법 암기 카드를 완벽하게 외웠어요! 이제 정화 퀴즈에 도전해 볼까요?"
@@ -2229,7 +2482,7 @@
       if (retryDeckBtn) {
         retryDeckBtn.addEventListener("click", () => startFlashSession(s.scope, { customCards: s.retryCards }));
       }
-      document.getElementById("btnFlashRestart").addEventListener("click", () => startFlashSession(s.scope, { shuffle: true }));
+      document.getElementById("btnFlashRestart").addEventListener("click", () => startFlashSession(s.scope, { onlyUnmastered: false, shuffle: true }));
       document.getElementById("btnFlashToQuiz").addEventListener("click", () => {
         openQuizModal(s.scope === "all" ? "all" : s.scope);
       });
@@ -2237,9 +2490,10 @@
     }
 
     const card = s.cards[s.index];
+    const isCardMastered = getMasteredSet().has(card.key);
     const pct = Math.round((s.index / s.cards.length) * 100);
     const faceHtml = s.flipped
-      ? `<span class="quiz-ep-chip">${card.epLabel} · ${escapeHtml(card.word)}</span>
+      ? `<span class="quiz-ep-chip">${card.epLabel} · ${escapeHtml(card.word)}${isCardMastered ? " · ✓ 암기됨" : ""}</span>
          <div class="flash-back-rule">💡 ${escapeHtml(card.ruleBadge)}</div>
          <p class="flash-back-meaning">${escapeHtml(card.meaning)}</p>
          <div class="flash-back-examples">
@@ -2247,18 +2501,27 @@
            <div class="tip-ex bad">✕ ${escapeHtml(card.bad)}</div>
          </div>
          <button class="tts-btn" type="button" id="btnFlashSpeak" title="바른 예문 음성으로 듣기">🔊 바른 예문 듣기</button>`
-      : `<span class="quiz-ep-chip">${card.epLabel} · ${escapeHtml(card.shortTopic)}</span>
+      : `<span class="quiz-ep-chip">${card.epLabel} · ${escapeHtml(card.shortTopic)}${isCardMastered ? " · ✓ 암기됨" : ""}</span>
          <div class="flash-card-word">${escapeHtml(card.word)}</div>
          <div style="font-size:13px;font-weight:800;color:var(--ink-muted);">👾 ${escapeHtml(card.monster)}</div>
-         <div class="flash-card-hint">카드를 클릭하거나 <strong>Space</strong>를 눌러 뜻과 예문을 확인하세요</div>`;
+         <div class="flash-card-hint">탭·클릭 또는 <strong>Space</strong>로 뒤집기 · 모바일 좌/우 스와이프 분류</div>`;
 
     el.flashBody.innerHTML = `
       <div class="flash-top-row">
-        <span>카드 ${s.index + 1} / ${s.cards.length} · 외웠어요 ${s.knownCount}장${s.retryCards.length ? ` · 다시 보기 ${s.retryCards.length}장` : ""}</span>
-        <button class="icon-btn compact" type="button" id="btnFlashShuffle">🔀 카드 섞기</button>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span>카드 ${s.index + 1} / ${s.cards.length}</span>
+          <span class="flash-mastered-pill" id="flashMasteredCount">암기 ${stats.mastered}/${stats.total}</span>
+        </div>
+        <div class="flash-top-controls">
+          <button class="icon-btn compact ${flashOnlyUnmastered ? "active" : ""}" type="button" id="btnFlashFilterUnmastered" aria-pressed="${flashOnlyUnmastered}" title="아직 외우지 못한 카드만 모아 보기">🎯 미암기만</button>
+          <button class="icon-btn compact" type="button" id="btnFlashShuffle">🔀 섞기</button>
+          ${stats.mastered > 0 ? `<button class="icon-btn compact" type="button" id="btnFlashResetMastered" title="이 범위의 암기 기록 초기화">초기화</button>` : ""}
+        </div>
       </div>
       <div class="quiz-bar"><div class="quiz-bar-fill" style="width:${pct}%"></div></div>
       <div class="flash-card ${s.flipped ? "flipped" : ""}" id="flashCardBtn" role="button" tabindex="0" aria-pressed="${s.flipped}">
+        <span class="flash-swipe-badge right" aria-hidden="true">✓ 외웠어요!</span>
+        <span class="flash-swipe-badge left" aria-hidden="true">↻ 다시 보기</span>
         ${faceHtml}
       </div>
       <div class="flash-actions-row">
@@ -2268,7 +2531,80 @@
     `;
 
     const cardEl = document.getElementById("flashCardBtn");
+    let swipePointerId = null;
+    let swipeStartX = 0;
+    let swipeStartY = 0;
+    let swipeDx = 0;
+    let swipeActive = false;
+    let suppressNextClick = false;
+
+    const resetSwipeVisual = () => {
+      cardEl.classList.remove("swiping", "swiping-left", "swiping-right");
+      cardEl.style.transform = "";
+    };
+
+    cardEl.addEventListener("pointerdown", e => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (e.target.closest("#btnFlashSpeak")) return;
+      swipePointerId = e.pointerId;
+      swipeStartX = e.clientX;
+      swipeStartY = e.clientY;
+      swipeDx = 0;
+      swipeActive = false;
+    });
+
+    cardEl.addEventListener("pointermove", e => {
+      if (swipePointerId === null || e.pointerId !== swipePointerId) return;
+      const dx = e.clientX - swipeStartX;
+      const dy = e.clientY - swipeStartY;
+      if (!swipeActive) {
+        if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+          swipeActive = true;
+          cardEl.classList.add("swiping");
+          try { cardEl.setPointerCapture(e.pointerId); } catch (err) {}
+        } else {
+          return;
+        }
+      }
+      swipeDx = dx;
+      const clamped = Math.max(-130, Math.min(130, dx));
+      cardEl.style.transform = `translateX(${clamped}px) rotate(${(clamped * 0.03).toFixed(2)}deg)`;
+      cardEl.classList.toggle("swiping-right", dx > 28);
+      cardEl.classList.toggle("swiping-left", dx < -28);
+    });
+
+    const finishSwipe = e => {
+      if (swipePointerId === null || (e && e.pointerId !== swipePointerId)) return;
+      const dx = swipeDx;
+      const wasActive = swipeActive;
+      swipePointerId = null;
+      swipeActive = false;
+      swipeDx = 0;
+      resetSwipeVisual();
+      if (!wasActive) return;
+      if (dx >= 55) {
+        suppressNextClick = true;
+        const knownBtn = document.getElementById("btnFlashKnown");
+        if (knownBtn) knownBtn.click();
+      } else if (dx <= -55) {
+        suppressNextClick = true;
+        const retryBtn = document.getElementById("btnFlashRetry");
+        if (retryBtn) retryBtn.click();
+      }
+    };
+    cardEl.addEventListener("pointerup", finishSwipe);
+    cardEl.addEventListener("pointercancel", () => {
+      swipePointerId = null;
+      swipeActive = false;
+      swipeDx = 0;
+      resetSwipeVisual();
+    });
+
     cardEl.addEventListener("click", e => {
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        return;
+      }
       if (e.target.closest("#btnFlashSpeak")) return;
       s.flipped = !s.flipped;
       renderFlashStep();
@@ -2279,16 +2615,35 @@
       speakBtn.addEventListener("click", e => {
         e.stopPropagation();
         const cleanGood = card.good.replace(/\([^)]*\)/g, "").trim();
-        speakKorean(cleanGood, 0.96);
+        speakKorean(cleanGood, 0.96, speakBtn);
       });
     }
+
+    document.getElementById("btnFlashFilterUnmastered").addEventListener("click", () => {
+      flashOnlyUnmastered = !flashOnlyUnmastered;
+      startFlashSession(s.scope, { onlyUnmastered: flashOnlyUnmastered, shuffle: false });
+      showToast(flashOnlyUnmastered ? "🎯 아직 못 외운 카드만 모아 보여드려요" : "🃏 전체 암기 카드를 표시해요");
+    });
 
     document.getElementById("btnFlashShuffle").addEventListener("click", () => {
       startFlashSession(s.scope, { shuffle: true });
       showToast("암기 카드를 무작위로 섞었어요 🔀");
     });
 
+    const resetMasteredBtn = document.getElementById("btnFlashResetMastered");
+    if (resetMasteredBtn) {
+      resetMasteredBtn.addEventListener("click", () => {
+        const keySet = new Set(stats.keys);
+        state.flashMastered = (state.flashMastered || []).filter(k => !keySet.has(k));
+        saveState({ preserveLastCut: state.resumePending });
+        if (state.homeOpen) renderHomeView();
+        startFlashSession(s.scope, { shuffle: false });
+        showToast("이 범위의 암기 완료 기록을 초기화했어요");
+      });
+    }
+
     document.getElementById("btnFlashRetry").addEventListener("click", () => {
+      setCardMastered(card.key, false);
       s.retryCards.push(card);
       s.index++;
       s.flipped = false;
@@ -2296,6 +2651,7 @@
     });
 
     document.getElementById("btnFlashKnown").addEventListener("click", () => {
+      setCardMastered(card.key, true);
       s.knownCount++;
       playSfx("correct");
       s.index++;
@@ -2347,6 +2703,17 @@
   if (el.btnFlashClose) {
     el.btnFlashClose.addEventListener("click", () => closeModal(el.flashModal));
   }
+  if (el.btnFlashShareLink) {
+    el.btnFlashShareLink.addEventListener("click", () => {
+      const scope = (el.flashEpSelect && el.flashEpSelect.value) || "all";
+      if (scope.startsWith("ep-")) {
+        const epId = parseInt(scope.replace("ep-", ""), 10) || 1;
+        copyUrlWithHash(`#ep=${epId}&action=flashcards`, `🔗 ${epId}화 암기 카드 과제 링크를 복사했어요!`);
+      } else {
+        copyUrlWithHash("#action=flashcards", "🔗 전체 11화 암기 카드 과제 링크를 복사했어요!");
+      }
+    });
+  }
   if (el.flashEpSelect) {
     el.flashEpSelect.addEventListener("change", () => {
       startFlashSession(el.flashEpSelect.value || "all", { shuffle: false });
@@ -2362,6 +2729,7 @@
     stopSpeech,
     refreshOfflineCacheStatus,
     cacheCurrentEpisodeOffline,
+    renderHomeView,
     setHomeOpen,
     toggleHomeView,
     openBestiary,

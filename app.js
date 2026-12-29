@@ -80,6 +80,8 @@ const state = {
   notes: {}, // { [cutNum]: string }
   quizPassed: {}, // { [epId|"all"]: { best: number, total: number } }
   wrongQuizzes: { choice: [], dictation: [] }, // { choice: ["epId:idx"], dictation: ["epId:idx"] }
+  studyStreak: { count: 0, lastDate: "", dailyDoneDate: "" },
+  flashMastered: [], // ["epId:compIdx"]
   hideMode: 0, // 0: show all, 1: hide cut title, 2: hide cut title + ep topic
   peekCutNum: null,
   presenter: false,
@@ -121,6 +123,7 @@ const state = {
   // Classroom Draw / Annotation, Speech-Bubble Masks, Spotlight & Scoreboard
   drawActive: false,
   drawPen: "highlighter",
+  drawWidthScale: 1,
   drawTool: "pen", // "pen" | "mask" | "spotlight"
   drawPersistPerCut: true,
   drawStrokes: [],
@@ -150,6 +153,48 @@ const state = {
 };
 
 // --------------------------------------------------------------------------
+// Date, Learning Streak & Daily Warmup Helpers
+// --------------------------------------------------------------------------
+function getLocalDateKey(offsetDays = 0) {
+  const d = new Date();
+  if (offsetDays) d.setDate(d.getDate() + offsetDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function touchStudyStreak() {
+  if (!state.studyStreak || typeof state.studyStreak !== "object") {
+    state.studyStreak = { count: 0, lastDate: "", dailyDoneDate: "" };
+  }
+  const today = getLocalDateKey(0);
+  if (state.studyStreak.lastDate === today) {
+    if ((state.studyStreak.count || 0) < 1) state.studyStreak.count = 1;
+    return false;
+  }
+  const yesterday = getLocalDateKey(-1);
+  if (state.studyStreak.lastDate === yesterday) {
+    state.studyStreak.count = Math.max(1, (state.studyStreak.count || 0) + 1);
+  } else {
+    state.studyStreak.count = 1;
+  }
+  state.studyStreak.lastDate = today;
+  return true;
+}
+
+function getDailySeededIndices(dateKey, poolLen, pickCount) {
+  let seed = 0;
+  for (let i = 0; i < dateKey.length; i++) {
+    seed = ((seed * 31) + dateKey.charCodeAt(i)) >>> 0;
+  }
+  const indices = Array.from({ length: poolLen }, (_, i) => i);
+  for (let i = indices.length - 1; i > 0; i--) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const j = seed % (i + 1);
+    [indices[i], indices[j]] = [indices[j], indices[i]];
+  }
+  return { indices: indices.slice(0, pickCount), seed };
+}
+
+// --------------------------------------------------------------------------
 // Safe localStorage Persistence (with automatic v1 -> v2 migration & Quota fallback)
 // --------------------------------------------------------------------------
 let quotaWarned = false;
@@ -162,6 +207,7 @@ function compactDrawByCutForStorage(map) {
     if (!Array.isArray(strokes) || !strokes.length) return;
     out[k] = strokes.slice(-40).map(s => ({
       pen: s.pen,
+      scale: typeof s.scale === "number" ? s.scale : 1,
       points: (s.points || []).map(p => ({
         x: Math.round(p.x * 1000) / 1000,
         y: Math.round(p.y * 1000) / 1000
@@ -204,6 +250,16 @@ function loadState() {
           dictation: Array.isArray(data.wrongQuizzes.dictation) ? data.wrongQuizzes.dictation.filter(x => typeof x === "string") : []
         };
       }
+      if (data.studyStreak && typeof data.studyStreak === "object") {
+        state.studyStreak = {
+          count: typeof data.studyStreak.count === "number" && data.studyStreak.count >= 0 ? Math.floor(data.studyStreak.count) : 0,
+          lastDate: typeof data.studyStreak.lastDate === "string" ? data.studyStreak.lastDate : "",
+          dailyDoneDate: typeof data.studyStreak.dailyDoneDate === "string" ? data.studyStreak.dailyDoneDate : ""
+        };
+      }
+      if (Array.isArray(data.flashMastered)) {
+        state.flashMastered = Array.from(new Set(data.flashMastered.filter(x => typeof x === "string")));
+      }
       if (data.masksByCut && typeof data.masksByCut === "object") state.masksByCut = data.masksByCut;
       if (data.drawByCut && typeof data.drawByCut === "object") state.drawByCut = data.drawByCut;
       if (data.classGame && typeof data.classGame === "object") {
@@ -243,6 +299,8 @@ function saveState(opts = {}) {
     notes: state.notes,
     quizPassed: state.quizPassed,
     wrongQuizzes: state.wrongQuizzes,
+    studyStreak: state.studyStreak,
+    flashMastered: state.flashMastered,
     masksByCut: state.masksByCut,
     classGame: state.classGame,
     theme: state.theme,
@@ -437,12 +495,14 @@ const el = {
   maskPreviewRect: document.getElementById("maskPreviewRect"),
   spotlightOverlay: document.getElementById("spotlightOverlay"),
   drawToolbar: document.getElementById("drawToolbar"),
+  btnDrawWidth: document.getElementById("btnDrawWidth"),
   btnDrawMaskTool: document.getElementById("btnDrawMaskTool"),
   btnDrawMaskToggleAll: document.getElementById("btnDrawMaskToggleAll"),
   btnDrawSpotlight: document.getElementById("btnDrawSpotlight"),
   btnDrawSpotSize: document.getElementById("btnDrawSpotSize"),
   btnDrawPersist: document.getElementById("btnDrawPersist"),
   btnDrawUndo: document.getElementById("btnDrawUndo"),
+  btnDrawRedo: document.getElementById("btnDrawRedo"),
   btnDrawClear: document.getElementById("btnDrawClear"),
   btnDrawExport: document.getElementById("btnDrawExport"),
   btnDrawDone: document.getElementById("btnDrawDone"),
@@ -500,6 +560,7 @@ const el = {
   btnTipClose: document.getElementById("btnTipClose"),
 
   quizModal: document.getElementById("quizModal"),
+  btnQuizShareLink: document.getElementById("btnQuizShareLink"),
   btnQuizBigFont: document.getElementById("btnQuizBigFont"),
   quizModeSelect: document.getElementById("quizModeSelect"),
   quizBody: document.getElementById("quizBody"),
@@ -549,6 +610,7 @@ const el = {
   pickerHistoryList: document.getElementById("pickerHistoryList"),
 
   flashModal: document.getElementById("flashModal"),
+  btnFlashShareLink: document.getElementById("btnFlashShareLink"),
   flashEpSelect: document.getElementById("flashEpSelect"),
   flashBody: document.getElementById("flashBody"),
   btnFlashClose: document.getElementById("btnFlashClose"),
@@ -1016,7 +1078,9 @@ function updateQuizModeOptions() {
     ? (state.wrongQuizzes.dictation || [])
     : (state.wrongQuizzes.choice || []);
   const wrongCount = wrongList.length;
+  const dailyDone = state.studyStreak && state.studyStreak.dailyDoneDate === getLocalDateKey(0);
   el.quizModeSelect.innerHTML = [
+    `<option value="daily">${dailyDone ? "✅ 오늘의 3문제 워밍업 (완료)" : "⚡ 오늘의 3문제 워밍업"}</option>`,
     ...EPISODES.map(ep => `<option value="ep-${ep.id}">${ep.label} · ${escapeHtml(ep.shortTopic)}</option>`),
     `<option value="all">🏆 전체 종합 테스트 (11문제)</option>`,
     `<option value="wrong">🎯 오답 집중 복습 (${wrongCount}문항)</option>`
@@ -1489,14 +1553,24 @@ function parseHash() {
   } else if (params.has("ep")) {
     const epId = parseInt(params.get("ep"), 10);
     const ep = EPISODES.find(e => e.id === epId);
-    if (ep) res.cut = ep.start;
+    if (ep) {
+      res.ep = ep.id;
+      res.cut = ep.start;
+    }
   }
   if (params.get("mode") === "webtoon" || params.get("mode") === "slide") {
     res.mode = params.get("mode");
   }
   const act = params.get("action");
-  if (["quiz", "bestiary", "flashcards", "sheet"].includes(act)) {
+  if (["quiz", "daily", "bestiary", "flashcards", "sheet"].includes(act)) {
     res.action = act;
+  }
+  if (params.get("scope") === "all") {
+    res.scope = "all";
+  }
+  const qt = params.get("type");
+  if (qt === "dictation" || qt === "choice") {
+    res.quizType = qt;
   }
   return Object.keys(res).length ? res : null;
 }
@@ -1520,16 +1594,21 @@ function syncHash(immediate = false) {
   }
 }
 
-function copyCurrentCutLink() {
-  syncHash(true);
-  const url = window.location.href;
-  const cut = getCutByNum(state.currentNum);
-  const msg = `${pad3(cut.num)}컷 링크를 복사했어요!`;
+function copyUrlWithHash(hashStr, msg) {
+  const base = window.location.href.split("#")[0];
+  const normalizedHash = hashStr.startsWith("#") ? hashStr : `#${hashStr}`;
+  const url = `${base}${normalizedHash}`;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(url).then(() => showToast(msg)).catch(() => fallbackCopy(url, msg));
   } else {
     fallbackCopy(url, msg);
   }
+}
+
+function copyCurrentCutLink() {
+  syncHash(true);
+  const cut = getCutByNum(state.currentNum);
+  copyUrlWithHash(`#cut=${state.currentNum}&mode=${state.mode}`, `${pad3(cut.num)}컷 링크를 복사했어요!`);
 }
 
 function fallbackCopy(text, msg) {
@@ -1688,6 +1767,7 @@ function goToCut(num, opts = {}) {
   if (!opts.skipReadMark && state.mode === "slide") {
     state.readSet.add(clamped);
     if (pair.right) state.readSet.add(pair.right);
+    touchStudyStreak();
   }
 
   // Only dismiss pending resume when user actively navigated
@@ -1739,6 +1819,7 @@ function goToCut(num, opts = {}) {
     } else if (changed) {
       state.drawStrokes = [];
     }
+    if (typeof updateDrawRedoBtn === "function") updateDrawRedoBtn();
     requestAnimationFrame(() => resizeDrawCanvas(true));
   }
 
@@ -1962,6 +2043,7 @@ function setupWebtoonObserver() {
     }
 
     if (readAdded) {
+      touchStudyStreak();
       saveState();
       updateProgressUI();
       renderSidebar();
@@ -2062,6 +2144,7 @@ function buildWebtoonEpisodeBlockHtml(ep, isAppended, scrollToCutNum = null) {
           <span class="wt-card-title ${hideT ? "masked" : ""}" data-title-cut="${c.num}" data-revealed="0">${hideT ? "🔒 제목 숨김 (클릭해 확인)" : escapeHtml(c.title)}</span>
         </div>
         <div style="display:flex;gap:5px;flex-shrink:0;">
+          <button class="icon-btn compact" type="button" data-wt-link="${c.num}" title="${pad3(c.num)}컷 링크 복사" aria-label="${pad3(c.num)}컷 링크 복사">🔗</button>
           <button class="icon-btn compact ${note ? "active" : ""}" type="button" data-wt-note="${c.num}" aria-label="${pad3(c.num)}컷 메모">✎ 메모</button>
           <button class="icon-btn compact ${bmOn ? "accent-active" : ""}" type="button" data-wt-bm="${c.num}">${bmOn ? "★ 저장됨" : "☆ 즐겨찾기"}</button>
           <a class="icon-btn compact" href="${driveUrl}" target="_blank" rel="noopener noreferrer">원본 ↗</a>
@@ -2362,7 +2445,7 @@ function renderStudyTip(epId) {
       const item = ep.comparisons[parseInt(btn.dataset.tipTts, 10)];
       if (item && window.otaHooks && window.otaHooks.speakKorean) {
         const cleanGood = item.good.replace(/\([^)]*\)/g, "").trim();
-        window.otaHooks.speakKorean(cleanGood, 0.96);
+        window.otaHooks.speakKorean(cleanGood, 0.96, btn);
       }
     });
   });
@@ -2390,7 +2473,11 @@ function openStudyTipModal(epId = getCutByNum(state.currentNum).ep) {
 // Purification Quiz Modal (Per Episode, Comprehensive & Wrong-Answer Focus Queue)
 // --------------------------------------------------------------------------
 function recordQuizWrongState(type, wrongId, isCorrect) {
-  if (!wrongId) return;
+  const streakChanged = touchStudyStreak();
+  if (!wrongId) {
+    if (streakChanged) saveState({ preserveLastCut: state.resumePending });
+    return;
+  }
   if (!state.wrongQuizzes || typeof state.wrongQuizzes !== "object") {
     state.wrongQuizzes = { choice: [], dictation: [] };
   }
@@ -2404,9 +2491,9 @@ function recordQuizWrongState(type, wrongId, isCorrect) {
     arr.push(wrongId);
     changed = true;
   }
-  if (changed) {
+  if (changed || streakChanged) {
     saveState({ preserveLastCut: state.resumePending });
-    updateQuizModeOptions();
+    if (changed) updateQuizModeOptions();
   }
 }
 
@@ -2423,7 +2510,18 @@ function startQuizSession(modeKey) {
   let title = "";
   let recordKey = modeKey;
 
-  if (modeKey === "wrong") {
+  if (modeKey === "daily") {
+    const todayKey = getLocalDateKey(0);
+    title = "⚡ 오늘의 3문제 워밍업";
+    recordKey = "daily";
+    const seeded = getDailySeededIndices(todayKey, EPISODES.length, 3);
+    questions = seeded.indices.map(epIdx => {
+      const ep = EPISODES[epIdx];
+      const pickIdx = (seeded.seed + ep.id) % Math.max(1, ep.quizzes.length);
+      const pick = ep.quizzes[pickIdx] || ep.quizzes[0];
+      return { ...pick, epLabel: `${ep.label} · ${ep.shortTopic}`, epId: ep.id, wrongId: `${ep.id}:${pickIdx}` };
+    });
+  } else if (modeKey === "wrong") {
     title = "🎯 객관식 오답 집중 복습";
     recordKey = "wrong";
     questions = (state.wrongQuizzes.choice || []).map(wid => {
@@ -2491,13 +2589,24 @@ function renderQuizStep() {
   }
 
   if (s.index >= s.questions.length) {
-    if (s.recordKey !== "wrong") {
+    if (s.recordKey === "daily") {
+      touchStudyStreak();
+      state.studyStreak.dailyDoneDate = getLocalDateKey(0);
+      saveState({ preserveLastCut: state.resumePending });
+      updateQuizModeOptions();
+      if (state.homeOpen && window.otaHooks && window.otaHooks.renderHomeView) {
+        window.otaHooks.renderHomeView();
+      }
+    } else if (s.recordKey !== "wrong") {
       const prev = state.quizPassed[s.recordKey];
       const best = Math.max(prev ? prev.best : 0, s.score);
       state.quizPassed[s.recordKey] = { best, total: s.questions.length };
       saveState({ preserveLastCut: state.resumePending });
       updateProgressUI();
       renderSidebar();
+      if (state.homeOpen && window.otaHooks && window.otaHooks.renderHomeView) {
+        window.otaHooks.renderHomeView();
+      }
     }
 
     const perfect = s.score === s.questions.length;
@@ -2513,7 +2622,9 @@ function renderQuizStep() {
         <div style="font-size:13px;font-weight:800;color:var(--ink-muted);">${escapeHtml(s.title)}</div>
         <div class="quiz-result-score">${s.score} / ${s.questions.length}</div>
         <div class="quiz-result-msg">
-          ${s.recordKey === "wrong"
+          ${s.recordKey === "daily"
+            ? `오늘의 3문제 워밍업 완료! 🔥 연속 ${state.studyStreak.count || 1}일 학습을 이어가고 있어요!`
+            : s.recordKey === "wrong"
             ? (perfect ? "오답을 모두 완벽하게 정복했어요! 🎓" : `맞힌 문제는 오답함에서 졸업했어요! 남은 오답 ${remainWrong}문항을 다시 도전해 볼까요?`)
             : (perfect
               ? "완벽해요! 오타 몬스터를 완전히 정화했어요! ★"
@@ -2841,8 +2952,26 @@ const PEN_STYLES = {
   blue: { color: "#2563EB", width: 4 },
   green: { color: "#10B981", width: 4 }
 };
+const DRAW_WIDTH_PRESETS = [
+  { scale: 0.68, label: "가늘게" },
+  { scale: 1, label: "보통" },
+  { scale: 1.5, label: "굵게" }
+];
+const drawRedoByCut = {};
 let drawingNow = false;
 let currentStroke = null;
+
+function updateDrawWidthBtn() {
+  if (!el.btnDrawWidth) return;
+  const preset = DRAW_WIDTH_PRESETS.find(p => Math.abs(p.scale - state.drawWidthScale) < 0.05) || DRAW_WIDTH_PRESETS[1];
+  el.btnDrawWidth.textContent = `굵기: ${preset.label}`;
+}
+
+function updateDrawRedoBtn() {
+  if (!el.btnDrawRedo) return;
+  const stack = drawRedoByCut[getAnnotationKey()];
+  el.btnDrawRedo.disabled = !(Array.isArray(stack) && stack.length > 0);
+}
 
 function resizeDrawCanvas(redraw = false) {
   const rect = el.imgFrame.getBoundingClientRect();
@@ -2864,7 +2993,7 @@ function redrawStrokes() {
     const style = PEN_STYLES[s.pen] || PEN_STYLES.red;
     ctx.save();
     ctx.strokeStyle = style.color;
-    ctx.lineWidth = style.width;
+    ctx.lineWidth = style.width * (s.scale || 1);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.beginPath();
@@ -2889,8 +3018,11 @@ function syncCurrentCutStrokes() {
 }
 
 function clearDrawCanvas(includeMasks = false) {
+  const key = getAnnotationKey();
   state.drawStrokes = [];
-  delete state.drawByCut[getAnnotationKey()];
+  delete state.drawByCut[key];
+  delete drawRedoByCut[key];
+  updateDrawRedoBtn();
   redrawStrokes();
   if (includeMasks && window.otaHooks && window.otaHooks.clearMasksForCurrentCut) {
     window.otaHooks.clearMasksForCurrentCut();
@@ -2915,6 +3047,8 @@ function setDrawMode(on) {
   document.body.classList.toggle("draw-open", state.drawActive);
   el.btnDrawToggle.classList.toggle("active", state.drawActive);
   el.btnDrawToggle.setAttribute("aria-pressed", String(state.drawActive));
+  updateDrawWidthBtn();
+  updateDrawRedoBtn();
   if (window.otaHooks && window.otaHooks.syncDrawToolUI) {
     window.otaHooks.syncDrawToolUI();
   }
@@ -3239,6 +3373,17 @@ function bindEvents() {
     el.drawToolbar.querySelectorAll(".pen-swatch").forEach(s => s.classList.toggle("active", s === swatch));
     if (window.otaHooks && window.otaHooks.syncDrawToolUI) window.otaHooks.syncDrawToolUI();
   });
+  if (el.btnDrawWidth) {
+    el.btnDrawWidth.addEventListener("click", () => {
+      const idx = DRAW_WIDTH_PRESETS.findIndex(p => Math.abs(p.scale - state.drawWidthScale) < 0.05);
+      const next = DRAW_WIDTH_PRESETS[((idx >= 0 ? idx : 1) + 1) % DRAW_WIDTH_PRESETS.length];
+      state.drawWidthScale = next.scale;
+      state.drawTool = "pen";
+      updateDrawWidthBtn();
+      if (window.otaHooks && window.otaHooks.syncDrawToolUI) window.otaHooks.syncDrawToolUI();
+      showToast(`펜 굵기: ${next.label}`);
+    });
+  }
   el.btnDrawPersist.addEventListener("click", () => {
     state.drawPersistPerCut = !state.drawPersistPerCut;
     el.btnDrawPersist.classList.toggle("active", state.drawPersistPerCut);
@@ -3251,9 +3396,13 @@ function bindEvents() {
       return true;
     }
     if (state.drawStrokes.length > 0) {
-      state.drawStrokes.pop();
+      const popped = state.drawStrokes.pop();
+      const key = getAnnotationKey();
+      if (!drawRedoByCut[key]) drawRedoByCut[key] = [];
+      drawRedoByCut[key].push(popped);
       syncCurrentCutStrokes();
       redrawStrokes();
+      updateDrawRedoBtn();
       return true;
     }
     if (window.otaHooks && window.otaHooks.undoMask && window.otaHooks.undoMask()) {
@@ -3262,12 +3411,34 @@ function bindEvents() {
     return false;
   }
 
+  function performDrawRedo() {
+    const key = getAnnotationKey();
+    const stack = drawRedoByCut[key];
+    if (!Array.isArray(stack) || !stack.length) return false;
+    const restored = stack.pop();
+    if (!stack.length) delete drawRedoByCut[key];
+    state.drawStrokes.push(restored);
+    syncCurrentCutStrokes();
+    redrawStrokes();
+    updateDrawRedoBtn();
+    return true;
+  }
+
   el.btnDrawUndo.addEventListener("click", () => {
     performDrawUndo();
   });
+  if (el.btnDrawRedo) {
+    el.btnDrawRedo.addEventListener("click", () => {
+      if (performDrawRedo()) showToast("취소한 판서를 다시 실행했어요 ↪");
+    });
+  }
   el.btnDrawClear.addEventListener("click", () => {
     const key = getAnnotationKey();
-    const prevStrokes = state.drawStrokes.map(s => ({ pen: s.pen, points: (s.points || []).map(p => ({ ...p })) }));
+    const prevStrokes = state.drawStrokes.map(s => ({
+      pen: s.pen,
+      scale: typeof s.scale === "number" ? s.scale : 1,
+      points: (s.points || []).map(p => ({ ...p }))
+    }));
     const prevMasks = (state.masksByCut[key] || []).map(m => ({ ...m }));
     if (!prevStrokes.length && !prevMasks.length) {
       showToast("지울 판서나 가림막이 없어요");
@@ -3291,6 +3462,7 @@ function bindEvents() {
             window.otaHooks.renderMasksForCurrentCut();
           }
         }
+        updateDrawRedoBtn();
         saveState({ preserveLastCut: state.resumePending });
         showToast("방금 지운 판서·가림막을 되돌렸어요 ↩");
       }
@@ -3542,6 +3714,15 @@ function bindEvents() {
       return;
     }
 
+    const linkBtn = e.target.closest("[data-wt-link]");
+    if (linkBtn) {
+      const cutNum = parseInt(linkBtn.dataset.wtLink, 10);
+      if (cutNum >= 1 && cutNum <= TOTAL_CUTS) {
+        copyUrlWithHash(`#cut=${cutNum}&mode=webtoon`, `${pad3(cutNum)}컷 웹툰 링크를 복사했어요! 🔗`);
+      }
+      return;
+    }
+
     const bmBtn = e.target.closest("[data-wt-bm]");
     if (bmBtn) { toggleBookmark(parseInt(bmBtn.dataset.wtBm, 10)); return; }
 
@@ -3660,6 +3841,21 @@ function bindEvents() {
   el.btnGridClose.addEventListener("click", () => closeModal(el.gridModal));
   el.btnTipClose.addEventListener("click", () => closeModal(el.tipModal));
   el.btnQuizClose.addEventListener("click", () => closeModal(el.quizModal));
+  if (el.btnQuizShareLink) {
+    el.btnQuizShareLink.addEventListener("click", () => {
+      const modeVal = (el.quizModeSelect && el.quizModeSelect.value) || "all";
+      const typeSuffix = state.quizType === "dictation" ? "&type=dictation" : "";
+      const typeLabel = state.quizType === "dictation" ? "받아쓰기" : "정화 퀴즈";
+      if (modeVal === "daily") {
+        copyUrlWithHash(`#action=daily${typeSuffix}`, `🔗 오늘의 3문제 ${typeLabel} 과제 링크를 복사했어요!`);
+      } else if (modeVal.startsWith("ep-")) {
+        const epId = parseInt(modeVal.replace("ep-", ""), 10) || 1;
+        copyUrlWithHash(`#ep=${epId}&action=quiz${typeSuffix}`, `🔗 ${epId}화 ${typeLabel} 과제 링크를 복사했어요!`);
+      } else {
+        copyUrlWithHash(`#action=quiz&scope=all${typeSuffix}`, `🔗 전체 11화 ${typeLabel} 과제 링크를 복사했어요!`);
+      }
+    });
+  }
   if (el.btnQuizBigFont) {
     el.btnQuizBigFont.addEventListener("click", () => {
       state.quizBigFont = !state.quizBigFont;
@@ -3723,10 +3919,12 @@ function bindEvents() {
   el.btnResetQuizzesOnly.addEventListener("click", () => {
     state.quizPassed = {};
     state.wrongQuizzes = { choice: [], dictation: [] };
+    if (state.studyStreak) state.studyStreak.dailyDoneDate = "";
     saveState({ preserveLastCut: state.resumePending });
     updateQuizModeOptions();
     updateProgressUI();
     renderSidebar();
+    if (state.homeOpen && window.otaHooks && window.otaHooks.renderHomeView) window.otaHooks.renderHomeView();
     closeModal(el.resetModal);
     showToast("퀴즈 정화 및 오답 복습 기록을 초기화했어요");
   });
@@ -3734,8 +3932,10 @@ function bindEvents() {
     state.drawByCut = {};
     state.masksByCut = {};
     state.drawStrokes = [];
+    Object.keys(drawRedoByCut).forEach(k => delete drawRedoByCut[k]);
     state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true, pickerMax: 28 };
     redrawStrokes();
+    updateDrawRedoBtn();
     if (window.otaHooks && window.otaHooks.onClassroomReset) window.otaHooks.onClassroomReset();
     saveState({ preserveLastCut: state.resumePending });
     closeModal(el.resetModal);
@@ -3747,17 +3947,22 @@ function bindEvents() {
     state.notes = {};
     state.quizPassed = {};
     state.wrongQuizzes = { choice: [], dictation: [] };
+    state.studyStreak = { count: 0, lastDate: "", dailyDoneDate: "" };
+    state.flashMastered = [];
     state.drawByCut = {};
     state.masksByCut = {};
     state.drawStrokes = [];
+    Object.keys(drawRedoByCut).forEach(k => delete drawRedoByCut[k]);
     state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true, pickerMax: 28 };
     state.studentName = "";
     state.savedLastCut = 1;
     state.celebratedAllRead = false;
     state.reviewMode = false;
     redrawStrokes();
+    updateDrawRedoBtn();
     if (window.otaHooks && window.otaHooks.onClassroomReset) window.otaHooks.onClassroomReset();
     updateQuizModeOptions();
+    if (state.homeOpen && window.otaHooks && window.otaHooks.renderHomeView) window.otaHooks.renderHomeView();
     closeModal(el.resetModal);
     goToCut(1);
     showToast("모든 학습 및 수업 기록을 깨끗하게 초기화했어요");
@@ -3802,13 +4007,21 @@ function bindEvents() {
       return;
     }
 
-    // Draw mode Undo shortcut (Ctrl+Z / Cmd+Z) when not typing in an input
+    // Draw mode Undo/Redo shortcuts (Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z) when not typing in an input
     const tag = e.target.tagName;
     const isEditingField = tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || e.target.isContentEditable;
-    if (state.drawActive && !openM && !isEditingField && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") {
-      e.preventDefault();
-      if (performDrawUndo()) showToast("직전 판서·가림막을 되돌렸어요 ↩");
-      return;
+    if (state.drawActive && !openM && !isEditingField && (e.ctrlKey || e.metaKey) && !e.altKey) {
+      const modKey = e.key.toLowerCase();
+      if (!e.shiftKey && modKey === "z") {
+        e.preventDefault();
+        if (performDrawUndo()) showToast("직전 판서·가림막을 되돌렸어요 ↩");
+        return;
+      }
+      if (modKey === "y" || (e.shiftKey && modKey === "z")) {
+        e.preventDefault();
+        if (performDrawRedo()) showToast("취소한 판서를 다시 실행했어요 ↪");
+        return;
+      }
     }
 
     // Do NOT hijack other browser shortcuts (Ctrl+F, Ctrl+P, Alt+Left, etc.)
@@ -3864,6 +4077,17 @@ function bindEvents() {
       if (k === "d") { setDrawMode(!state.drawActive); return; }
       if (k === "s") { setSpreadMode(!state.spreadMode); return; }
       if (k === "l" && window.otaHooks && window.otaHooks.setLoupeMode) { window.otaHooks.setLoupeMode(!state.loupeActive); return; }
+    } else if (state.mode === "webtoon" && !state.homeOpen) {
+      if (e.key === "Home") {
+        e.preventDefault();
+        el.webtoonView.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      if (e.key === "End") {
+        e.preventDefault();
+        el.webtoonView.scrollTo({ top: el.webtoonView.scrollHeight, behavior: "smooth" });
+        return;
+      }
     }
 
     if (e.key === "[") {
@@ -3915,7 +4139,9 @@ function bindEvents() {
     e.preventDefault();
     el.drawCanvas.setPointerCapture(e.pointerId);
     drawingNow = true;
-    currentStroke = { pen: state.drawPen, points: [getNormPoint(e)] };
+    delete drawRedoByCut[getAnnotationKey()];
+    updateDrawRedoBtn();
+    currentStroke = { pen: state.drawPen, scale: state.drawWidthScale, points: [getNormPoint(e)] };
     state.drawStrokes.push(currentStroke);
   });
 
@@ -4146,19 +4372,6 @@ function bindEvents() {
     resizeRaf = requestAnimationFrame(handleResize);
   });
 
-  function dispatchHashAction(action) {
-    if (!action) return;
-    if (action === "quiz") {
-      openQuizModal();
-    } else if (action === "bestiary" && window.otaHooks && window.otaHooks.openBestiary) {
-      window.otaHooks.openBestiary();
-    } else if (action === "flashcards" && window.otaHooks && window.otaHooks.openFlashcards) {
-      window.otaHooks.openFlashcards();
-    } else if (action === "sheet" && window.otaHooks && window.otaHooks.openStudySheet) {
-      window.otaHooks.openStudySheet();
-    }
-  }
-
   window.addEventListener("hashchange", () => {
     const parsed = parseHash();
     if (!parsed) return;
@@ -4168,7 +4381,7 @@ function bindEvents() {
     if (parsed.cut && parsed.cut !== state.currentNum) {
       goToCut(parsed.cut, { skipHash: true });
     }
-    if (parsed.action) dispatchHashAction(parsed.action);
+    if (parsed.action) dispatchHashAction(parsed);
   });
 
   // Network offline / online feedback & background tab autoplay protection + Wake Lock sync
@@ -4195,6 +4408,31 @@ function bindEvents() {
       }
     }
   });
+}
+
+function dispatchHashAction(parsed) {
+  if (!parsed || !parsed.action) return;
+  const action = parsed.action;
+  if (action === "quiz") {
+    if (parsed.quizType === "dictation" || parsed.quizType === "choice") {
+      state.quizType = parsed.quizType;
+    }
+    const targetMode = parsed.scope === "all"
+      ? "all"
+      : (parsed.ep ? `ep-${parsed.ep}` : `ep-${getCutByNum(state.currentNum).ep}`);
+    openQuizModal(targetMode);
+  } else if (action === "daily") {
+    if (parsed.quizType === "dictation" || parsed.quizType === "choice") {
+      state.quizType = parsed.quizType;
+    }
+    openQuizModal("daily");
+  } else if (action === "bestiary" && window.otaHooks && window.otaHooks.openBestiary) {
+    window.otaHooks.openBestiary();
+  } else if (action === "flashcards" && window.otaHooks && window.otaHooks.openFlashcards) {
+    window.otaHooks.openFlashcards(parsed.ep ? `ep-${parsed.ep}` : "all");
+  } else if (action === "sheet" && window.otaHooks && window.otaHooks.openStudySheet) {
+    window.otaHooks.openStudySheet(parsed.ep ? `ep-${parsed.ep}` : "all");
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -4234,17 +4472,7 @@ function init() {
     }
     goToCut(hashInit.cut || state.savedLastCut || 1, { skipHash: true });
     if (hashInit.action) {
-      setTimeout(() => {
-        if (hashInit.action === "quiz") {
-          openQuizModal();
-        } else if (hashInit.action === "bestiary" && window.otaHooks && window.otaHooks.openBestiary) {
-          window.otaHooks.openBestiary();
-        } else if (hashInit.action === "flashcards" && window.otaHooks && window.otaHooks.openFlashcards) {
-          window.otaHooks.openFlashcards();
-        } else if (hashInit.action === "sheet" && window.otaHooks && window.otaHooks.openStudySheet) {
-          window.otaHooks.openStudySheet();
-        }
-      }, 0);
+      setTimeout(() => dispatchHashAction(hashInit), 0);
     }
   } else if (state.savedLastCut > 1) {
     // Non-destructive initial preview: do NOT overwrite savedLastCut or auto-mark cut 1 as read!
