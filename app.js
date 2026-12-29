@@ -145,12 +145,15 @@ const state = {
 
   // Quiz Session
   quizType: "choice", // "choice" | "dictation"
+  quizBigFont: false,
   quizSession: null
 };
 
 // --------------------------------------------------------------------------
-// Safe localStorage Persistence (with automatic v1 -> v2 migration)
+// Safe localStorage Persistence (with automatic v1 -> v2 migration & Quota fallback)
 // --------------------------------------------------------------------------
+let quotaWarned = false;
+
 function compactDrawByCutForStorage(map) {
   const out = {};
   const keys = Object.keys(map || {}).slice(-36);
@@ -231,33 +234,45 @@ function loadState() {
 }
 
 function saveState(opts = {}) {
+  const lastCutToStore = opts.preserveLastCut ? state.savedLastCut : state.currentNum;
+  if (!opts.preserveLastCut) state.savedLastCut = state.currentNum;
+  const basePayload = {
+    lastCut: lastCutToStore,
+    read: Array.from(state.readSet),
+    bookmarks: Array.from(state.bookmarks),
+    notes: state.notes,
+    quizPassed: state.quizPassed,
+    wrongQuizzes: state.wrongQuizzes,
+    masksByCut: state.masksByCut,
+    classGame: state.classGame,
+    theme: state.theme,
+    brightness: state.brightness,
+    blueLight: state.blueLight,
+    sfxEnabled: state.sfxEnabled,
+    tapNav: state.tapNav,
+    wheelNav: state.wheelNav,
+    spreadMode: state.spreadMode,
+    wtSeamless: state.wtSeamless,
+    wtWidth: state.wtWidth,
+    wtAutoAppend: state.wtAutoAppend,
+    studentName: state.studentName,
+    celebratedAllRead: state.celebratedAllRead
+  };
   try {
-    const lastCutToStore = opts.preserveLastCut ? state.savedLastCut : state.currentNum;
-    if (!opts.preserveLastCut) state.savedLastCut = state.currentNum;
     localStorage.setItem(STORAGE_KEY_V2, JSON.stringify({
-      lastCut: lastCutToStore,
-      read: Array.from(state.readSet),
-      bookmarks: Array.from(state.bookmarks),
-      notes: state.notes,
-      quizPassed: state.quizPassed,
-      wrongQuizzes: state.wrongQuizzes,
-      masksByCut: state.masksByCut,
-      drawByCut: compactDrawByCutForStorage(state.drawByCut),
-      classGame: state.classGame,
-      theme: state.theme,
-      brightness: state.brightness,
-      blueLight: state.blueLight,
-      sfxEnabled: state.sfxEnabled,
-      tapNav: state.tapNav,
-      wheelNav: state.wheelNav,
-      spreadMode: state.spreadMode,
-      wtSeamless: state.wtSeamless,
-      wtWidth: state.wtWidth,
-      wtAutoAppend: state.wtAutoAppend,
-      studentName: state.studentName,
-      celebratedAllRead: state.celebratedAllRead
+      ...basePayload,
+      drawByCut: compactDrawByCutForStorage(state.drawByCut)
     }));
-  } catch (e) {}
+  } catch (e) {
+    // Fallback on QuotaExceededError: preserve core progress/notes/quizzes/masks without heavy strokes
+    try {
+      localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(basePayload));
+      if (!quotaWarned && typeof showToast === "function") {
+        quotaWarned = true;
+        showToast("저장 공간이 부족해 판서 기록 일부를 제외하고 학습 진도를 안전하게 저장했어요");
+      }
+    } catch (err2) {}
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -325,6 +340,7 @@ const el = {
   morePopover: document.getElementById("morePopover"),
   menuHomeView: document.getElementById("menuHomeView"),
   menuBestiary: document.getElementById("menuBestiary"),
+  menuFlashcards: document.getElementById("menuFlashcards"),
   menuStudySheet: document.getElementById("menuStudySheet"),
   menuClassGame: document.getElementById("menuClassGame"),
   menuStudyTip: document.getElementById("menuStudyTip"),
@@ -348,7 +364,9 @@ const el = {
   searchClear: document.getElementById("searchClear"),
   tabEpisodes: document.getElementById("tabEpisodes"),
   tabBookmarks: document.getElementById("tabBookmarks"),
+  tabNotes: document.getElementById("tabNotes"),
   bmCount: document.getElementById("bmCount"),
+  noteCount: document.getElementById("noteCount"),
   sidebarList: document.getElementById("sidebarList"),
   btnCertSidebar: document.getElementById("btnCertSidebar"),
   certBtnIcon: document.getElementById("certBtnIcon"),
@@ -482,6 +500,7 @@ const el = {
   btnTipClose: document.getElementById("btnTipClose"),
 
   quizModal: document.getElementById("quizModal"),
+  btnQuizBigFont: document.getElementById("btnQuizBigFont"),
   quizModeSelect: document.getElementById("quizModeSelect"),
   quizBody: document.getElementById("quizBody"),
   btnQuizClose: document.getElementById("btnQuizClose"),
@@ -529,6 +548,11 @@ const el = {
   btnPickerReset: document.getElementById("btnPickerReset"),
   pickerHistoryList: document.getElementById("pickerHistoryList"),
 
+  flashModal: document.getElementById("flashModal"),
+  flashEpSelect: document.getElementById("flashEpSelect"),
+  flashBody: document.getElementById("flashBody"),
+  btnFlashClose: document.getElementById("btnFlashClose"),
+
   // Toast
   toast: document.getElementById("toast"),
   toastText: document.getElementById("toastText"),
@@ -571,7 +595,8 @@ const ALL_MODALS = [
   el.bestiaryModal,
   el.sheetModal,
   el.backupModal,
-  el.pickerModal
+  el.pickerModal,
+  el.flashModal
 ];
 let lastFocusedBeforeModal = null;
 
@@ -891,8 +916,19 @@ function syncWakeLock() {
   }
 }
 
+function syncQuizBigFontUI() {
+  if (!el.quizModal) return;
+  el.quizModal.classList.toggle("quiz-big-mode", Boolean(state.quizBigFont));
+  if (el.btnQuizBigFont) {
+    el.btnQuizBigFont.classList.toggle("active", Boolean(state.quizBigFont));
+    el.btnQuizBigFont.setAttribute("aria-pressed", String(Boolean(state.quizBigFont)));
+  }
+}
+
 function setPresenter(on) {
   state.presenter = Boolean(on);
+  state.quizBigFont = state.presenter;
+  syncQuizBigFontUI();
   document.body.classList.toggle("presenter", state.presenter);
   el.btnPresenter.classList.toggle("active", state.presenter);
   el.btnPresenter.setAttribute("aria-pressed", String(state.presenter));
@@ -996,7 +1032,7 @@ function initStaticBindings() {
   el.jumpInput.max = String(TOTAL_CUTS);
   el.scrubber.max = String(TOTAL_CUTS);
   el.gridModalTitle.textContent = `전체 ${TOTAL_CUTS}컷 한눈에 보기`;
-  el.tabEpisodes.textContent = `에피소드 (${EPISODES.length}화)`;
+  el.tabEpisodes.textContent = `에피소드 (${EPISODES.length})`;
   if (typeof DRIVE_ROOT_FOLDER_URL === "string") {
     el.driveRootLink.href = DRIVE_ROOT_FOLDER_URL;
   }
@@ -1010,6 +1046,58 @@ function initStaticBindings() {
   updateQuizModeOptions();
 }
 
+function getSortedNotedCutNums() {
+  return Object.keys(state.notes || {})
+    .map(k => parseInt(k, 10))
+    .filter(n => !Number.isNaN(n) && n >= 1 && n <= TOTAL_CUTS && String(state.notes[n] || "").trim().length > 0)
+    .sort((a, b) => a - b);
+}
+
+function buildNotesExportText() {
+  const nums = getSortedNotedCutNums();
+  const todayStr = new Date().toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
+  const lines = [
+    `[오타 몬스터 우리말 학습만화 · 내 컷 메모 모음 (${nums.length}개)]`,
+    `작성일: ${todayStr}`,
+    ""
+  ];
+  nums.forEach(num => {
+    const cut = getCutByNum(num);
+    const ep = getEpById(cut.ep);
+    lines.push(`${pad3(num)}컷 (${ep.label} · ${ep.shortTopic} · ${cut.title})`);
+    lines.push(`  - ${String(state.notes[num]).trim()}`);
+  });
+  return lines.join("\n");
+}
+
+function copyAllNotes() {
+  const nums = getSortedNotedCutNums();
+  if (!nums.length) { showToast("복사할 메모가 없어요"); return; }
+  const text = buildNotesExportText();
+  const msg = `컷 메모 ${nums.length}개를 클립보드에 복사했어요! 📋`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+  } else {
+    fallbackCopy(text, msg);
+  }
+}
+
+function exportNotesTxt() {
+  const nums = getSortedNotedCutNums();
+  if (!nums.length) { showToast("저장할 메모가 없어요"); return; }
+  const text = buildNotesExportText();
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const d = new Date();
+  const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `오타몬스터_내메모_${ymd}.txt`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(`컷 메모 ${nums.length}개를 텍스트 파일(.txt)로 저장했어요! ⬇`);
+}
+
 // --------------------------------------------------------------------------
 // Progress & Sidebar Rendering
 // --------------------------------------------------------------------------
@@ -1020,6 +1108,7 @@ function updateProgressUI() {
   el.progressRail.setAttribute("aria-valuenow", String(pct));
   el.progressText.textContent = `읽음 ${count} / ${TOTAL_CUTS}컷 (${pct}%)`;
   el.bmCount.textContent = String(state.bookmarks.size);
+  if (el.noteCount) el.noteCount.textContent = String(getSortedNotedCutNums().length);
 
   const clearedQuizCount = EPISODES.filter(ep => {
     const rec = state.quizPassed[ep.id];
@@ -1047,6 +1136,7 @@ function updateProgressUI() {
 }
 
 function renderSidebar() {
+  if (el.noteCount) el.noteCount.textContent = String(getSortedNotedCutNums().length);
   const rawQ = state.searchQuery.trim();
   const q = rawQ.toLowerCase();
   el.searchClear.style.display = q ? "block" : "none";
@@ -1110,6 +1200,38 @@ function renderSidebar() {
           </div>
         </button>
         <button class="bm-remove-btn" type="button" data-bm-remove="${c.num}" title="즐겨찾기 해제" aria-label="${pad3(c.num)}컷 즐겨찾기 해제">×</button>
+      </div>`;
+    }).join("");
+    el.sidebarList.innerHTML = toolbarHtml + itemsHtml;
+    return;
+  }
+
+  if (state.sideTab === "notes") {
+    const notedNums = getSortedNotedCutNums();
+    if (!notedNums.length) {
+      el.sidebarList.innerHTML = `<div class="sidebar-empty">아직 작성한 컷 메모가 없어요.<br>슬라이드나 웹툰 카드의 <strong>✎ 메모</strong> 버튼으로<br>기억할 맞춤법을 적어 보세요!</div>`;
+      return;
+    }
+    const toolbarHtml = `<div class="notes-toolbar-row">
+      <button class="bm-review-btn" id="btnCopyAllNotes" type="button">📋 메모 전체 복사</button>
+      <button class="bm-review-btn" id="btnExportNotesTxt" type="button">⬇ .txt 저장</button>
+    </div>`;
+
+    const itemsHtml = notedNums.map(num => {
+      const c = getCutByNum(num);
+      const ep = getEpById(c.ep);
+      const active = c.num === state.currentNum ? "active" : "";
+      const note = String(state.notes[c.num] || "").trim();
+      return `<div class="bm-row ${active}">
+        <button class="bm-main-btn" type="button" data-cut="${c.num}">
+          <span class="cut-pill">${pad3(c.num)}</span>
+          <div class="cut-info">
+            <div class="cut-info-title">${escapeHtml(c.title)}</div>
+            <div class="cut-info-ep">${ep.label} · ${escapeHtml(ep.shortTopic)}</div>
+            <div class="cut-info-note">✎ ${escapeHtml(note)}</div>
+          </div>
+        </button>
+        <button class="bm-remove-btn" type="button" data-note-remove="${c.num}" title="메모 삭제" aria-label="${pad3(c.num)}컷 메모 삭제">×</button>
       </div>`;
     }).join("");
     el.sidebarList.innerHTML = toolbarHtml + itemsHtml;
@@ -1372,6 +1494,10 @@ function parseHash() {
   if (params.get("mode") === "webtoon" || params.get("mode") === "slide") {
     res.mode = params.get("mode");
   }
+  const act = params.get("action");
+  if (["quiz", "bestiary", "flashcards", "sheet"].includes(act)) {
+    res.action = act;
+  }
   return Object.keys(res).length ? res : null;
 }
 
@@ -1486,7 +1612,10 @@ function stepCut(delta) {
   }
 
   const stride = isSpreadActive() ? 2 : 1;
-  const nextNum = state.currentNum + delta * stride;
+  let nextNum = state.currentNum + delta * stride;
+  if (delta < 0 && state.currentNum > 1 && nextNum < 1) {
+    nextNum = 1;
+  }
   if (nextNum < 1 || nextNum > TOTAL_CUTS) {
     if (state.autoplayActive) stopAutoplay();
     return;
@@ -2012,6 +2141,13 @@ function appendNextWebtoonEpisode() {
   attachWebtoonAutoSentinel();
 }
 
+function invalidateWebtoonView() {
+  disconnectWtObserver();
+  loadedWtEps.clear();
+  currentWtEpId = null;
+  maxLoadedWtEpId = null;
+}
+
 function renderWebtoonEpisode(epId, scrollToCutNum = null) {
   const ep = getEpById(epId);
   const alreadyLoaded = loadedWtEps.has(ep.id);
@@ -2485,6 +2621,7 @@ function renderQuizStep() {
 }
 
 function openQuizModal(modeKey = `ep-${getCutByNum(state.currentNum).ep}`) {
+  syncQuizBigFontUI();
   startQuizSession(modeKey);
   openModal(el.quizModal);
   if (state.quizType !== "dictation") {
@@ -3203,13 +3340,6 @@ function bindEvents() {
     const clamped = Math.max(1, Math.min(TOTAL_CUTS, parseInt(cutNum, 10) || 1));
     const cut = getCutByNum(clamped);
     const ep = getEpById(cut.ep);
-    const ratio = (clamped - 1) / Math.max(1, TOTAL_CUTS - 1);
-    const wrapW = el.scrubberWrap.clientWidth || 200;
-    const minX = Math.min(wrapW / 2, 104);
-    const maxX = Math.max(wrapW / 2, wrapW - 104);
-    const posX = Math.max(minX, Math.min(maxX, ratio * wrapW));
-
-    el.scrubberPreview.style.left = `${posX.toFixed(1)}px`;
     el.scrubberPreviewTop.textContent = `${ep.label} · ${pad3(cut.num)}컷`;
     el.scrubberPreviewTitle.textContent = state.hideMode >= 1 ? "🔒 제목 숨김" : cut.title;
 
@@ -3223,6 +3353,14 @@ function bindEvents() {
       el.scrubberPreviewImg.src = cands[0].url;
     }
     el.scrubberPreview.classList.add("show");
+
+    const ratio = (clamped - 1) / Math.max(1, TOTAL_CUTS - 1);
+    const wrapW = el.scrubberWrap.clientWidth || 200;
+    const halfW = Math.ceil((el.scrubberPreview.offsetWidth || 210) / 2) + 6;
+    const minX = Math.min(wrapW / 2, halfW);
+    const maxX = Math.max(wrapW / 2, wrapW - halfW);
+    const posX = Math.max(minX, Math.min(maxX, ratio * wrapW));
+    el.scrubberPreview.style.left = `${posX.toFixed(1)}px`;
   }
 
   function hideScrubberPreview() {
@@ -3286,7 +3424,7 @@ function bindEvents() {
     el.autoplaySpeed.blur();
   });
 
-  // Sidebar search & tabs
+  // Sidebar search & tabs (Episodes / Bookmarks / Notes)
   el.searchInput.addEventListener("input", () => {
     state.searchQuery = el.searchInput.value;
     renderSidebar();
@@ -3297,32 +3435,64 @@ function bindEvents() {
     renderSidebar();
     el.searchInput.focus();
   });
-  el.tabEpisodes.addEventListener("click", () => {
-    state.sideTab = "episodes";
-    el.tabEpisodes.classList.add("active");
-    el.tabEpisodes.setAttribute("aria-selected", "true");
-    el.tabBookmarks.classList.remove("active");
-    el.tabBookmarks.setAttribute("aria-selected", "false");
+
+  function setSideTab(tab) {
+    state.sideTab = tab;
+    [
+      [el.tabEpisodes, tab === "episodes"],
+      [el.tabBookmarks, tab === "bookmarks"],
+      [el.tabNotes, tab === "notes"]
+    ].forEach(([node, on]) => {
+      if (!node) return;
+      node.classList.toggle("active", on);
+      node.setAttribute("aria-selected", String(on));
+    });
     renderSidebar();
-  });
-  el.tabBookmarks.addEventListener("click", () => {
-    state.sideTab = "bookmarks";
-    el.tabBookmarks.classList.add("active");
-    el.tabBookmarks.setAttribute("aria-selected", "true");
-    el.tabEpisodes.classList.remove("active");
-    el.tabEpisodes.setAttribute("aria-selected", "false");
-    renderSidebar();
-  });
+  }
+
+  el.tabEpisodes.addEventListener("click", () => setSideTab("episodes"));
+  el.tabBookmarks.addEventListener("click", () => setSideTab("bookmarks"));
+  if (el.tabNotes) el.tabNotes.addEventListener("click", () => setSideTab("notes"));
 
   el.sidebarList.addEventListener("click", e => {
     if (e.target.closest("#btnToggleBmReview")) {
       setReviewMode(!state.reviewMode);
       return;
     }
+    if (e.target.closest("#btnCopyAllNotes")) {
+      copyAllNotes();
+      return;
+    }
+    if (e.target.closest("#btnExportNotesTxt")) {
+      exportNotesTxt();
+      return;
+    }
     const rmBtn = e.target.closest("[data-bm-remove]");
     if (rmBtn) {
       e.stopPropagation();
       toggleBookmark(parseInt(rmBtn.dataset.bmRemove, 10));
+      return;
+    }
+    const rmNoteBtn = e.target.closest("[data-note-remove]");
+    if (rmNoteBtn) {
+      e.stopPropagation();
+      const cutNum = parseInt(rmNoteBtn.dataset.noteRemove, 10);
+      delete state.notes[cutNum];
+      if (cutNum === state.currentNum) {
+        el.noteInput.value = "";
+        updateNoteUI();
+      }
+      if (state.mode === "webtoon") {
+        const row = document.getElementById(`wt-note-row-${cutNum}`);
+        const inp = row ? row.querySelector(`[data-wt-note-input="${cutNum}"]`) : null;
+        if (inp) inp.value = "";
+        if (row) row.classList.remove("show");
+        const toggleBtn = el.webtoonView.querySelector(`[data-wt-note="${cutNum}"]`);
+        if (toggleBtn) toggleBtn.classList.remove("active");
+      }
+      saveState({ preserveLastCut: state.resumePending });
+      renderSidebar();
+      showToast(`${pad3(cutNum)}컷 메모를 삭제했어요`);
       return;
     }
     const epBtn = e.target.closest("[data-ep]");
@@ -3490,6 +3660,13 @@ function bindEvents() {
   el.btnGridClose.addEventListener("click", () => closeModal(el.gridModal));
   el.btnTipClose.addEventListener("click", () => closeModal(el.tipModal));
   el.btnQuizClose.addEventListener("click", () => closeModal(el.quizModal));
+  if (el.btnQuizBigFont) {
+    el.btnQuizBigFont.addEventListener("click", () => {
+      state.quizBigFont = !state.quizBigFont;
+      syncQuizBigFontUI();
+      showToast(state.quizBigFont ? "📺 교실 큰 글씨 퀴즈 모드를 켰어요" : "기본 글씨 크기로 돌아왔어요");
+    });
+  }
   el.btnCertClose.addEventListener("click", () => closeModal(el.certModal));
   el.btnShortcutsClose.addEventListener("click", () => closeModal(el.shortcutsModal));
   el.btnResetClose.addEventListener("click", () => closeModal(el.resetModal));
@@ -3666,6 +3843,9 @@ function bindEvents() {
           return;
         }
       }
+      if (openM === el.flashModal && window.otaHooks && window.otaHooks.handleFlashKey) {
+        if (window.otaHooks.handleFlashKey(e)) return;
+      }
       return;
     }
 
@@ -3709,6 +3889,8 @@ function bindEvents() {
       openStudyTipModal();
     } else if (k === "q") {
       openQuizModal();
+    } else if (k === "k") {
+      if (window.otaHooks && window.otaHooks.openFlashcards) window.otaHooks.openFlashcards();
     } else if (k === "c") {
       if (window.otaHooks && window.otaHooks.openBestiary) window.otaHooks.openBestiary();
     } else if (k === "m") {
@@ -3964,6 +4146,19 @@ function bindEvents() {
     resizeRaf = requestAnimationFrame(handleResize);
   });
 
+  function dispatchHashAction(action) {
+    if (!action) return;
+    if (action === "quiz") {
+      openQuizModal();
+    } else if (action === "bestiary" && window.otaHooks && window.otaHooks.openBestiary) {
+      window.otaHooks.openBestiary();
+    } else if (action === "flashcards" && window.otaHooks && window.otaHooks.openFlashcards) {
+      window.otaHooks.openFlashcards();
+    } else if (action === "sheet" && window.otaHooks && window.otaHooks.openStudySheet) {
+      window.otaHooks.openStudySheet();
+    }
+  }
+
   window.addEventListener("hashchange", () => {
     const parsed = parseHash();
     if (!parsed) return;
@@ -3973,6 +4168,7 @@ function bindEvents() {
     if (parsed.cut && parsed.cut !== state.currentNum) {
       goToCut(parsed.cut, { skipHash: true });
     }
+    if (parsed.action) dispatchHashAction(parsed.action);
   });
 
   // Network offline / online feedback & background tab autoplay protection + Wake Lock sync
@@ -4036,7 +4232,20 @@ function init() {
       el.slideView.classList.add("hidden");
       el.webtoonView.classList.add("active");
     }
-    goToCut(hashInit.cut || 1, { skipHash: true });
+    goToCut(hashInit.cut || state.savedLastCut || 1, { skipHash: true });
+    if (hashInit.action) {
+      setTimeout(() => {
+        if (hashInit.action === "quiz") {
+          openQuizModal();
+        } else if (hashInit.action === "bestiary" && window.otaHooks && window.otaHooks.openBestiary) {
+          window.otaHooks.openBestiary();
+        } else if (hashInit.action === "flashcards" && window.otaHooks && window.otaHooks.openFlashcards) {
+          window.otaHooks.openFlashcards();
+        } else if (hashInit.action === "sheet" && window.otaHooks && window.otaHooks.openStudySheet) {
+          window.otaHooks.openStudySheet();
+        }
+      }, 0);
+    }
   } else if (state.savedLastCut > 1) {
     // Non-destructive initial preview: do NOT overwrite savedLastCut or auto-mark cut 1 as read!
     state.resumePending = true;

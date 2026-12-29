@@ -349,6 +349,7 @@
               </button>
               <button class="nav-btn-mobile secondary" id="btnHomeStartFirst" type="button">📖 1컷부터 읽기</button>
               <button class="nav-btn-mobile mint" id="btnHomeOpenBestiary" type="button">👾 몬스터 도감</button>
+              <button class="nav-btn-mobile secondary" id="btnHomeOpenFlash" type="button">🃏 암기 카드</button>
               <button class="nav-btn-mobile secondary" id="btnHomeOpenSheet" type="button">📄 요약 학습지</button>
             </div>
           </div>
@@ -374,6 +375,7 @@
       goToCut(1);
     });
     document.getElementById("btnHomeOpenBestiary").addEventListener("click", openBestiary);
+    document.getElementById("btnHomeOpenFlash").addEventListener("click", () => openFlashcards("all"));
     document.getElementById("btnHomeOpenSheet").addEventListener("click", openStudySheet);
     document.getElementById("btnHomeCloseBack").addEventListener("click", () => setHomeOpen(false));
 
@@ -1238,7 +1240,13 @@
     updateQuizModeOptions();
     saveState();
     const targetCut = typeof lastCut === "number" && lastCut >= 1 && lastCut <= TOTAL_CUTS ? lastCut : state.currentNum;
+    if (state.mode === "webtoon" && typeof invalidateWebtoonView === "function") {
+      invalidateWebtoonView();
+    }
     goToCut(targetCut);
+    if (state.mode === "webtoon" && typeof applyWebtoonComfortUI === "function") {
+      applyWebtoonComfortUI();
+    }
     const annKey = getAnnotationKey();
     state.drawStrokes = (state.drawByCut[annKey] || []).slice();
     redrawStrokes();
@@ -2130,6 +2138,222 @@
   el.imgFrame.addEventListener("touchcancel", endTouchLoupe, { passive: true });
 
   // ------------------------------------------------------------------------
+  // 12b. 11-Episode Flip Flashcards Study Mode (#flashModal, shortcut K)
+  // ------------------------------------------------------------------------
+  let flashSession = null;
+
+  function populateFlashEpSelect() {
+    if (!el.flashEpSelect) return;
+    const totalCards = EPISODES.reduce((sum, ep) => sum + (ep.comparisons ? ep.comparisons.length : 0), 0);
+    el.flashEpSelect.innerHTML = [
+      `<option value="all">전체 11화 (${totalCards}장)</option>`,
+      ...EPISODES.map(ep => `<option value="ep-${ep.id}">${ep.label} · ${escapeHtml(ep.shortTopic)}</option>`)
+    ].join("");
+  }
+  populateFlashEpSelect();
+
+  function buildFlashCards(scope, shuffle = false) {
+    const eps = scope === "all"
+      ? EPISODES
+      : [getEpById(parseInt(String(scope).replace("ep-", ""), 10) || 1)];
+    const cards = [];
+    eps.forEach(ep => {
+      (ep.comparisons || []).forEach(comp => {
+        cards.push({
+          epId: ep.id,
+          epLabel: ep.label,
+          shortTopic: ep.shortTopic,
+          monster: ep.monster,
+          ruleBadge: ep.ruleBadge,
+          word: comp.word,
+          meaning: comp.meaning,
+          good: comp.good,
+          bad: comp.bad
+        });
+      });
+    });
+    if (shuffle) {
+      for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+      }
+    }
+    return cards;
+  }
+
+  function startFlashSession(scope = "all", opts = {}) {
+    stopSpeech();
+    const cards = Array.isArray(opts.customCards)
+      ? opts.customCards.slice()
+      : buildFlashCards(scope, Boolean(opts.shuffle));
+    flashSession = {
+      scope,
+      cards,
+      index: 0,
+      flipped: false,
+      knownCount: 0,
+      retryCards: []
+    };
+    if (el.flashEpSelect && el.flashEpSelect.querySelector(`option[value="${scope}"]`)) {
+      el.flashEpSelect.value = scope;
+    }
+    renderFlashStep();
+  }
+
+  function renderFlashStep() {
+    if (!el.flashBody || !flashSession) return;
+    stopSpeech();
+    const s = flashSession;
+
+    if (s.index >= s.cards.length) {
+      const retryLen = s.retryCards.length;
+      const allKnown = retryLen === 0;
+      playSfx(allKnown ? "fanfare" : "correct");
+      el.flashBody.innerHTML = `
+        <div class="quiz-result-box">
+          <div style="font-size:44px;margin-bottom:4px;">${allKnown ? "🃏✨🏆" : "🃏💪"}</div>
+          <div class="quiz-result-score">${s.knownCount} / ${s.cards.length}</div>
+          <div class="quiz-result-msg">
+            ${allKnown
+              ? "모든 맞춤법 암기 카드를 완벽하게 외웠어요! 이제 정화 퀴즈에 도전해 볼까요?"
+              : `헷갈린 카드 ${retryLen}장만 다시 모아 빠르게 복습해 보세요!`}
+          </div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            ${retryLen > 0 ? `<button class="nav-btn-mobile" type="button" id="btnFlashRetryDeck">↻ 다시 볼래요 ${retryLen}장 복습</button>` : ""}
+            <button class="nav-btn-mobile secondary" type="button" id="btnFlashRestart">🔀 전체 다시 섞기</button>
+            <button class="nav-btn-mobile mint" type="button" id="btnFlashToQuiz">⚡ 정화 퀴즈 도전</button>
+          </div>
+        </div>
+      `;
+      const retryDeckBtn = document.getElementById("btnFlashRetryDeck");
+      if (retryDeckBtn) {
+        retryDeckBtn.addEventListener("click", () => startFlashSession(s.scope, { customCards: s.retryCards }));
+      }
+      document.getElementById("btnFlashRestart").addEventListener("click", () => startFlashSession(s.scope, { shuffle: true }));
+      document.getElementById("btnFlashToQuiz").addEventListener("click", () => {
+        openQuizModal(s.scope === "all" ? "all" : s.scope);
+      });
+      return;
+    }
+
+    const card = s.cards[s.index];
+    const pct = Math.round((s.index / s.cards.length) * 100);
+    const faceHtml = s.flipped
+      ? `<span class="quiz-ep-chip">${card.epLabel} · ${escapeHtml(card.word)}</span>
+         <div class="flash-back-rule">💡 ${escapeHtml(card.ruleBadge)}</div>
+         <p class="flash-back-meaning">${escapeHtml(card.meaning)}</p>
+         <div class="flash-back-examples">
+           <div class="tip-ex good">✓ ${escapeHtml(card.good)}</div>
+           <div class="tip-ex bad">✕ ${escapeHtml(card.bad)}</div>
+         </div>
+         <button class="tts-btn" type="button" id="btnFlashSpeak" title="바른 예문 음성으로 듣기">🔊 바른 예문 듣기</button>`
+      : `<span class="quiz-ep-chip">${card.epLabel} · ${escapeHtml(card.shortTopic)}</span>
+         <div class="flash-card-word">${escapeHtml(card.word)}</div>
+         <div style="font-size:13px;font-weight:800;color:var(--ink-muted);">👾 ${escapeHtml(card.monster)}</div>
+         <div class="flash-card-hint">카드를 클릭하거나 <strong>Space</strong>를 눌러 뜻과 예문을 확인하세요</div>`;
+
+    el.flashBody.innerHTML = `
+      <div class="flash-top-row">
+        <span>카드 ${s.index + 1} / ${s.cards.length} · 외웠어요 ${s.knownCount}장${s.retryCards.length ? ` · 다시 보기 ${s.retryCards.length}장` : ""}</span>
+        <button class="icon-btn compact" type="button" id="btnFlashShuffle">🔀 카드 섞기</button>
+      </div>
+      <div class="quiz-bar"><div class="quiz-bar-fill" style="width:${pct}%"></div></div>
+      <div class="flash-card ${s.flipped ? "flipped" : ""}" id="flashCardBtn" role="button" tabindex="0" aria-pressed="${s.flipped}">
+        ${faceHtml}
+      </div>
+      <div class="flash-actions-row">
+        <button class="nav-btn-mobile secondary" type="button" id="btnFlashRetry" style="flex:1;min-width:130px;">↻ 다시 볼래요 (1)</button>
+        <button class="nav-btn-mobile mint" type="button" id="btnFlashKnown" style="flex:1;min-width:130px;">✓ 외웠어요! (2)</button>
+      </div>
+    `;
+
+    const cardEl = document.getElementById("flashCardBtn");
+    cardEl.addEventListener("click", e => {
+      if (e.target.closest("#btnFlashSpeak")) return;
+      s.flipped = !s.flipped;
+      renderFlashStep();
+    });
+
+    const speakBtn = document.getElementById("btnFlashSpeak");
+    if (speakBtn) {
+      speakBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        const cleanGood = card.good.replace(/\([^)]*\)/g, "").trim();
+        speakKorean(cleanGood, 0.96);
+      });
+    }
+
+    document.getElementById("btnFlashShuffle").addEventListener("click", () => {
+      startFlashSession(s.scope, { shuffle: true });
+      showToast("암기 카드를 무작위로 섞었어요 🔀");
+    });
+
+    document.getElementById("btnFlashRetry").addEventListener("click", () => {
+      s.retryCards.push(card);
+      s.index++;
+      s.flipped = false;
+      renderFlashStep();
+    });
+
+    document.getElementById("btnFlashKnown").addEventListener("click", () => {
+      s.knownCount++;
+      playSfx("correct");
+      s.index++;
+      s.flipped = false;
+      renderFlashStep();
+    });
+
+    if (el.flashModal && el.flashModal.classList.contains("show")) {
+      setTimeout(() => cardEl.focus(), 20);
+    }
+  }
+
+  function openFlashcards(scopeOverride) {
+    const scope = typeof scopeOverride === "string" && scopeOverride ? scopeOverride : "all";
+    startFlashSession(scope, { shuffle: false });
+    openModal(el.flashModal);
+    setTimeout(() => {
+      const cardEl = document.getElementById("flashCardBtn");
+      if (cardEl) cardEl.focus();
+      else if (el.btnFlashClose) el.btnFlashClose.focus();
+    }, 30);
+  }
+
+  function handleFlashKey(e) {
+    if (!flashSession || flashSession.index >= flashSession.cards.length) return false;
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      flashSession.flipped = !flashSession.flipped;
+      renderFlashStep();
+      return true;
+    }
+    if (e.key === "1") {
+      const btn = document.getElementById("btnFlashRetry");
+      if (btn) { e.preventDefault(); btn.click(); return true; }
+    }
+    if (e.key === "2") {
+      const btn = document.getElementById("btnFlashKnown");
+      if (btn) { e.preventDefault(); btn.click(); return true; }
+    }
+    return false;
+  }
+
+  if (el.menuFlashcards) {
+    el.menuFlashcards.addEventListener("click", () => {
+      closeMoreMenu();
+      openFlashcards("all");
+    });
+  }
+  if (el.btnFlashClose) {
+    el.btnFlashClose.addEventListener("click", () => closeModal(el.flashModal));
+  }
+  if (el.flashEpSelect) {
+    el.flashEpSelect.addEventListener("change", () => {
+      startFlashSession(el.flashEpSelect.value || "all", { shuffle: false });
+    });
+  }
+
+  // ------------------------------------------------------------------------
   // 13. Register Hooks on window.otaHooks for core viewer
   // ------------------------------------------------------------------------
   window.otaHooks = {
@@ -2141,6 +2365,8 @@
     setHomeOpen,
     toggleHomeView,
     openBestiary,
+    openFlashcards,
+    handleFlashKey,
     openStudySheet,
     openBackupModal,
     getQuizTypeTabsHtml,

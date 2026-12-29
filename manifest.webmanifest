@@ -6,11 +6,35 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#FBF7F0",
   "theme_color": "#2563EB",
   "lang": "ko",
   "categories": ["education", "books", "kids"],
+  "shortcuts": [
+    {
+      "name": "정화 퀴즈 도전",
+      "short_name": "정화 퀴즈",
+      "description": "오타 몬스터 맞춤법 정화 퀴즈 바로 시작",
+      "url": "./#action=quiz",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "오타 몬스터 11종 도감",
+      "short_name": "몬스터 도감",
+      "description": "11종 오타 몬스터 도감 및 약점 비법 보기",
+      "url": "./#action=bestiary",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "웹툰 모드로 읽기",
+      "short_name": "웹툰 모드",
+      "description": "세로 스크롤 웹툰 보기로 바로 열기",
+      "url": "./#mode=webtoon",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
   "icons": [
     {
       "src": "icons/icon-192.png",

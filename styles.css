@@ -629,7 +629,7 @@ button, input, select, textarea {
 
 .sidebar-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.12fr 1.12fr 0.86fr;
   gap: 4px;
   background: var(--surface-soft);
   padding: 3px;
@@ -4642,6 +4642,190 @@ mark.search-hl {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 152px;
+}
+
+/* ==========================================================================
+   Wave 7: 3-Tab Sidebar, Classroom Big-Font Quiz, Flip Flashcards & Mobile Cert Seal
+   ========================================================================== */
+.sidebar-tabs .side-tab {
+  font-size: 11.5px;
+  padding: 6px 4px;
+  white-space: nowrap;
+}
+
+.notes-toolbar-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.notes-toolbar-row .bm-review-btn {
+  flex: 1;
+  font-size: 11.5px;
+  padding: 6px 8px;
+}
+
+/* Classroom Big-Font Quiz Projector Mode */
+.modal-overlay.quiz-big-mode .modal {
+  max-width: 900px;
+}
+
+.modal-overlay.quiz-big-mode .quiz-progress-row {
+  font-size: 15px;
+}
+
+.modal-overlay.quiz-big-mode .quiz-ep-chip {
+  font-size: 14px;
+  padding: 4px 12px;
+}
+
+.modal-overlay.quiz-big-mode .quiz-q-text {
+  font-size: 26px;
+  line-height: 1.5;
+}
+
+.modal-overlay.quiz-big-mode .quiz-choice-btn {
+  font-size: 21px;
+  padding: 18px 20px;
+}
+
+.modal-overlay.quiz-big-mode .quiz-key-badge {
+  width: 28px;
+  height: 28px;
+  font-size: 15px;
+}
+
+.modal-overlay.quiz-big-mode .quiz-feedback {
+  font-size: 18px;
+  line-height: 1.55;
+  padding: 14px 16px;
+}
+
+.modal-overlay.quiz-big-mode .dictation-input {
+  font-size: 21px;
+  height: 54px;
+}
+
+.modal-overlay.quiz-big-mode .quiz-result-score {
+  font-size: 56px;
+}
+
+.modal-overlay.quiz-big-mode .quiz-result-msg {
+  font-size: 18px;
+}
+
+/* 11-Episode Flip Flashcards Modal */
+.flash-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+}
+
+.flash-card {
+  width: 100%;
+  min-height: 245px;
+  border-radius: 20px;
+  border: 2px solid var(--border);
+  background: var(--surface-soft);
+  padding: 24px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  box-shadow: var(--shadow-sm);
+  user-select: none;
+  margin-bottom: 14px;
+}
+
+.flash-card:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-md);
+}
+
+.flash-card.flipped {
+  background: var(--surface);
+  border-color: var(--mint);
+}
+
+.flash-card-word {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 1.25;
+  color: var(--primary);
+  margin: 10px 0 8px;
+}
+
+.flash-card-hint {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-subtle);
+  margin-top: 8px;
+}
+
+.flash-back-rule {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+  padding: 7px 14px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.flash-back-meaning {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+
+.flash-back-examples {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  margin-bottom: 12px;
+}
+
+.flash-actions-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 560px) {
+  .cert-stamp-seal {
+    position: static;
+    margin: 12px auto 0;
+    width: 58px;
+    height: 58px;
+    font-size: 11.5px;
+  }
+
+  .flash-card-word {
+    font-size: 28px;
+  }
+
+  .modal-overlay.quiz-big-mode .quiz-q-text {
+    font-size: 20px;
+  }
+
+  .modal-overlay.quiz-big-mode .quiz-choice-btn {
+    font-size: 16px;
+    padding: 13px 14px;
+  }
 }
 
 /* Print Styles for Certificate & Multi-Page A4 Study Sheet (no clipping, hides overlays, exact colors) */

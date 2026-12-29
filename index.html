@@ -194,6 +194,10 @@
             <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L15 8l6 1-4.5 4.2L18 20l-6-3.2L6 20l1.5-6.8L3 9l6-1z"/></svg>오타 몬스터 11종 도감</span>
             <span class="kbd-hint">C</span>
           </button>
+          <button class="popover-item" id="menuFlashcards" type="button" role="menuitem">
+            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h6"/></svg>맞춤법 뒤집기 암기 카드</span>
+            <span class="kbd-hint">K</span>
+          </button>
           <button class="popover-item" id="menuStudySheet" type="button" role="menuitem">
             <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>11화 요약 학습지 인쇄</span>
           </button>
@@ -261,7 +265,7 @@
   <div class="main">
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-    <aside class="sidebar" id="sidebar" aria-label="에피소드 및 즐겨찾기 목차">
+    <aside class="sidebar" id="sidebar" aria-label="에피소드, 즐겨찾기 및 메모 목차">
       <div class="sidebar-header">
         <div class="search-box">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -269,8 +273,9 @@
           <button class="search-clear" id="searchClear" type="button" aria-label="검색 지우기">×</button>
         </div>
         <div class="sidebar-tabs" role="tablist">
-          <button class="side-tab active" id="tabEpisodes" type="button" role="tab" aria-selected="true">에피소드 (11화)</button>
+          <button class="side-tab active" id="tabEpisodes" type="button" role="tab" aria-selected="true">에피소드 (11)</button>
           <button class="side-tab" id="tabBookmarks" type="button" role="tab" aria-selected="false">즐겨찾기 (<span id="bmCount">0</span>)</button>
+          <button class="side-tab" id="tabNotes" type="button" role="tab" aria-selected="false">메모 (<span id="noteCount">0</span>)</button>
         </div>
       </div>
 
@@ -609,9 +614,10 @@
 <!-- 3. Purification Quiz Modal -->
 <div class="modal-overlay" id="quizModal" role="dialog" aria-modal="true" aria-labelledby="quizModalTitle">
   <div class="modal modal-md">
-    <div class="modal-head">
+    <div class="modal-head" style="flex-wrap:wrap;">
       <h3 id="quizModalTitle">오타 몬스터 정화 퀴즈</h3>
-      <div style="display:flex;align-items:center;gap:6px;">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button class="icon-btn compact" id="btnQuizBigFont" type="button" title="교실 TV·칠판 투사용 큰 글씨 모드" aria-pressed="false">📺 큰 글씨</button>
         <select class="ep-select" id="quizModeSelect" aria-label="퀴즈 범위 선택" style="max-width:195px;height:32px;font-size:12px;"></select>
         <button class="icon-btn compact" id="btnQuizClose" type="button">닫기</button>
       </div>
@@ -656,6 +662,7 @@
         <div class="shortcut-row"><span>맞춤법 핵심 비법</span><span class="shortcut-keys"><kbd>T</kbd></span></div>
         <div class="shortcut-row"><span>정화 퀴즈 · 받아쓰기</span><span class="shortcut-keys"><kbd>Q</kbd></span></div>
         <div class="shortcut-row"><span>객관식 답안 선택 / 다음</span><span class="shortcut-keys"><kbd>1</kbd>~<kbd>4</kbd><kbd>Enter</kbd></span></div>
+        <div class="shortcut-row"><span>뒤집기 암기 카드</span><span class="shortcut-keys"><kbd>K</kbd></span></div>
         <div class="shortcut-row"><span>오타 몬스터 11종 도감</span><span class="shortcut-keys"><kbd>C</kbd></span></div>
         <div class="shortcut-row"><span>전체 100컷 목록</span><span class="shortcut-keys"><kbd>G</kbd></span></div>
         <div class="shortcut-row"><span>확대 / 축소 / 초기화</span><span class="shortcut-keys"><kbd>+</kbd><kbd>-</kbd><kbd>Z</kbd></span></div>
@@ -796,6 +803,20 @@
       <div style="margin-top:12px;font-size:12px;font-weight:800;color:var(--ink-muted);">이미 뽑힌 번호</div>
       <div class="picker-history" id="pickerHistoryList"></div>
     </div>
+  </div>
+</div>
+
+<!-- 11. 11-Episode Flip Flashcards Modal (뒤집기 암기 카드) -->
+<div class="modal-overlay" id="flashModal" role="dialog" aria-modal="true" aria-labelledby="flashModalTitle">
+  <div class="modal modal-md">
+    <div class="modal-head" style="flex-wrap:wrap;">
+      <h3 id="flashModalTitle">🃏 맞춤법 뒤집기 암기 카드</h3>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <select class="ep-select" id="flashEpSelect" aria-label="암기 카드 범위 선택" style="max-width:190px;height:32px;font-size:12px;"></select>
+        <button class="icon-btn compact" id="btnFlashClose" type="button">닫기</button>
+      </div>
+    </div>
+    <div class="modal-body" id="flashBody"></div>
   </div>
 </div>
 

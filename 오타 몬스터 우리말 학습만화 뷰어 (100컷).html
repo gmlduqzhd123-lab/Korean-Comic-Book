@@ -654,7 +654,7 @@ button, input, select, textarea {
 
 .sidebar-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.12fr 1.12fr 0.86fr;
   gap: 4px;
   background: var(--surface-soft);
   padding: 3px;
@@ -4669,6 +4669,190 @@ mark.search-hl {
   max-width: 152px;
 }
 
+/* ==========================================================================
+   Wave 7: 3-Tab Sidebar, Classroom Big-Font Quiz, Flip Flashcards & Mobile Cert Seal
+   ========================================================================== */
+.sidebar-tabs .side-tab {
+  font-size: 11.5px;
+  padding: 6px 4px;
+  white-space: nowrap;
+}
+
+.notes-toolbar-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.notes-toolbar-row .bm-review-btn {
+  flex: 1;
+  font-size: 11.5px;
+  padding: 6px 8px;
+}
+
+/* Classroom Big-Font Quiz Projector Mode */
+.modal-overlay.quiz-big-mode .modal {
+  max-width: 900px;
+}
+
+.modal-overlay.quiz-big-mode .quiz-progress-row {
+  font-size: 15px;
+}
+
+.modal-overlay.quiz-big-mode .quiz-ep-chip {
+  font-size: 14px;
+  padding: 4px 12px;
+}
+
+.modal-overlay.quiz-big-mode .quiz-q-text {
+  font-size: 26px;
+  line-height: 1.5;
+}
+
+.modal-overlay.quiz-big-mode .quiz-choice-btn {
+  font-size: 21px;
+  padding: 18px 20px;
+}
+
+.modal-overlay.quiz-big-mode .quiz-key-badge {
+  width: 28px;
+  height: 28px;
+  font-size: 15px;
+}
+
+.modal-overlay.quiz-big-mode .quiz-feedback {
+  font-size: 18px;
+  line-height: 1.55;
+  padding: 14px 16px;
+}
+
+.modal-overlay.quiz-big-mode .dictation-input {
+  font-size: 21px;
+  height: 54px;
+}
+
+.modal-overlay.quiz-big-mode .quiz-result-score {
+  font-size: 56px;
+}
+
+.modal-overlay.quiz-big-mode .quiz-result-msg {
+  font-size: 18px;
+}
+
+/* 11-Episode Flip Flashcards Modal */
+.flash-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+}
+
+.flash-card {
+  width: 100%;
+  min-height: 245px;
+  border-radius: 20px;
+  border: 2px solid var(--border);
+  background: var(--surface-soft);
+  padding: 24px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  box-shadow: var(--shadow-sm);
+  user-select: none;
+  margin-bottom: 14px;
+}
+
+.flash-card:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-md);
+}
+
+.flash-card.flipped {
+  background: var(--surface);
+  border-color: var(--mint);
+}
+
+.flash-card-word {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 1.25;
+  color: var(--primary);
+  margin: 10px 0 8px;
+}
+
+.flash-card-hint {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-subtle);
+  margin-top: 8px;
+}
+
+.flash-back-rule {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+  padding: 7px 14px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.flash-back-meaning {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+
+.flash-back-examples {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  margin-bottom: 12px;
+}
+
+.flash-actions-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 560px) {
+  .cert-stamp-seal {
+    position: static;
+    margin: 12px auto 0;
+    width: 58px;
+    height: 58px;
+    font-size: 11.5px;
+  }
+
+  .flash-card-word {
+    font-size: 28px;
+  }
+
+  .modal-overlay.quiz-big-mode .quiz-q-text {
+    font-size: 20px;
+  }
+
+  .modal-overlay.quiz-big-mode .quiz-choice-btn {
+    font-size: 16px;
+    padding: 13px 14px;
+  }
+}
+
 /* Print Styles for Certificate & Multi-Page A4 Study Sheet (no clipping, hides overlays, exact colors) */
 @media print {
   body,
@@ -4940,6 +5124,10 @@ mark.search-hl {
             <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L15 8l6 1-4.5 4.2L18 20l-6-3.2L6 20l1.5-6.8L3 9l6-1z"/></svg>오타 몬스터 11종 도감</span>
             <span class="kbd-hint">C</span>
           </button>
+          <button class="popover-item" id="menuFlashcards" type="button" role="menuitem">
+            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h6"/></svg>맞춤법 뒤집기 암기 카드</span>
+            <span class="kbd-hint">K</span>
+          </button>
           <button class="popover-item" id="menuStudySheet" type="button" role="menuitem">
             <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>11화 요약 학습지 인쇄</span>
           </button>
@@ -5007,7 +5195,7 @@ mark.search-hl {
   <div class="main">
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-    <aside class="sidebar" id="sidebar" aria-label="에피소드 및 즐겨찾기 목차">
+    <aside class="sidebar" id="sidebar" aria-label="에피소드, 즐겨찾기 및 메모 목차">
       <div class="sidebar-header">
         <div class="search-box">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -5015,8 +5203,9 @@ mark.search-hl {
           <button class="search-clear" id="searchClear" type="button" aria-label="검색 지우기">×</button>
         </div>
         <div class="sidebar-tabs" role="tablist">
-          <button class="side-tab active" id="tabEpisodes" type="button" role="tab" aria-selected="true">에피소드 (11화)</button>
+          <button class="side-tab active" id="tabEpisodes" type="button" role="tab" aria-selected="true">에피소드 (11)</button>
           <button class="side-tab" id="tabBookmarks" type="button" role="tab" aria-selected="false">즐겨찾기 (<span id="bmCount">0</span>)</button>
+          <button class="side-tab" id="tabNotes" type="button" role="tab" aria-selected="false">메모 (<span id="noteCount">0</span>)</button>
         </div>
       </div>
 
@@ -5355,9 +5544,10 @@ mark.search-hl {
 <!-- 3. Purification Quiz Modal -->
 <div class="modal-overlay" id="quizModal" role="dialog" aria-modal="true" aria-labelledby="quizModalTitle">
   <div class="modal modal-md">
-    <div class="modal-head">
+    <div class="modal-head" style="flex-wrap:wrap;">
       <h3 id="quizModalTitle">오타 몬스터 정화 퀴즈</h3>
-      <div style="display:flex;align-items:center;gap:6px;">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button class="icon-btn compact" id="btnQuizBigFont" type="button" title="교실 TV·칠판 투사용 큰 글씨 모드" aria-pressed="false">📺 큰 글씨</button>
         <select class="ep-select" id="quizModeSelect" aria-label="퀴즈 범위 선택" style="max-width:195px;height:32px;font-size:12px;"></select>
         <button class="icon-btn compact" id="btnQuizClose" type="button">닫기</button>
       </div>
@@ -5402,6 +5592,7 @@ mark.search-hl {
         <div class="shortcut-row"><span>맞춤법 핵심 비법</span><span class="shortcut-keys"><kbd>T</kbd></span></div>
         <div class="shortcut-row"><span>정화 퀴즈 · 받아쓰기</span><span class="shortcut-keys"><kbd>Q</kbd></span></div>
         <div class="shortcut-row"><span>객관식 답안 선택 / 다음</span><span class="shortcut-keys"><kbd>1</kbd>~<kbd>4</kbd><kbd>Enter</kbd></span></div>
+        <div class="shortcut-row"><span>뒤집기 암기 카드</span><span class="shortcut-keys"><kbd>K</kbd></span></div>
         <div class="shortcut-row"><span>오타 몬스터 11종 도감</span><span class="shortcut-keys"><kbd>C</kbd></span></div>
         <div class="shortcut-row"><span>전체 100컷 목록</span><span class="shortcut-keys"><kbd>G</kbd></span></div>
         <div class="shortcut-row"><span>확대 / 축소 / 초기화</span><span class="shortcut-keys"><kbd>+</kbd><kbd>-</kbd><kbd>Z</kbd></span></div>
@@ -5542,6 +5733,20 @@ mark.search-hl {
       <div style="margin-top:12px;font-size:12px;font-weight:800;color:var(--ink-muted);">이미 뽑힌 번호</div>
       <div class="picker-history" id="pickerHistoryList"></div>
     </div>
+  </div>
+</div>
+
+<!-- 11. 11-Episode Flip Flashcards Modal (뒤집기 암기 카드) -->
+<div class="modal-overlay" id="flashModal" role="dialog" aria-modal="true" aria-labelledby="flashModalTitle">
+  <div class="modal modal-md">
+    <div class="modal-head" style="flex-wrap:wrap;">
+      <h3 id="flashModalTitle">🃏 맞춤법 뒤집기 암기 카드</h3>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <select class="ep-select" id="flashEpSelect" aria-label="암기 카드 범위 선택" style="max-width:190px;height:32px;font-size:12px;"></select>
+        <button class="icon-btn compact" id="btnFlashClose" type="button">닫기</button>
+      </div>
+    </div>
+    <div class="modal-body" id="flashBody"></div>
   </div>
 </div>
 
@@ -6337,12 +6542,15 @@ const state = {
 
   // Quiz Session
   quizType: "choice", // "choice" | "dictation"
+  quizBigFont: false,
   quizSession: null
 };
 
 // --------------------------------------------------------------------------
-// Safe localStorage Persistence (with automatic v1 -> v2 migration)
+// Safe localStorage Persistence (with automatic v1 -> v2 migration & Quota fallback)
 // --------------------------------------------------------------------------
+let quotaWarned = false;
+
 function compactDrawByCutForStorage(map) {
   const out = {};
   const keys = Object.keys(map || {}).slice(-36);
@@ -6423,33 +6631,45 @@ function loadState() {
 }
 
 function saveState(opts = {}) {
+  const lastCutToStore = opts.preserveLastCut ? state.savedLastCut : state.currentNum;
+  if (!opts.preserveLastCut) state.savedLastCut = state.currentNum;
+  const basePayload = {
+    lastCut: lastCutToStore,
+    read: Array.from(state.readSet),
+    bookmarks: Array.from(state.bookmarks),
+    notes: state.notes,
+    quizPassed: state.quizPassed,
+    wrongQuizzes: state.wrongQuizzes,
+    masksByCut: state.masksByCut,
+    classGame: state.classGame,
+    theme: state.theme,
+    brightness: state.brightness,
+    blueLight: state.blueLight,
+    sfxEnabled: state.sfxEnabled,
+    tapNav: state.tapNav,
+    wheelNav: state.wheelNav,
+    spreadMode: state.spreadMode,
+    wtSeamless: state.wtSeamless,
+    wtWidth: state.wtWidth,
+    wtAutoAppend: state.wtAutoAppend,
+    studentName: state.studentName,
+    celebratedAllRead: state.celebratedAllRead
+  };
   try {
-    const lastCutToStore = opts.preserveLastCut ? state.savedLastCut : state.currentNum;
-    if (!opts.preserveLastCut) state.savedLastCut = state.currentNum;
     localStorage.setItem(STORAGE_KEY_V2, JSON.stringify({
-      lastCut: lastCutToStore,
-      read: Array.from(state.readSet),
-      bookmarks: Array.from(state.bookmarks),
-      notes: state.notes,
-      quizPassed: state.quizPassed,
-      wrongQuizzes: state.wrongQuizzes,
-      masksByCut: state.masksByCut,
-      drawByCut: compactDrawByCutForStorage(state.drawByCut),
-      classGame: state.classGame,
-      theme: state.theme,
-      brightness: state.brightness,
-      blueLight: state.blueLight,
-      sfxEnabled: state.sfxEnabled,
-      tapNav: state.tapNav,
-      wheelNav: state.wheelNav,
-      spreadMode: state.spreadMode,
-      wtSeamless: state.wtSeamless,
-      wtWidth: state.wtWidth,
-      wtAutoAppend: state.wtAutoAppend,
-      studentName: state.studentName,
-      celebratedAllRead: state.celebratedAllRead
+      ...basePayload,
+      drawByCut: compactDrawByCutForStorage(state.drawByCut)
     }));
-  } catch (e) {}
+  } catch (e) {
+    // Fallback on QuotaExceededError: preserve core progress/notes/quizzes/masks without heavy strokes
+    try {
+      localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(basePayload));
+      if (!quotaWarned && typeof showToast === "function") {
+        quotaWarned = true;
+        showToast("저장 공간이 부족해 판서 기록 일부를 제외하고 학습 진도를 안전하게 저장했어요");
+      }
+    } catch (err2) {}
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -6517,6 +6737,7 @@ const el = {
   morePopover: document.getElementById("morePopover"),
   menuHomeView: document.getElementById("menuHomeView"),
   menuBestiary: document.getElementById("menuBestiary"),
+  menuFlashcards: document.getElementById("menuFlashcards"),
   menuStudySheet: document.getElementById("menuStudySheet"),
   menuClassGame: document.getElementById("menuClassGame"),
   menuStudyTip: document.getElementById("menuStudyTip"),
@@ -6540,7 +6761,9 @@ const el = {
   searchClear: document.getElementById("searchClear"),
   tabEpisodes: document.getElementById("tabEpisodes"),
   tabBookmarks: document.getElementById("tabBookmarks"),
+  tabNotes: document.getElementById("tabNotes"),
   bmCount: document.getElementById("bmCount"),
+  noteCount: document.getElementById("noteCount"),
   sidebarList: document.getElementById("sidebarList"),
   btnCertSidebar: document.getElementById("btnCertSidebar"),
   certBtnIcon: document.getElementById("certBtnIcon"),
@@ -6674,6 +6897,7 @@ const el = {
   btnTipClose: document.getElementById("btnTipClose"),
 
   quizModal: document.getElementById("quizModal"),
+  btnQuizBigFont: document.getElementById("btnQuizBigFont"),
   quizModeSelect: document.getElementById("quizModeSelect"),
   quizBody: document.getElementById("quizBody"),
   btnQuizClose: document.getElementById("btnQuizClose"),
@@ -6721,6 +6945,11 @@ const el = {
   btnPickerReset: document.getElementById("btnPickerReset"),
   pickerHistoryList: document.getElementById("pickerHistoryList"),
 
+  flashModal: document.getElementById("flashModal"),
+  flashEpSelect: document.getElementById("flashEpSelect"),
+  flashBody: document.getElementById("flashBody"),
+  btnFlashClose: document.getElementById("btnFlashClose"),
+
   // Toast
   toast: document.getElementById("toast"),
   toastText: document.getElementById("toastText"),
@@ -6763,7 +6992,8 @@ const ALL_MODALS = [
   el.bestiaryModal,
   el.sheetModal,
   el.backupModal,
-  el.pickerModal
+  el.pickerModal,
+  el.flashModal
 ];
 let lastFocusedBeforeModal = null;
 
@@ -7083,8 +7313,19 @@ function syncWakeLock() {
   }
 }
 
+function syncQuizBigFontUI() {
+  if (!el.quizModal) return;
+  el.quizModal.classList.toggle("quiz-big-mode", Boolean(state.quizBigFont));
+  if (el.btnQuizBigFont) {
+    el.btnQuizBigFont.classList.toggle("active", Boolean(state.quizBigFont));
+    el.btnQuizBigFont.setAttribute("aria-pressed", String(Boolean(state.quizBigFont)));
+  }
+}
+
 function setPresenter(on) {
   state.presenter = Boolean(on);
+  state.quizBigFont = state.presenter;
+  syncQuizBigFontUI();
   document.body.classList.toggle("presenter", state.presenter);
   el.btnPresenter.classList.toggle("active", state.presenter);
   el.btnPresenter.setAttribute("aria-pressed", String(state.presenter));
@@ -7188,7 +7429,7 @@ function initStaticBindings() {
   el.jumpInput.max = String(TOTAL_CUTS);
   el.scrubber.max = String(TOTAL_CUTS);
   el.gridModalTitle.textContent = `전체 ${TOTAL_CUTS}컷 한눈에 보기`;
-  el.tabEpisodes.textContent = `에피소드 (${EPISODES.length}화)`;
+  el.tabEpisodes.textContent = `에피소드 (${EPISODES.length})`;
   if (typeof DRIVE_ROOT_FOLDER_URL === "string") {
     el.driveRootLink.href = DRIVE_ROOT_FOLDER_URL;
   }
@@ -7202,6 +7443,58 @@ function initStaticBindings() {
   updateQuizModeOptions();
 }
 
+function getSortedNotedCutNums() {
+  return Object.keys(state.notes || {})
+    .map(k => parseInt(k, 10))
+    .filter(n => !Number.isNaN(n) && n >= 1 && n <= TOTAL_CUTS && String(state.notes[n] || "").trim().length > 0)
+    .sort((a, b) => a - b);
+}
+
+function buildNotesExportText() {
+  const nums = getSortedNotedCutNums();
+  const todayStr = new Date().toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
+  const lines = [
+    `[오타 몬스터 우리말 학습만화 · 내 컷 메모 모음 (${nums.length}개)]`,
+    `작성일: ${todayStr}`,
+    ""
+  ];
+  nums.forEach(num => {
+    const cut = getCutByNum(num);
+    const ep = getEpById(cut.ep);
+    lines.push(`${pad3(num)}컷 (${ep.label} · ${ep.shortTopic} · ${cut.title})`);
+    lines.push(`  - ${String(state.notes[num]).trim()}`);
+  });
+  return lines.join("\n");
+}
+
+function copyAllNotes() {
+  const nums = getSortedNotedCutNums();
+  if (!nums.length) { showToast("복사할 메모가 없어요"); return; }
+  const text = buildNotesExportText();
+  const msg = `컷 메모 ${nums.length}개를 클립보드에 복사했어요! 📋`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+  } else {
+    fallbackCopy(text, msg);
+  }
+}
+
+function exportNotesTxt() {
+  const nums = getSortedNotedCutNums();
+  if (!nums.length) { showToast("저장할 메모가 없어요"); return; }
+  const text = buildNotesExportText();
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const d = new Date();
+  const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `오타몬스터_내메모_${ymd}.txt`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(`컷 메모 ${nums.length}개를 텍스트 파일(.txt)로 저장했어요! ⬇`);
+}
+
 // --------------------------------------------------------------------------
 // Progress & Sidebar Rendering
 // --------------------------------------------------------------------------
@@ -7212,6 +7505,7 @@ function updateProgressUI() {
   el.progressRail.setAttribute("aria-valuenow", String(pct));
   el.progressText.textContent = `읽음 ${count} / ${TOTAL_CUTS}컷 (${pct}%)`;
   el.bmCount.textContent = String(state.bookmarks.size);
+  if (el.noteCount) el.noteCount.textContent = String(getSortedNotedCutNums().length);
 
   const clearedQuizCount = EPISODES.filter(ep => {
     const rec = state.quizPassed[ep.id];
@@ -7239,6 +7533,7 @@ function updateProgressUI() {
 }
 
 function renderSidebar() {
+  if (el.noteCount) el.noteCount.textContent = String(getSortedNotedCutNums().length);
   const rawQ = state.searchQuery.trim();
   const q = rawQ.toLowerCase();
   el.searchClear.style.display = q ? "block" : "none";
@@ -7302,6 +7597,38 @@ function renderSidebar() {
           </div>
         </button>
         <button class="bm-remove-btn" type="button" data-bm-remove="${c.num}" title="즐겨찾기 해제" aria-label="${pad3(c.num)}컷 즐겨찾기 해제">×</button>
+      </div>`;
+    }).join("");
+    el.sidebarList.innerHTML = toolbarHtml + itemsHtml;
+    return;
+  }
+
+  if (state.sideTab === "notes") {
+    const notedNums = getSortedNotedCutNums();
+    if (!notedNums.length) {
+      el.sidebarList.innerHTML = `<div class="sidebar-empty">아직 작성한 컷 메모가 없어요.<br>슬라이드나 웹툰 카드의 <strong>✎ 메모</strong> 버튼으로<br>기억할 맞춤법을 적어 보세요!</div>`;
+      return;
+    }
+    const toolbarHtml = `<div class="notes-toolbar-row">
+      <button class="bm-review-btn" id="btnCopyAllNotes" type="button">📋 메모 전체 복사</button>
+      <button class="bm-review-btn" id="btnExportNotesTxt" type="button">⬇ .txt 저장</button>
+    </div>`;
+
+    const itemsHtml = notedNums.map(num => {
+      const c = getCutByNum(num);
+      const ep = getEpById(c.ep);
+      const active = c.num === state.currentNum ? "active" : "";
+      const note = String(state.notes[c.num] || "").trim();
+      return `<div class="bm-row ${active}">
+        <button class="bm-main-btn" type="button" data-cut="${c.num}">
+          <span class="cut-pill">${pad3(c.num)}</span>
+          <div class="cut-info">
+            <div class="cut-info-title">${escapeHtml(c.title)}</div>
+            <div class="cut-info-ep">${ep.label} · ${escapeHtml(ep.shortTopic)}</div>
+            <div class="cut-info-note">✎ ${escapeHtml(note)}</div>
+          </div>
+        </button>
+        <button class="bm-remove-btn" type="button" data-note-remove="${c.num}" title="메모 삭제" aria-label="${pad3(c.num)}컷 메모 삭제">×</button>
       </div>`;
     }).join("");
     el.sidebarList.innerHTML = toolbarHtml + itemsHtml;
@@ -7564,6 +7891,10 @@ function parseHash() {
   if (params.get("mode") === "webtoon" || params.get("mode") === "slide") {
     res.mode = params.get("mode");
   }
+  const act = params.get("action");
+  if (["quiz", "bestiary", "flashcards", "sheet"].includes(act)) {
+    res.action = act;
+  }
   return Object.keys(res).length ? res : null;
 }
 
@@ -7678,7 +8009,10 @@ function stepCut(delta) {
   }
 
   const stride = isSpreadActive() ? 2 : 1;
-  const nextNum = state.currentNum + delta * stride;
+  let nextNum = state.currentNum + delta * stride;
+  if (delta < 0 && state.currentNum > 1 && nextNum < 1) {
+    nextNum = 1;
+  }
   if (nextNum < 1 || nextNum > TOTAL_CUTS) {
     if (state.autoplayActive) stopAutoplay();
     return;
@@ -8204,6 +8538,13 @@ function appendNextWebtoonEpisode() {
   attachWebtoonAutoSentinel();
 }
 
+function invalidateWebtoonView() {
+  disconnectWtObserver();
+  loadedWtEps.clear();
+  currentWtEpId = null;
+  maxLoadedWtEpId = null;
+}
+
 function renderWebtoonEpisode(epId, scrollToCutNum = null) {
   const ep = getEpById(epId);
   const alreadyLoaded = loadedWtEps.has(ep.id);
@@ -8677,6 +9018,7 @@ function renderQuizStep() {
 }
 
 function openQuizModal(modeKey = `ep-${getCutByNum(state.currentNum).ep}`) {
+  syncQuizBigFontUI();
   startQuizSession(modeKey);
   openModal(el.quizModal);
   if (state.quizType !== "dictation") {
@@ -9395,13 +9737,6 @@ function bindEvents() {
     const clamped = Math.max(1, Math.min(TOTAL_CUTS, parseInt(cutNum, 10) || 1));
     const cut = getCutByNum(clamped);
     const ep = getEpById(cut.ep);
-    const ratio = (clamped - 1) / Math.max(1, TOTAL_CUTS - 1);
-    const wrapW = el.scrubberWrap.clientWidth || 200;
-    const minX = Math.min(wrapW / 2, 104);
-    const maxX = Math.max(wrapW / 2, wrapW - 104);
-    const posX = Math.max(minX, Math.min(maxX, ratio * wrapW));
-
-    el.scrubberPreview.style.left = `${posX.toFixed(1)}px`;
     el.scrubberPreviewTop.textContent = `${ep.label} · ${pad3(cut.num)}컷`;
     el.scrubberPreviewTitle.textContent = state.hideMode >= 1 ? "🔒 제목 숨김" : cut.title;
 
@@ -9415,6 +9750,14 @@ function bindEvents() {
       el.scrubberPreviewImg.src = cands[0].url;
     }
     el.scrubberPreview.classList.add("show");
+
+    const ratio = (clamped - 1) / Math.max(1, TOTAL_CUTS - 1);
+    const wrapW = el.scrubberWrap.clientWidth || 200;
+    const halfW = Math.ceil((el.scrubberPreview.offsetWidth || 210) / 2) + 6;
+    const minX = Math.min(wrapW / 2, halfW);
+    const maxX = Math.max(wrapW / 2, wrapW - halfW);
+    const posX = Math.max(minX, Math.min(maxX, ratio * wrapW));
+    el.scrubberPreview.style.left = `${posX.toFixed(1)}px`;
   }
 
   function hideScrubberPreview() {
@@ -9478,7 +9821,7 @@ function bindEvents() {
     el.autoplaySpeed.blur();
   });
 
-  // Sidebar search & tabs
+  // Sidebar search & tabs (Episodes / Bookmarks / Notes)
   el.searchInput.addEventListener("input", () => {
     state.searchQuery = el.searchInput.value;
     renderSidebar();
@@ -9489,32 +9832,64 @@ function bindEvents() {
     renderSidebar();
     el.searchInput.focus();
   });
-  el.tabEpisodes.addEventListener("click", () => {
-    state.sideTab = "episodes";
-    el.tabEpisodes.classList.add("active");
-    el.tabEpisodes.setAttribute("aria-selected", "true");
-    el.tabBookmarks.classList.remove("active");
-    el.tabBookmarks.setAttribute("aria-selected", "false");
+
+  function setSideTab(tab) {
+    state.sideTab = tab;
+    [
+      [el.tabEpisodes, tab === "episodes"],
+      [el.tabBookmarks, tab === "bookmarks"],
+      [el.tabNotes, tab === "notes"]
+    ].forEach(([node, on]) => {
+      if (!node) return;
+      node.classList.toggle("active", on);
+      node.setAttribute("aria-selected", String(on));
+    });
     renderSidebar();
-  });
-  el.tabBookmarks.addEventListener("click", () => {
-    state.sideTab = "bookmarks";
-    el.tabBookmarks.classList.add("active");
-    el.tabBookmarks.setAttribute("aria-selected", "true");
-    el.tabEpisodes.classList.remove("active");
-    el.tabEpisodes.setAttribute("aria-selected", "false");
-    renderSidebar();
-  });
+  }
+
+  el.tabEpisodes.addEventListener("click", () => setSideTab("episodes"));
+  el.tabBookmarks.addEventListener("click", () => setSideTab("bookmarks"));
+  if (el.tabNotes) el.tabNotes.addEventListener("click", () => setSideTab("notes"));
 
   el.sidebarList.addEventListener("click", e => {
     if (e.target.closest("#btnToggleBmReview")) {
       setReviewMode(!state.reviewMode);
       return;
     }
+    if (e.target.closest("#btnCopyAllNotes")) {
+      copyAllNotes();
+      return;
+    }
+    if (e.target.closest("#btnExportNotesTxt")) {
+      exportNotesTxt();
+      return;
+    }
     const rmBtn = e.target.closest("[data-bm-remove]");
     if (rmBtn) {
       e.stopPropagation();
       toggleBookmark(parseInt(rmBtn.dataset.bmRemove, 10));
+      return;
+    }
+    const rmNoteBtn = e.target.closest("[data-note-remove]");
+    if (rmNoteBtn) {
+      e.stopPropagation();
+      const cutNum = parseInt(rmNoteBtn.dataset.noteRemove, 10);
+      delete state.notes[cutNum];
+      if (cutNum === state.currentNum) {
+        el.noteInput.value = "";
+        updateNoteUI();
+      }
+      if (state.mode === "webtoon") {
+        const row = document.getElementById(`wt-note-row-${cutNum}`);
+        const inp = row ? row.querySelector(`[data-wt-note-input="${cutNum}"]`) : null;
+        if (inp) inp.value = "";
+        if (row) row.classList.remove("show");
+        const toggleBtn = el.webtoonView.querySelector(`[data-wt-note="${cutNum}"]`);
+        if (toggleBtn) toggleBtn.classList.remove("active");
+      }
+      saveState({ preserveLastCut: state.resumePending });
+      renderSidebar();
+      showToast(`${pad3(cutNum)}컷 메모를 삭제했어요`);
       return;
     }
     const epBtn = e.target.closest("[data-ep]");
@@ -9682,6 +10057,13 @@ function bindEvents() {
   el.btnGridClose.addEventListener("click", () => closeModal(el.gridModal));
   el.btnTipClose.addEventListener("click", () => closeModal(el.tipModal));
   el.btnQuizClose.addEventListener("click", () => closeModal(el.quizModal));
+  if (el.btnQuizBigFont) {
+    el.btnQuizBigFont.addEventListener("click", () => {
+      state.quizBigFont = !state.quizBigFont;
+      syncQuizBigFontUI();
+      showToast(state.quizBigFont ? "📺 교실 큰 글씨 퀴즈 모드를 켰어요" : "기본 글씨 크기로 돌아왔어요");
+    });
+  }
   el.btnCertClose.addEventListener("click", () => closeModal(el.certModal));
   el.btnShortcutsClose.addEventListener("click", () => closeModal(el.shortcutsModal));
   el.btnResetClose.addEventListener("click", () => closeModal(el.resetModal));
@@ -9858,6 +10240,9 @@ function bindEvents() {
           return;
         }
       }
+      if (openM === el.flashModal && window.otaHooks && window.otaHooks.handleFlashKey) {
+        if (window.otaHooks.handleFlashKey(e)) return;
+      }
       return;
     }
 
@@ -9901,6 +10286,8 @@ function bindEvents() {
       openStudyTipModal();
     } else if (k === "q") {
       openQuizModal();
+    } else if (k === "k") {
+      if (window.otaHooks && window.otaHooks.openFlashcards) window.otaHooks.openFlashcards();
     } else if (k === "c") {
       if (window.otaHooks && window.otaHooks.openBestiary) window.otaHooks.openBestiary();
     } else if (k === "m") {
@@ -10156,6 +10543,19 @@ function bindEvents() {
     resizeRaf = requestAnimationFrame(handleResize);
   });
 
+  function dispatchHashAction(action) {
+    if (!action) return;
+    if (action === "quiz") {
+      openQuizModal();
+    } else if (action === "bestiary" && window.otaHooks && window.otaHooks.openBestiary) {
+      window.otaHooks.openBestiary();
+    } else if (action === "flashcards" && window.otaHooks && window.otaHooks.openFlashcards) {
+      window.otaHooks.openFlashcards();
+    } else if (action === "sheet" && window.otaHooks && window.otaHooks.openStudySheet) {
+      window.otaHooks.openStudySheet();
+    }
+  }
+
   window.addEventListener("hashchange", () => {
     const parsed = parseHash();
     if (!parsed) return;
@@ -10165,6 +10565,7 @@ function bindEvents() {
     if (parsed.cut && parsed.cut !== state.currentNum) {
       goToCut(parsed.cut, { skipHash: true });
     }
+    if (parsed.action) dispatchHashAction(parsed.action);
   });
 
   // Network offline / online feedback & background tab autoplay protection + Wake Lock sync
@@ -10228,7 +10629,20 @@ function init() {
       el.slideView.classList.add("hidden");
       el.webtoonView.classList.add("active");
     }
-    goToCut(hashInit.cut || 1, { skipHash: true });
+    goToCut(hashInit.cut || state.savedLastCut || 1, { skipHash: true });
+    if (hashInit.action) {
+      setTimeout(() => {
+        if (hashInit.action === "quiz") {
+          openQuizModal();
+        } else if (hashInit.action === "bestiary" && window.otaHooks && window.otaHooks.openBestiary) {
+          window.otaHooks.openBestiary();
+        } else if (hashInit.action === "flashcards" && window.otaHooks && window.otaHooks.openFlashcards) {
+          window.otaHooks.openFlashcards();
+        } else if (hashInit.action === "sheet" && window.otaHooks && window.otaHooks.openStudySheet) {
+          window.otaHooks.openStudySheet();
+        }
+      }, 0);
+    }
   } else if (state.savedLastCut > 1) {
     // Non-destructive initial preview: do NOT overwrite savedLastCut or auto-mark cut 1 as read!
     state.resumePending = true;
@@ -10595,6 +11009,7 @@ init();
               </button>
               <button class="nav-btn-mobile secondary" id="btnHomeStartFirst" type="button">📖 1컷부터 읽기</button>
               <button class="nav-btn-mobile mint" id="btnHomeOpenBestiary" type="button">👾 몬스터 도감</button>
+              <button class="nav-btn-mobile secondary" id="btnHomeOpenFlash" type="button">🃏 암기 카드</button>
               <button class="nav-btn-mobile secondary" id="btnHomeOpenSheet" type="button">📄 요약 학습지</button>
             </div>
           </div>
@@ -10620,6 +11035,7 @@ init();
       goToCut(1);
     });
     document.getElementById("btnHomeOpenBestiary").addEventListener("click", openBestiary);
+    document.getElementById("btnHomeOpenFlash").addEventListener("click", () => openFlashcards("all"));
     document.getElementById("btnHomeOpenSheet").addEventListener("click", openStudySheet);
     document.getElementById("btnHomeCloseBack").addEventListener("click", () => setHomeOpen(false));
 
@@ -11484,7 +11900,13 @@ init();
     updateQuizModeOptions();
     saveState();
     const targetCut = typeof lastCut === "number" && lastCut >= 1 && lastCut <= TOTAL_CUTS ? lastCut : state.currentNum;
+    if (state.mode === "webtoon" && typeof invalidateWebtoonView === "function") {
+      invalidateWebtoonView();
+    }
     goToCut(targetCut);
+    if (state.mode === "webtoon" && typeof applyWebtoonComfortUI === "function") {
+      applyWebtoonComfortUI();
+    }
     const annKey = getAnnotationKey();
     state.drawStrokes = (state.drawByCut[annKey] || []).slice();
     redrawStrokes();
@@ -12376,6 +12798,222 @@ init();
   el.imgFrame.addEventListener("touchcancel", endTouchLoupe, { passive: true });
 
   // ------------------------------------------------------------------------
+  // 12b. 11-Episode Flip Flashcards Study Mode (#flashModal, shortcut K)
+  // ------------------------------------------------------------------------
+  let flashSession = null;
+
+  function populateFlashEpSelect() {
+    if (!el.flashEpSelect) return;
+    const totalCards = EPISODES.reduce((sum, ep) => sum + (ep.comparisons ? ep.comparisons.length : 0), 0);
+    el.flashEpSelect.innerHTML = [
+      `<option value="all">전체 11화 (${totalCards}장)</option>`,
+      ...EPISODES.map(ep => `<option value="ep-${ep.id}">${ep.label} · ${escapeHtml(ep.shortTopic)}</option>`)
+    ].join("");
+  }
+  populateFlashEpSelect();
+
+  function buildFlashCards(scope, shuffle = false) {
+    const eps = scope === "all"
+      ? EPISODES
+      : [getEpById(parseInt(String(scope).replace("ep-", ""), 10) || 1)];
+    const cards = [];
+    eps.forEach(ep => {
+      (ep.comparisons || []).forEach(comp => {
+        cards.push({
+          epId: ep.id,
+          epLabel: ep.label,
+          shortTopic: ep.shortTopic,
+          monster: ep.monster,
+          ruleBadge: ep.ruleBadge,
+          word: comp.word,
+          meaning: comp.meaning,
+          good: comp.good,
+          bad: comp.bad
+        });
+      });
+    });
+    if (shuffle) {
+      for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+      }
+    }
+    return cards;
+  }
+
+  function startFlashSession(scope = "all", opts = {}) {
+    stopSpeech();
+    const cards = Array.isArray(opts.customCards)
+      ? opts.customCards.slice()
+      : buildFlashCards(scope, Boolean(opts.shuffle));
+    flashSession = {
+      scope,
+      cards,
+      index: 0,
+      flipped: false,
+      knownCount: 0,
+      retryCards: []
+    };
+    if (el.flashEpSelect && el.flashEpSelect.querySelector(`option[value="${scope}"]`)) {
+      el.flashEpSelect.value = scope;
+    }
+    renderFlashStep();
+  }
+
+  function renderFlashStep() {
+    if (!el.flashBody || !flashSession) return;
+    stopSpeech();
+    const s = flashSession;
+
+    if (s.index >= s.cards.length) {
+      const retryLen = s.retryCards.length;
+      const allKnown = retryLen === 0;
+      playSfx(allKnown ? "fanfare" : "correct");
+      el.flashBody.innerHTML = `
+        <div class="quiz-result-box">
+          <div style="font-size:44px;margin-bottom:4px;">${allKnown ? "🃏✨🏆" : "🃏💪"}</div>
+          <div class="quiz-result-score">${s.knownCount} / ${s.cards.length}</div>
+          <div class="quiz-result-msg">
+            ${allKnown
+              ? "모든 맞춤법 암기 카드를 완벽하게 외웠어요! 이제 정화 퀴즈에 도전해 볼까요?"
+              : `헷갈린 카드 ${retryLen}장만 다시 모아 빠르게 복습해 보세요!`}
+          </div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            ${retryLen > 0 ? `<button class="nav-btn-mobile" type="button" id="btnFlashRetryDeck">↻ 다시 볼래요 ${retryLen}장 복습</button>` : ""}
+            <button class="nav-btn-mobile secondary" type="button" id="btnFlashRestart">🔀 전체 다시 섞기</button>
+            <button class="nav-btn-mobile mint" type="button" id="btnFlashToQuiz">⚡ 정화 퀴즈 도전</button>
+          </div>
+        </div>
+      `;
+      const retryDeckBtn = document.getElementById("btnFlashRetryDeck");
+      if (retryDeckBtn) {
+        retryDeckBtn.addEventListener("click", () => startFlashSession(s.scope, { customCards: s.retryCards }));
+      }
+      document.getElementById("btnFlashRestart").addEventListener("click", () => startFlashSession(s.scope, { shuffle: true }));
+      document.getElementById("btnFlashToQuiz").addEventListener("click", () => {
+        openQuizModal(s.scope === "all" ? "all" : s.scope);
+      });
+      return;
+    }
+
+    const card = s.cards[s.index];
+    const pct = Math.round((s.index / s.cards.length) * 100);
+    const faceHtml = s.flipped
+      ? `<span class="quiz-ep-chip">${card.epLabel} · ${escapeHtml(card.word)}</span>
+         <div class="flash-back-rule">💡 ${escapeHtml(card.ruleBadge)}</div>
+         <p class="flash-back-meaning">${escapeHtml(card.meaning)}</p>
+         <div class="flash-back-examples">
+           <div class="tip-ex good">✓ ${escapeHtml(card.good)}</div>
+           <div class="tip-ex bad">✕ ${escapeHtml(card.bad)}</div>
+         </div>
+         <button class="tts-btn" type="button" id="btnFlashSpeak" title="바른 예문 음성으로 듣기">🔊 바른 예문 듣기</button>`
+      : `<span class="quiz-ep-chip">${card.epLabel} · ${escapeHtml(card.shortTopic)}</span>
+         <div class="flash-card-word">${escapeHtml(card.word)}</div>
+         <div style="font-size:13px;font-weight:800;color:var(--ink-muted);">👾 ${escapeHtml(card.monster)}</div>
+         <div class="flash-card-hint">카드를 클릭하거나 <strong>Space</strong>를 눌러 뜻과 예문을 확인하세요</div>`;
+
+    el.flashBody.innerHTML = `
+      <div class="flash-top-row">
+        <span>카드 ${s.index + 1} / ${s.cards.length} · 외웠어요 ${s.knownCount}장${s.retryCards.length ? ` · 다시 보기 ${s.retryCards.length}장` : ""}</span>
+        <button class="icon-btn compact" type="button" id="btnFlashShuffle">🔀 카드 섞기</button>
+      </div>
+      <div class="quiz-bar"><div class="quiz-bar-fill" style="width:${pct}%"></div></div>
+      <div class="flash-card ${s.flipped ? "flipped" : ""}" id="flashCardBtn" role="button" tabindex="0" aria-pressed="${s.flipped}">
+        ${faceHtml}
+      </div>
+      <div class="flash-actions-row">
+        <button class="nav-btn-mobile secondary" type="button" id="btnFlashRetry" style="flex:1;min-width:130px;">↻ 다시 볼래요 (1)</button>
+        <button class="nav-btn-mobile mint" type="button" id="btnFlashKnown" style="flex:1;min-width:130px;">✓ 외웠어요! (2)</button>
+      </div>
+    `;
+
+    const cardEl = document.getElementById("flashCardBtn");
+    cardEl.addEventListener("click", e => {
+      if (e.target.closest("#btnFlashSpeak")) return;
+      s.flipped = !s.flipped;
+      renderFlashStep();
+    });
+
+    const speakBtn = document.getElementById("btnFlashSpeak");
+    if (speakBtn) {
+      speakBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        const cleanGood = card.good.replace(/\([^)]*\)/g, "").trim();
+        speakKorean(cleanGood, 0.96);
+      });
+    }
+
+    document.getElementById("btnFlashShuffle").addEventListener("click", () => {
+      startFlashSession(s.scope, { shuffle: true });
+      showToast("암기 카드를 무작위로 섞었어요 🔀");
+    });
+
+    document.getElementById("btnFlashRetry").addEventListener("click", () => {
+      s.retryCards.push(card);
+      s.index++;
+      s.flipped = false;
+      renderFlashStep();
+    });
+
+    document.getElementById("btnFlashKnown").addEventListener("click", () => {
+      s.knownCount++;
+      playSfx("correct");
+      s.index++;
+      s.flipped = false;
+      renderFlashStep();
+    });
+
+    if (el.flashModal && el.flashModal.classList.contains("show")) {
+      setTimeout(() => cardEl.focus(), 20);
+    }
+  }
+
+  function openFlashcards(scopeOverride) {
+    const scope = typeof scopeOverride === "string" && scopeOverride ? scopeOverride : "all";
+    startFlashSession(scope, { shuffle: false });
+    openModal(el.flashModal);
+    setTimeout(() => {
+      const cardEl = document.getElementById("flashCardBtn");
+      if (cardEl) cardEl.focus();
+      else if (el.btnFlashClose) el.btnFlashClose.focus();
+    }, 30);
+  }
+
+  function handleFlashKey(e) {
+    if (!flashSession || flashSession.index >= flashSession.cards.length) return false;
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      flashSession.flipped = !flashSession.flipped;
+      renderFlashStep();
+      return true;
+    }
+    if (e.key === "1") {
+      const btn = document.getElementById("btnFlashRetry");
+      if (btn) { e.preventDefault(); btn.click(); return true; }
+    }
+    if (e.key === "2") {
+      const btn = document.getElementById("btnFlashKnown");
+      if (btn) { e.preventDefault(); btn.click(); return true; }
+    }
+    return false;
+  }
+
+  if (el.menuFlashcards) {
+    el.menuFlashcards.addEventListener("click", () => {
+      closeMoreMenu();
+      openFlashcards("all");
+    });
+  }
+  if (el.btnFlashClose) {
+    el.btnFlashClose.addEventListener("click", () => closeModal(el.flashModal));
+  }
+  if (el.flashEpSelect) {
+    el.flashEpSelect.addEventListener("change", () => {
+      startFlashSession(el.flashEpSelect.value || "all", { shuffle: false });
+    });
+  }
+
+  // ------------------------------------------------------------------------
   // 13. Register Hooks on window.otaHooks for core viewer
   // ------------------------------------------------------------------------
   window.otaHooks = {
@@ -12387,6 +13025,8 @@ init();
     setHomeOpen,
     toggleHomeView,
     openBestiary,
+    openFlashcards,
+    handleFlashKey,
     openStudySheet,
     openBackupModal,
     getQuizTypeTabsHtml,
