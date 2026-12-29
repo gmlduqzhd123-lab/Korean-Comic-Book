@@ -36,6 +36,13 @@
 <div class="immersive-progress-rail" id="immersiveProgressRail" aria-hidden="true">
   <div class="immersive-progress-fill" id="immersiveProgressFill"></div>
 </div>
+<div class="fullscreen-hud" id="fullscreenHud" aria-label="전체화면 컨트롤">
+  <span class="fs-hud-label" id="fsHudLabel">1화 · 001 / 100</span>
+  <button class="fs-hud-btn" id="btnFsPrev" type="button" title="이전 컷 (←)" aria-label="이전 컷">←</button>
+  <button class="fs-hud-btn" id="btnFsNext" type="button" title="다음 컷 (→)" aria-label="다음 컷">→</button>
+  <button class="fs-hud-btn fs-hud-spread" id="btnFsSpread" type="button" title="양면 펼침 보기 (S)" aria-pressed="false">양면</button>
+  <button class="fs-hud-btn fs-hud-exit" id="btnFsExit" type="button" title="전체화면 종료 (Esc / F)">✕ 종료</button>
+</div>
 <div class="app" id="app">
   <div class="progress-rail" title="전체 읽기 진행률" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressRail">
     <div class="progress-fill" id="progressFill"></div>
@@ -137,6 +144,10 @@
               <span>몰입 모드 (메뉴 숨기기) <span class="kbd-hint">I</span><span class="rs-toggle-desc">상·하단 바를 숨겨 만화에 집중</span></span>
               <input type="checkbox" class="rs-switch" id="chkImmersiveMode">
             </label>
+            <label class="rs-toggle-row">
+              <span>전체화면으로 크게 보기 <span class="kbd-hint">F</span><span class="rs-toggle-desc">화면 가득 만화만 띄워 집중 감상</span></span>
+              <input type="checkbox" class="rs-switch" id="chkFullscreenMode">
+            </label>
           </div>
 
           <div class="rs-section">
@@ -178,8 +189,9 @@
       <button class="icon-btn icon-only desktop-only-btn" id="btnThemeToggle" type="button" title="테마 순환 (라이트 → 세피아 → 다크)" aria-label="화면 테마 전환" aria-pressed="false">
         <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
-      <button class="icon-btn icon-only desktop-only-btn" id="btnFullscreen" type="button" title="전체화면 (F)" aria-label="전체화면 전환" aria-pressed="false">
+      <button class="icon-btn" id="btnFullscreen" type="button" title="전체화면 켜기/끄기 (F)" aria-label="전체화면 전환" aria-pressed="false">
         <svg id="fsIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        <span class="btn-label btn-label-lg" id="fsBtnLabel">전체화면</span>
       </button>
 
       <div class="more-menu-wrap">
@@ -226,8 +238,8 @@
           <button class="popover-item mobile-only-item" id="menuThemeToggle" type="button" role="menuitem">
             <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>테마 순환 (라이트·세피아·다크)</span>
           </button>
-          <button class="popover-item mobile-only-item" id="menuFullscreen" type="button" role="menuitem">
-            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>전체화면</span>
+          <button class="popover-item" id="menuFullscreen" type="button" role="menuitem">
+            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg><span id="menuFullscreenText">전체화면 보기</span></span>
             <span class="kbd-hint">F</span>
           </button>
           <button class="popover-item" id="menuImmersive" type="button" role="menuitem">
@@ -243,6 +255,9 @@
           </button>
           <div class="popover-sep"></div>
           <div class="popover-section-label">보상 · 관리</div>
+          <button class="popover-item" id="menuAppIntro" type="button" role="menuitem">
+            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>앱 소개 화면 보기</span>
+          </button>
           <button class="popover-item" id="menuCertOpen" type="button" role="menuitem">
             <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>말끝 수호대 임명장</span>
           </button>
@@ -392,6 +407,9 @@
             </button>
             <button class="icon-btn compact icon-only" id="btnBookmark" type="button" title="즐겨찾기 (B)" aria-label="즐겨찾기" aria-pressed="false">
               <svg id="bmIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6-5.4-2.8-5.4 2.8 1-6-4.4-4.3 6.1-.9z"/></svg>
+            </button>
+            <button class="icon-btn compact icon-only" id="btnSlideFullscreen" type="button" title="전체화면으로 크게 보기 (F)" aria-label="전체화면으로 크게 보기" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
             </button>
             <button class="icon-btn compact icon-only desktop-only-btn" id="btnShareCut" type="button" title="현재 컷 링크 복사" aria-label="현재 컷 링크 복사">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -824,6 +842,73 @@
       </div>
     </div>
     <div class="modal-body" id="flashBody"></div>
+  </div>
+</div>
+
+<!-- 12. First-Launch App Introduction / Welcome Screen -->
+<div class="intro-screen" id="appIntroScreen" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+  <div class="intro-card">
+    <div class="intro-top">
+      <div class="intro-brand">
+        <span class="brand-badge" aria-hidden="true">오</span>
+        <div class="intro-brand-text">
+          <span class="intro-brand-name">오타 몬스터 우리말 학습만화</span>
+          <span class="intro-brand-sub">11화 완결 · 100컷 · 오프라인 PWA 지원</span>
+        </div>
+      </div>
+      <button class="icon-btn compact" id="btnIntroClose" type="button" aria-label="소개 화면 닫고 만화 보기">✕ 바로 보기</button>
+    </div>
+
+    <div class="intro-hero">
+      <div class="intro-visual">
+        <img id="introCoverImg" src="cuts/001.webp" alt="오타 몬스터 우리말 학습만화 대표 장면" onerror="this.onerror=null;this.src='og-image.jpg'">
+        <span class="intro-visual-badge">✨ 11가지 맞춤법 · 100컷 학습만화</span>
+      </div>
+      <div class="intro-copy">
+        <span class="intro-eyebrow">📖 초등 · 중등 우리말 맞춤법 학습 앱</span>
+        <h2 class="intro-title" id="introTitle">오타 몬스터를 물리치고<br>우리말 수호대가 되어 보세요!</h2>
+        <p class="intro-desc">
+          ‘낫다 vs 낳다’, ‘금세 vs 금새’, ‘어떻게 vs 어떡해’처럼 자주 헷갈리는 우리말 맞춤법과 띄어쓰기 11가지를 100컷 만화와 퀴즈·받아쓰기로 쉽고 재미있게 익힐 수 있어요.
+        </p>
+        <div class="intro-progress-row" id="introProgressRow" aria-live="polite"></div>
+        <div class="intro-cta-row">
+          <button class="nav-btn-mobile intro-cta-primary" id="btnIntroStart" type="button">▶ 만화 읽기 시작하기</button>
+          <button class="nav-btn-mobile mint" id="btnIntroFullscreen" type="button">⛶ 전체화면으로 시작</button>
+          <button class="nav-btn-mobile secondary" id="btnIntroBookcase" type="button">📚 11화 책장 · 오늘의 3문제</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="intro-features" aria-label="앱 주요 기능 소개">
+      <div class="intro-feat-card">
+        <span class="intro-feat-icon" aria-hidden="true">📖</span>
+        <div class="intro-feat-title">편안한 만화 뷰어</div>
+        <div class="intro-feat-desc">슬라이드·양면(2컷)·웹툰·전체화면과 라이트·세피아·다크 눈 보호 테마</div>
+      </div>
+      <div class="intro-feat-card">
+        <span class="intro-feat-icon" aria-hidden="true">💡</span>
+        <div class="intro-feat-title">11화 비법 &amp; 암기 카드</div>
+        <div class="intro-feat-desc">1줄 핵심 규칙, O/X 비교 예문 우리말 음성 듣기(TTS), 스와이프 암기 카드</div>
+      </div>
+      <div class="intro-feat-card">
+        <span class="intro-feat-icon" aria-hidden="true">⚡</span>
+        <div class="intro-feat-title">정화 퀴즈 &amp; 받아쓰기</div>
+        <div class="intro-feat-desc">객관식 33문항·마법 연필 받아쓰기 22문항·오늘의 3문제·오답 집중 복습</div>
+      </div>
+      <div class="intro-feat-card">
+        <span class="intro-feat-icon" aria-hidden="true">🏫</span>
+        <div class="intro-feat-title">교실 수업 &amp; 임명장</div>
+        <div class="intro-feat-desc">판서·말풍선 가림막·조명·학급 점수판·A4 학습지·말끝 수호대 임명장</div>
+      </div>
+    </div>
+
+    <div class="intro-footer">
+      <label class="intro-skip-label">
+        <input type="checkbox" id="chkIntroSkip">
+        <span>다음 실행부터 이 소개 화면 건너뛰기</span>
+      </label>
+      <span>© 2026 엽쌤 · 언제든 메뉴(⋯)에서 다시 볼 수 있어요</span>
+    </div>
   </div>
 </div>
 

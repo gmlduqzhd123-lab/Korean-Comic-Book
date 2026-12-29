@@ -91,6 +91,10 @@ const state = {
   sfxEnabled: false,
   loupeActive: false,
   homeOpen: false,
+  introOpen: false,
+  introPendingFirstCut: false,
+  skipIntro: false,
+  isFullscreen: false,
   immersive: false,
   tapNav: true,
   wheelNav: true,
@@ -285,6 +289,7 @@ function loadState() {
       if (typeof data.wtAutoAppend === "boolean") state.wtAutoAppend = data.wtAutoAppend;
       if (typeof data.studentName === "string") state.studentName = data.studentName;
       if (typeof data.celebratedAllRead === "boolean") state.celebratedAllRead = data.celebratedAllRead;
+      if (typeof data.skipIntro === "boolean") state.skipIntro = data.skipIntro;
     }
   } catch (e) {}
 }
@@ -314,7 +319,8 @@ function saveState(opts = {}) {
     wtWidth: state.wtWidth,
     wtAutoAppend: state.wtAutoAppend,
     studentName: state.studentName,
-    celebratedAllRead: state.celebratedAllRead
+    celebratedAllRead: state.celebratedAllRead,
+    skipIntro: state.skipIntro
   };
   try {
     localStorage.setItem(STORAGE_KEY_V2, JSON.stringify({
@@ -344,6 +350,12 @@ const el = {
   immersiveHudText: document.getElementById("immersiveHudText"),
   btnImmersiveExit: document.getElementById("btnImmersiveExit"),
   immersiveProgressFill: document.getElementById("immersiveProgressFill"),
+  fullscreenHud: document.getElementById("fullscreenHud"),
+  fsHudLabel: document.getElementById("fsHudLabel"),
+  btnFsPrev: document.getElementById("btnFsPrev"),
+  btnFsNext: document.getElementById("btnFsNext"),
+  btnFsSpread: document.getElementById("btnFsSpread"),
+  btnFsExit: document.getElementById("btnFsExit"),
   app: document.getElementById("app"),
   progressRail: document.getElementById("progressRail"),
   progressFill: document.getElementById("progressFill"),
@@ -379,6 +391,7 @@ const el = {
   chkWheelNav: document.getElementById("chkWheelNav"),
   chkLoupeMode: document.getElementById("chkLoupeMode"),
   chkImmersiveMode: document.getElementById("chkImmersiveMode"),
+  chkFullscreenMode: document.getElementById("chkFullscreenMode"),
   rsWtWidthVal: document.getElementById("rsWtWidthVal"),
   rsWtWidthGroup: document.getElementById("rsWtWidthGroup"),
   chkWtSeamless: document.getElementById("chkWtSeamless"),
@@ -394,6 +407,7 @@ const el = {
   themeIcon: document.getElementById("themeIcon"),
   btnFullscreen: document.getElementById("btnFullscreen"),
   fsIcon: document.getElementById("fsIcon"),
+  fsBtnLabel: document.getElementById("fsBtnLabel"),
   btnMoreMenu: document.getElementById("btnMoreMenu"),
   morePopover: document.getElementById("morePopover"),
   menuHomeView: document.getElementById("menuHomeView"),
@@ -407,8 +421,10 @@ const el = {
   menuPresenter: document.getElementById("menuPresenter"),
   menuThemeToggle: document.getElementById("menuThemeToggle"),
   menuFullscreen: document.getElementById("menuFullscreen"),
+  menuFullscreenText: document.getElementById("menuFullscreenText"),
   menuImmersive: document.getElementById("menuImmersive"),
   menuSpreadMode: document.getElementById("menuSpreadMode"),
+  menuAppIntro: document.getElementById("menuAppIntro"),
   menuCertOpen: document.getElementById("menuCertOpen"),
   menuAutoplay: document.getElementById("menuAutoplay"),
   menuAutoplayText: document.getElementById("menuAutoplayText"),
@@ -462,6 +478,7 @@ const el = {
   btnDrawToggle: document.getElementById("btnDrawToggle"),
   btnBookmark: document.getElementById("btnBookmark"),
   bmIcon: document.getElementById("bmIcon"),
+  btnSlideFullscreen: document.getElementById("btnSlideFullscreen"),
   btnShareCut: document.getElementById("btnShareCut"),
   btnOpenOriginal: document.getElementById("btnOpenOriginal"),
 
@@ -614,6 +631,16 @@ const el = {
   flashEpSelect: document.getElementById("flashEpSelect"),
   flashBody: document.getElementById("flashBody"),
   btnFlashClose: document.getElementById("btnFlashClose"),
+
+  // App Intro Screen
+  appIntroScreen: document.getElementById("appIntroScreen"),
+  introCoverImg: document.getElementById("introCoverImg"),
+  introProgressRow: document.getElementById("introProgressRow"),
+  btnIntroStart: document.getElementById("btnIntroStart"),
+  btnIntroFullscreen: document.getElementById("btnIntroFullscreen"),
+  btnIntroBookcase: document.getElementById("btnIntroBookcase"),
+  btnIntroClose: document.getElementById("btnIntroClose"),
+  chkIntroSkip: document.getElementById("chkIntroSkip"),
 
   // Toast
   toast: document.getElementById("toast"),
@@ -848,6 +875,7 @@ function updateImmersiveHud() {
   if (el.immersiveProgressFill) {
     el.immersiveProgressFill.style.width = `${Math.round((rightmost / TOTAL_CUTS) * 100)}%`;
   }
+  if (typeof updateFullscreenUI === "function") updateFullscreenUI();
 }
 
 function setImmersive(on, silent = false) {
@@ -947,6 +975,7 @@ function syncReadingSettingControls() {
   el.chkWheelNav.checked = state.wheelNav;
   el.chkLoupeMode.checked = state.loupeActive;
   el.chkImmersiveMode.checked = state.immersive;
+  if (el.chkFullscreenMode) el.chkFullscreenMode.checked = state.isFullscreen;
   el.menuImmersive.classList.toggle("active-item", state.immersive);
   el.chkSfxEnabled.checked = state.sfxEnabled;
   if (el.btnDrawPersist) {
@@ -956,13 +985,13 @@ function syncReadingSettingControls() {
 }
 
 // --------------------------------------------------------------------------
-// Screen Wake Lock (Keep classroom / autoplay / timer screen awake gracefully)
+// Screen Wake Lock (Keep classroom / autoplay / timer / fullscreen screen awake gracefully)
 // --------------------------------------------------------------------------
 let wakeLockSentinel = null;
 
 function syncWakeLock() {
   if (!("wakeLock" in navigator) || !navigator.wakeLock) return;
-  const shouldHold = !document.hidden && (state.presenter || state.autoplayActive || state.timerRunning);
+  const shouldHold = !document.hidden && (state.presenter || state.autoplayActive || state.timerRunning || state.isFullscreen);
   if (shouldHold) {
     if (wakeLockSentinel) return;
     navigator.wakeLock.request("screen").then(sentinel => {
@@ -2311,6 +2340,7 @@ function setMode(mode, opts = {}) {
   if (window.otaHooks && window.otaHooks.onModeChanged) {
     window.otaHooks.onModeChanged(mode);
   }
+  if (typeof updateFullscreenUI === "function") updateFullscreenUI();
 }
 
 // --------------------------------------------------------------------------
@@ -3120,29 +3150,232 @@ function toggleAutoplay() {
 }
 
 // --------------------------------------------------------------------------
-// Fullscreen Toggle (with Icon & State Sync)
+// Cross-Browser Fullscreen Mode (Native Fullscreen API + Full-Viewport Fallback)
 // --------------------------------------------------------------------------
+let enteredNativeFullscreen = false;
+let nativeFullscreenEnteredAt = 0;
+
+function getNativeFullscreenEl() {
+  return document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement || null;
+}
+
+function requestNativeFullscreen(target) {
+  try {
+    if (target.requestFullscreen) return target.requestFullscreen();
+    if (target.webkitRequestFullscreen) return Promise.resolve(target.webkitRequestFullscreen());
+    if (target.msRequestFullscreen) return Promise.resolve(target.msRequestFullscreen());
+  } catch (e) {}
+  return null;
+}
+
+function exitNativeFullscreen() {
+  try {
+    if (document.exitFullscreen) return document.exitFullscreen();
+    if (document.webkitExitFullscreen) return Promise.resolve(document.webkitExitFullscreen());
+    if (document.msExitFullscreen) return Promise.resolve(document.msExitFullscreen());
+  } catch (e) {}
+  return null;
+}
+
 function updateFullscreenUI() {
-  const isFs = Boolean(document.fullscreenElement);
-  el.btnFullscreen.classList.toggle("active", isFs);
-  el.btnFullscreen.setAttribute("aria-pressed", String(isFs));
-  el.menuFullscreen.classList.toggle("active-item", isFs);
-  el.fsIcon.innerHTML = isFs
-    ? '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>'
-    : '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>';
+  const isFs = Boolean(state.isFullscreen);
+  document.body.classList.toggle("app-fullscreen", isFs);
+  if (el.btnFullscreen) {
+    el.btnFullscreen.classList.toggle("active", isFs);
+    el.btnFullscreen.setAttribute("aria-pressed", String(isFs));
+  }
+  if (el.fsBtnLabel) {
+    el.fsBtnLabel.textContent = isFs ? "축소" : "전체화면";
+  }
+  if (el.btnSlideFullscreen) {
+    el.btnSlideFullscreen.classList.toggle("active", isFs);
+    el.btnSlideFullscreen.setAttribute("aria-pressed", String(isFs));
+  }
+  if (el.chkFullscreenMode) {
+    el.chkFullscreenMode.checked = isFs;
+  }
+  if (el.menuFullscreen) {
+    el.menuFullscreen.classList.toggle("active-item", isFs);
+  }
+  if (el.menuFullscreenText) {
+    el.menuFullscreenText.textContent = isFs ? "전체화면 종료" : "전체화면 보기";
+  }
+  if (el.fsIcon) {
+    el.fsIcon.innerHTML = isFs
+      ? '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>'
+      : '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>';
+  }
+  if (el.fsHudLabel) {
+    const cut = getCutByNum(state.currentNum);
+    const ep = getEpById(cut.ep);
+    if (state.homeOpen) {
+      el.fsHudLabel.textContent = "표지 · 11화 책장";
+    } else if (state.mode === "webtoon") {
+      el.fsHudLabel.textContent = `웹툰 · ${ep.label} ${pad3(state.currentNum)}컷`;
+    } else if (isSpreadActive() && state.spreadRightCutNum) {
+      el.fsHudLabel.textContent = `${ep.label} · ${pad3(state.currentNum)}~${pad3(state.spreadRightCutNum)} / ${TOTAL_CUTS}`;
+    } else {
+      el.fsHudLabel.textContent = `${ep.label} · ${pad3(state.currentNum)} / ${TOTAL_CUTS}`;
+    }
+  }
+  const showSlideCtrls = state.mode === "slide" && !state.homeOpen;
+  if (el.btnFsPrev) el.btnFsPrev.style.display = showSlideCtrls ? "inline-flex" : "none";
+  if (el.btnFsNext) el.btnFsNext.style.display = showSlideCtrls ? "inline-flex" : "none";
+  if (el.btnFsSpread) {
+    el.btnFsSpread.style.display = showSlideCtrls ? "inline-flex" : "none";
+    el.btnFsSpread.classList.toggle("active", Boolean(state.spreadMode));
+    el.btnFsSpread.setAttribute("aria-pressed", String(Boolean(state.spreadMode)));
+  }
+}
+
+function setFullscreen(on, opts = {}) {
+  const next = Boolean(on);
+  state.isFullscreen = next;
+  if (next) {
+    closeMoreMenu();
+    closeReadSettings();
+    if (isMobile() && !el.sidebar.classList.contains("collapsed")) setSidebarOpen(false);
+    updateFullscreenUI();
+    syncWakeLock();
+    if (!getNativeFullscreenEl()) {
+      const req = requestNativeFullscreen(document.documentElement);
+      if (req && typeof req.then === "function") {
+        req.then(() => {
+          if (getNativeFullscreenEl()) {
+            enteredNativeFullscreen = true;
+            nativeFullscreenEnteredAt = Date.now();
+          }
+        }).catch(() => {
+          // Graceful full-viewport fallback when browser/iOS Safari blocks native fullscreen
+          enteredNativeFullscreen = false;
+        });
+      }
+    }
+    if (!opts.silent) showToast("⛶ 전체화면 모드를 켰어요 (Esc 또는 F로 종료)");
+  } else {
+    enteredNativeFullscreen = false;
+    nativeFullscreenEnteredAt = 0;
+    updateFullscreenUI();
+    syncWakeLock();
+    if (getNativeFullscreenEl()) {
+      const ex = exitNativeFullscreen();
+      if (ex && typeof ex.catch === "function") ex.catch(() => {});
+    }
+    if (!opts.silent) showToast("전체화면 모드를 종료했어요");
+  }
+  requestAnimationFrame(() => {
+    clampPan();
+    applyTransform();
+    resizeDrawCanvas(true);
+  });
 }
 
 function toggleFullscreen() {
-  if (!document.fullscreenElement) {
-    if (el.app.requestFullscreen) {
-      el.app.requestFullscreen().catch(() => {
-        showToast("이 브라우저에서는 전체화면을 지원하지 않아요. 수업 모드를 활용해 보세요!");
+  setFullscreen(!state.isFullscreen);
+}
+
+function handleNativeFullscreenChange() {
+  const nativeEl = getNativeFullscreenEl();
+  if (nativeEl) {
+    enteredNativeFullscreen = true;
+    nativeFullscreenEnteredAt = Date.now();
+    if (!state.isFullscreen) {
+      state.isFullscreen = true;
+      updateFullscreenUI();
+      syncWakeLock();
+      requestAnimationFrame(() => {
+        clampPan();
+        applyTransform();
+        resizeDrawCanvas(true);
       });
-    } else {
-      showToast("전체화면 대신 수업 모드로 크게 볼 수 있어요!");
     }
-  } else {
-    document.exitFullscreen().catch(() => {});
+  } else if (enteredNativeFullscreen) {
+    const heldMs = Date.now() - nativeFullscreenEnteredAt;
+    enteredNativeFullscreen = false;
+    nativeFullscreenEnteredAt = 0;
+    // Only sync-exit app fullscreen if native fullscreen actually held (avoid immediate bounce in webviews/headless browsers)
+    if (heldMs >= 650 && state.isFullscreen) {
+      setFullscreen(false, { silent: true });
+    }
+  }
+}
+
+// --------------------------------------------------------------------------
+// First-Launch App Introduction / Welcome Screen (#appIntroScreen)
+// --------------------------------------------------------------------------
+function openIntroScreen() {
+  if (!el.appIntroScreen) return;
+  closeMoreMenu();
+  closeReadSettings();
+
+  const targetCut = state.savedLastCut > 1 ? state.savedLastCut : state.currentNum;
+  const cutObj = getCutByNum(targetCut);
+  const epObj = getEpById(cutObj.ep);
+  const readCount = state.readSet.size;
+  const clearedEps = EPISODES.filter(ep => {
+    const rec = state.quizPassed[ep.id];
+    return rec && rec.best >= rec.total;
+  }).length;
+  const hasProgress = readCount > 0 || state.savedLastCut > 1 || clearedEps > 0;
+
+  if (el.introCoverImg) {
+    const cands = getOrderedImageCandidates(CUTS[0].id, 600, false);
+    const fb = cands[1] ? cands[1].url : "og-image.jpg";
+    el.introCoverImg.onerror = () => {
+      el.introCoverImg.onerror = null;
+      el.introCoverImg.src = fb;
+    };
+    el.introCoverImg.src = cands[0].url;
+  }
+
+  if (el.btnIntroStart) {
+    el.btnIntroStart.textContent = hasProgress
+      ? `▶ 이어서 읽기 (${epObj.label} ${pad3(targetCut)}컷)`
+      : "▶ 만화 읽기 시작하기";
+  }
+
+  if (el.introProgressRow) {
+    if (hasProgress) {
+      const today = getLocalDateKey(0);
+      const yesterday = getLocalDateKey(-1);
+      const st = state.studyStreak || {};
+      const streakDays = (st.lastDate === today || st.lastDate === yesterday) ? Math.max(0, st.count || 0) : 0;
+      el.introProgressRow.innerHTML = [
+        streakDays > 0 ? `<span class="home-stat-pill streak-pill">🔥 연속 ${streakDays}일</span>` : "",
+        `<span class="home-stat-pill">📖 읽음 ${readCount} / ${TOTAL_CUTS}컷</span>`,
+        `<span class="home-stat-pill">✨ 정화 ${clearedEps} / ${EPISODES.length}화</span>`
+      ].filter(Boolean).join("");
+      el.introProgressRow.classList.add("show");
+    } else {
+      el.introProgressRow.innerHTML = "";
+      el.introProgressRow.classList.remove("show");
+    }
+  }
+
+  if (el.chkIntroSkip) {
+    el.chkIntroSkip.checked = Boolean(state.skipIntro);
+  }
+
+  state.introOpen = true;
+  el.appIntroScreen.classList.add("show");
+  el.appIntroScreen.scrollTop = 0;
+  setTimeout(() => {
+    if (el.btnIntroStart) el.btnIntroStart.focus();
+  }, 30);
+}
+
+function closeIntroScreen(opts = {}) {
+  if (!el.appIntroScreen) return;
+  const wasPending = state.introPendingFirstCut;
+  state.introOpen = false;
+  state.introPendingFirstCut = false;
+  el.appIntroScreen.classList.remove("show");
+
+  if (!opts.skipStartCut && (wasPending || typeof opts.targetCut === "number")) {
+    const target = typeof opts.targetCut === "number"
+      ? opts.targetCut
+      : (state.savedLastCut > 1 ? state.savedLastCut : state.currentNum);
+    goToCut(target);
   }
 }
 
@@ -3197,7 +3430,59 @@ function bindEvents() {
   });
   el.btnThemeToggle.addEventListener("click", e => { blurIfMouseClick(e); toggleTheme(); });
   el.btnFullscreen.addEventListener("click", e => { blurIfMouseClick(e); toggleFullscreen(); });
-  document.addEventListener("fullscreenchange", updateFullscreenUI);
+  if (el.btnSlideFullscreen) {
+    el.btnSlideFullscreen.addEventListener("click", e => { blurIfMouseClick(e); toggleFullscreen(); });
+  }
+  if (el.btnFsPrev) el.btnFsPrev.addEventListener("click", () => stepCut(-1));
+  if (el.btnFsNext) el.btnFsNext.addEventListener("click", () => stepCut(1));
+  if (el.btnFsSpread) el.btnFsSpread.addEventListener("click", () => setSpreadMode(!state.spreadMode));
+  if (el.btnFsExit) el.btnFsExit.addEventListener("click", () => setFullscreen(false));
+  document.addEventListener("fullscreenchange", handleNativeFullscreenChange);
+  document.addEventListener("webkitfullscreenchange", handleNativeFullscreenChange);
+
+  // First-Launch App Introduction Screen controls
+  if (el.btnIntroStart) {
+    el.btnIntroStart.addEventListener("click", () => {
+      const target = state.savedLastCut > 1 ? state.savedLastCut : 1;
+      closeIntroScreen({ targetCut: target });
+    });
+  }
+  if (el.btnIntroFullscreen) {
+    el.btnIntroFullscreen.addEventListener("click", () => {
+      const target = state.savedLastCut > 1 ? state.savedLastCut : 1;
+      closeIntroScreen({ targetCut: target });
+      setFullscreen(true);
+    });
+  }
+  if (el.btnIntroBookcase) {
+    el.btnIntroBookcase.addEventListener("click", () => {
+      closeIntroScreen({ skipStartCut: true });
+      if (window.otaHooks && window.otaHooks.setHomeOpen) {
+        window.otaHooks.setHomeOpen(true, { silent: true });
+      }
+    });
+  }
+  if (el.btnIntroClose) {
+    el.btnIntroClose.addEventListener("click", () => {
+      const target = state.savedLastCut > 1 ? state.savedLastCut : 1;
+      closeIntroScreen({ targetCut: target });
+    });
+  }
+  if (el.chkIntroSkip) {
+    el.chkIntroSkip.addEventListener("change", () => {
+      state.skipIntro = el.chkIntroSkip.checked;
+      saveState({ preserveLastCut: state.resumePending || state.introPendingFirstCut });
+      showToast(state.skipIntro ? "다음 실행부터 바로 만화 화면을 열어요" : "다음 실행에도 앱 소개 화면을 보여드려요");
+    });
+  }
+  if (el.appIntroScreen) {
+    el.appIntroScreen.addEventListener("click", e => {
+      if (e.target === el.appIntroScreen) {
+        const target = state.savedLastCut > 1 ? state.savedLastCut : 1;
+        closeIntroScreen({ targetCut: target });
+      }
+    });
+  }
 
   // Immersive HUD exit
   el.btnImmersiveExit.addEventListener("click", () => setImmersive(false));
@@ -3238,6 +3523,9 @@ function bindEvents() {
     showToast(state.wheelNav ? "마우스 휠 컷 넘김을 켰어요" : "마우스 휠 컷 넘김을 껐어요");
   });
   el.chkImmersiveMode.addEventListener("change", () => setImmersive(el.chkImmersiveMode.checked));
+  if (el.chkFullscreenMode) {
+    el.chkFullscreenMode.addEventListener("change", () => setFullscreen(el.chkFullscreenMode.checked));
+  }
 
   el.rsWtWidthGroup.addEventListener("click", e => {
     const btn = e.target.closest("[data-wt-width]");
@@ -3305,6 +3593,9 @@ function bindEvents() {
   el.menuFullscreen.addEventListener("click", () => { closeMoreMenu(); toggleFullscreen(); });
   el.menuImmersive.addEventListener("click", () => { closeMoreMenu(); setImmersive(!state.immersive); });
   el.menuSpreadMode.addEventListener("click", () => { closeMoreMenu(); setSpreadMode(!state.spreadMode); });
+  if (el.menuAppIntro) {
+    el.menuAppIntro.addEventListener("click", () => { closeMoreMenu(); openIntroScreen(); });
+  }
   el.menuCertOpen.addEventListener("click", () => { closeMoreMenu(); openCertModal(); });
   el.menuAutoplay.addEventListener("click", () => { closeMoreMenu(); toggleAutoplay(); });
   el.menuCopyLink.addEventListener("click", () => { closeMoreMenu(); copyCurrentCutLink(); });
@@ -3958,6 +4249,7 @@ function bindEvents() {
     state.savedLastCut = 1;
     state.celebratedAllRead = false;
     state.reviewMode = false;
+    state.skipIntro = false;
     redrawStrokes();
     updateDrawRedoBtn();
     if (window.otaHooks && window.otaHooks.onClassroomReset) window.otaHooks.onClassroomReset();
@@ -3972,6 +4264,15 @@ function bindEvents() {
   document.addEventListener("keydown", e => {
     // 앱 설치·QR 창이 떠 있으면 만화 단축키를 쓰지 않는다
     if (document.querySelector(".yq-back, .ysi-back")) return;
+
+    // First-Launch App Introduction Screen keyboard handling
+    if (state.introOpen) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeIntroScreen({ targetCut: state.savedLastCut > 1 ? state.savedLastCut : 1 });
+      }
+      return;
+    }
 
     // Modal Focus Trap on Tab
     const openM = getOpenModal();
@@ -4001,6 +4302,7 @@ function bindEvents() {
       if (state.drawActive) { setDrawMode(false); return; }
       if (state.homeOpen && window.otaHooks && window.otaHooks.setHomeOpen) { window.otaHooks.setHomeOpen(false); return; }
       if (isMobile() && !el.sidebar.classList.contains("collapsed")) { setSidebarOpen(false); return; }
+      if (state.isFullscreen) { setFullscreen(false); return; }
       if (state.immersive) { setImmersive(false); return; }
       if (state.autoplayActive) { stopAutoplay(); showToast("자동 넘김을 중지했어요"); return; }
       if (state.presenter) { setPresenter(false); showToast("수업 모드를 종료했어요"); return; }
@@ -4375,6 +4677,7 @@ function bindEvents() {
   window.addEventListener("hashchange", () => {
     const parsed = parseHash();
     if (!parsed) return;
+    if (state.introOpen) closeIntroScreen({ skipStartCut: true });
     if (parsed.mode && parsed.mode !== state.mode) {
       setMode(parsed.mode, { skipGoTo: true });
     }
@@ -4454,6 +4757,7 @@ function init() {
   syncReadingSettingControls();
   initStaticBindings();
   bindEvents();
+  updateFullscreenUI();
   registerServiceWorker();
 
   if (isMobile()) setSidebarOpen(false);
@@ -4474,6 +4778,12 @@ function init() {
     if (hashInit.action) {
       setTimeout(() => dispatchHashAction(hashInit), 0);
     }
+  } else if (!state.skipIntro) {
+    // Show First-Launch App Introduction Screen while silently preloading target cut behind it
+    const initialCut = state.savedLastCut > 1 ? state.savedLastCut : 1;
+    state.introPendingFirstCut = true;
+    goToCut(initialCut, { preserveLastCut: true, skipReadMark: true, skipSave: true, skipHash: true });
+    openIntroScreen();
   } else if (state.savedLastCut > 1) {
     // Non-destructive initial preview: do NOT overwrite savedLastCut or auto-mark cut 1 as read!
     state.resumePending = true;

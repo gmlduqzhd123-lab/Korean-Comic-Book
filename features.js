@@ -562,6 +562,7 @@
     }
     el.menuHomeView.classList.toggle("active-item", state.homeOpen);
     updateWebtoonDock();
+    if (typeof updateFullscreenUI === "function") updateFullscreenUI();
     if (!opts.silent) {
       showToast(state.homeOpen ? "표지 · 11화 책장 홈을 열었어요 📚" : "만화 보기로 돌아왔어요");
     }
@@ -1412,6 +1413,7 @@
       if (typeof data.wtSeamless === "boolean") state.wtSeamless = data.wtSeamless;
       if (["narrow", "normal", "wide", "full"].includes(data.wtWidth)) state.wtWidth = data.wtWidth;
       if (typeof data.wtAutoAppend === "boolean") state.wtAutoAppend = data.wtAutoAppend;
+      if (typeof data.skipIntro === "boolean") state.skipIntro = data.skipIntro;
     }
 
     syncReadingSettingControls();
@@ -1494,7 +1496,8 @@
       spreadMode: state.spreadMode,
       wtSeamless: state.wtSeamless,
       wtWidth: state.wtWidth,
-      wtAutoAppend: state.wtAutoAppend
+      wtAutoAppend: state.wtAutoAppend,
+      skipIntro: state.skipIntro
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);

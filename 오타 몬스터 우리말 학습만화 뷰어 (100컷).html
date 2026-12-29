@@ -5071,6 +5071,419 @@ mark.search-hl {
   flex-wrap: wrap;
 }
 
+/* ==========================================================================
+   Wave 9: True Cross-Browser Fullscreen Mode & First-Launch App Intro Screen
+   ========================================================================== */
+.fullscreen-hud {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 62;
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px 5px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.35);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+body.app-fullscreen:not(.immersive) .fullscreen-hud {
+  display: inline-flex;
+  animation: popIn 0.16s ease-out;
+}
+
+.fs-hud-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: #E2E8F0;
+  padding-right: 4px;
+  white-space: nowrap;
+}
+
+.fs-hud-btn {
+  border: none;
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  height: 28px;
+  min-width: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s, transform 0.1s;
+  white-space: nowrap;
+}
+
+.fs-hud-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.fs-hud-btn:active {
+  transform: scale(0.96);
+}
+
+.fs-hud-btn.active {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+.fs-hud-btn.fs-hud-exit {
+  background: rgba(239, 68, 68, 0.88);
+  padding: 0 11px;
+}
+
+.fs-hud-btn.fs-hud-exit:hover {
+  background: #EF4444;
+}
+
+body.app-fullscreen .progress-rail,
+body.app-fullscreen .topbar,
+body.app-fullscreen .sidebar,
+body.app-fullscreen .sidebar-backdrop,
+body.app-fullscreen .banner-bar,
+body.app-fullscreen .class-game-bar,
+body.app-fullscreen .slide-meta-bar,
+body.app-fullscreen .note-drawer,
+body.app-fullscreen .bottombar {
+  display: none !important;
+}
+
+body.app-fullscreen .app,
+body.app-fullscreen .main,
+body.app-fullscreen .stage,
+body.app-fullscreen .slide-view {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+}
+
+body.app-fullscreen .canvas-area {
+  padding: 8px 12px;
+}
+
+body.app-fullscreen .img-frame {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+body.app-fullscreen .webtoon-view {
+  padding-top: 56px;
+}
+
+@media (max-width: 760px) {
+  .fs-hud-spread {
+    display: none !important;
+  }
+
+  body.app-fullscreen .canvas-area {
+    padding: 0;
+  }
+
+  .fullscreen-hud {
+    top: 8px;
+    right: 8px;
+    padding: 4px 5px 4px 10px;
+    gap: 4px;
+  }
+
+  .fs-hud-label {
+    font-size: 11px;
+  }
+}
+
+/* First-Launch App Introduction / Welcome Screen */
+.intro-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background:
+    radial-gradient(circle at 12% 14%, rgba(37, 99, 235, 0.16), transparent 44%),
+    radial-gradient(circle at 88% 82%, rgba(16, 185, 129, 0.16), transparent 46%),
+    var(--bg);
+}
+
+.intro-screen.show {
+  display: flex;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.intro-card {
+  width: 100%;
+  max-width: 880px;
+  margin: auto;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 26px;
+  box-shadow: var(--shadow-lg);
+  padding: 24px 26px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.intro-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.intro-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.intro-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.intro-brand-name {
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.intro-brand-sub {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.intro-hero {
+  display: grid;
+  grid-template-columns: 270px 1fr;
+  gap: 22px;
+  align-items: center;
+}
+
+.intro-visual {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  background: var(--surface-canvas);
+  box-shadow: var(--shadow-md);
+  aspect-ratio: 4 / 3;
+}
+
+.intro-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.intro-visual-badge {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.84);
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 800;
+  backdrop-filter: blur(6px);
+}
+
+.intro-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.intro-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.intro-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 29px;
+  font-weight: 400;
+  line-height: 1.28;
+  color: var(--ink);
+}
+
+.intro-desc {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+
+.intro-progress-row {
+  display: none;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.intro-progress-row.show {
+  display: flex;
+}
+
+.intro-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.intro-cta-primary {
+  height: 44px;
+  padding: 0 20px;
+  font-size: 14.5px;
+  font-weight: 900;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.24);
+}
+
+.intro-cta-row .nav-btn-mobile {
+  height: 44px;
+  padding: 0 15px;
+  font-size: 13.5px;
+}
+
+.intro-features {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.intro-feat-card {
+  background: var(--surface-soft);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.intro-feat-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.intro-feat-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.intro-feat-desc {
+  font-size: 11.8px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.intro-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+.intro-skip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  user-select: none;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.intro-skip-label input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+@media (max-width: 780px) {
+  .intro-screen {
+    padding: 10px;
+    align-items: flex-start;
+  }
+
+  .intro-card {
+    padding: 16px 16px 14px;
+    border-radius: 20px;
+    gap: 14px;
+  }
+
+  .intro-hero {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .intro-visual {
+    max-width: 340px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .intro-title {
+    font-size: 23px;
+  }
+
+  .intro-desc {
+    font-size: 13px;
+  }
+
+  .intro-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .intro-cta-row {
+    flex-direction: column;
+  }
+
+  .intro-cta-row .nav-btn-mobile {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 /* Print Styles for Certificate & Multi-Page A4 Study Sheet (no clipping, hides overlays, exact colors) */
 @media print {
   body,
@@ -5088,6 +5501,8 @@ mark.search-hl {
   .blue-light-overlay,
   .immersive-hud,
   .immersive-progress-rail,
+  .fullscreen-hud,
+  .intro-screen,
   .toast,
   .wt-float-dock,
   .spotlight-overlay,
@@ -5185,6 +5600,13 @@ mark.search-hl {
 </div>
 <div class="immersive-progress-rail" id="immersiveProgressRail" aria-hidden="true">
   <div class="immersive-progress-fill" id="immersiveProgressFill"></div>
+</div>
+<div class="fullscreen-hud" id="fullscreenHud" aria-label="전체화면 컨트롤">
+  <span class="fs-hud-label" id="fsHudLabel">1화 · 001 / 100</span>
+  <button class="fs-hud-btn" id="btnFsPrev" type="button" title="이전 컷 (←)" aria-label="이전 컷">←</button>
+  <button class="fs-hud-btn" id="btnFsNext" type="button" title="다음 컷 (→)" aria-label="다음 컷">→</button>
+  <button class="fs-hud-btn fs-hud-spread" id="btnFsSpread" type="button" title="양면 펼침 보기 (S)" aria-pressed="false">양면</button>
+  <button class="fs-hud-btn fs-hud-exit" id="btnFsExit" type="button" title="전체화면 종료 (Esc / F)">✕ 종료</button>
 </div>
 <div class="app" id="app">
   <div class="progress-rail" title="전체 읽기 진행률" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressRail">
@@ -5285,6 +5707,10 @@ mark.search-hl {
               <span>몰입 모드 (메뉴 숨기기) <span class="kbd-hint">I</span><span class="rs-toggle-desc">상·하단 바를 숨겨 만화에 집중</span></span>
               <input type="checkbox" class="rs-switch" id="chkImmersiveMode">
             </label>
+            <label class="rs-toggle-row">
+              <span>전체화면으로 크게 보기 <span class="kbd-hint">F</span><span class="rs-toggle-desc">화면 가득 만화만 띄워 집중 감상</span></span>
+              <input type="checkbox" class="rs-switch" id="chkFullscreenMode">
+            </label>
           </div>
 
           <div class="rs-section">
@@ -5326,8 +5752,9 @@ mark.search-hl {
       <button class="icon-btn icon-only desktop-only-btn" id="btnThemeToggle" type="button" title="테마 순환 (라이트 → 세피아 → 다크)" aria-label="화면 테마 전환" aria-pressed="false">
         <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
-      <button class="icon-btn icon-only desktop-only-btn" id="btnFullscreen" type="button" title="전체화면 (F)" aria-label="전체화면 전환" aria-pressed="false">
+      <button class="icon-btn" id="btnFullscreen" type="button" title="전체화면 켜기/끄기 (F)" aria-label="전체화면 전환" aria-pressed="false">
         <svg id="fsIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        <span class="btn-label btn-label-lg" id="fsBtnLabel">전체화면</span>
       </button>
 
       <div class="more-menu-wrap">
@@ -5374,8 +5801,8 @@ mark.search-hl {
           <button class="popover-item mobile-only-item" id="menuThemeToggle" type="button" role="menuitem">
             <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>테마 순환 (라이트·세피아·다크)</span>
           </button>
-          <button class="popover-item mobile-only-item" id="menuFullscreen" type="button" role="menuitem">
-            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>전체화면</span>
+          <button class="popover-item" id="menuFullscreen" type="button" role="menuitem">
+            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg><span id="menuFullscreenText">전체화면 보기</span></span>
             <span class="kbd-hint">F</span>
           </button>
           <button class="popover-item" id="menuImmersive" type="button" role="menuitem">
@@ -5391,6 +5818,9 @@ mark.search-hl {
           </button>
           <div class="popover-sep"></div>
           <div class="popover-section-label">보상 · 관리</div>
+          <button class="popover-item" id="menuAppIntro" type="button" role="menuitem">
+            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>앱 소개 화면 보기</span>
+          </button>
           <button class="popover-item" id="menuCertOpen" type="button" role="menuitem">
             <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>말끝 수호대 임명장</span>
           </button>
@@ -5540,6 +5970,9 @@ mark.search-hl {
             </button>
             <button class="icon-btn compact icon-only" id="btnBookmark" type="button" title="즐겨찾기 (B)" aria-label="즐겨찾기" aria-pressed="false">
               <svg id="bmIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6-5.4-2.8-5.4 2.8 1-6-4.4-4.3 6.1-.9z"/></svg>
+            </button>
+            <button class="icon-btn compact icon-only" id="btnSlideFullscreen" type="button" title="전체화면으로 크게 보기 (F)" aria-label="전체화면으로 크게 보기" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
             </button>
             <button class="icon-btn compact icon-only desktop-only-btn" id="btnShareCut" type="button" title="현재 컷 링크 복사" aria-label="현재 컷 링크 복사">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -5972,6 +6405,73 @@ mark.search-hl {
       </div>
     </div>
     <div class="modal-body" id="flashBody"></div>
+  </div>
+</div>
+
+<!-- 12. First-Launch App Introduction / Welcome Screen -->
+<div class="intro-screen" id="appIntroScreen" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+  <div class="intro-card">
+    <div class="intro-top">
+      <div class="intro-brand">
+        <span class="brand-badge" aria-hidden="true">오</span>
+        <div class="intro-brand-text">
+          <span class="intro-brand-name">오타 몬스터 우리말 학습만화</span>
+          <span class="intro-brand-sub">11화 완결 · 100컷 · 오프라인 PWA 지원</span>
+        </div>
+      </div>
+      <button class="icon-btn compact" id="btnIntroClose" type="button" aria-label="소개 화면 닫고 만화 보기">✕ 바로 보기</button>
+    </div>
+
+    <div class="intro-hero">
+      <div class="intro-visual">
+        <img id="introCoverImg" src="cuts/001.webp" alt="오타 몬스터 우리말 학습만화 대표 장면" onerror="this.onerror=null;this.src='og-image.jpg'">
+        <span class="intro-visual-badge">✨ 11가지 맞춤법 · 100컷 학습만화</span>
+      </div>
+      <div class="intro-copy">
+        <span class="intro-eyebrow">📖 초등 · 중등 우리말 맞춤법 학습 앱</span>
+        <h2 class="intro-title" id="introTitle">오타 몬스터를 물리치고<br>우리말 수호대가 되어 보세요!</h2>
+        <p class="intro-desc">
+          ‘낫다 vs 낳다’, ‘금세 vs 금새’, ‘어떻게 vs 어떡해’처럼 자주 헷갈리는 우리말 맞춤법과 띄어쓰기 11가지를 100컷 만화와 퀴즈·받아쓰기로 쉽고 재미있게 익힐 수 있어요.
+        </p>
+        <div class="intro-progress-row" id="introProgressRow" aria-live="polite"></div>
+        <div class="intro-cta-row">
+          <button class="nav-btn-mobile intro-cta-primary" id="btnIntroStart" type="button">▶ 만화 읽기 시작하기</button>
+          <button class="nav-btn-mobile mint" id="btnIntroFullscreen" type="button">⛶ 전체화면으로 시작</button>
+          <button class="nav-btn-mobile secondary" id="btnIntroBookcase" type="button">📚 11화 책장 · 오늘의 3문제</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="intro-features" aria-label="앱 주요 기능 소개">
+      <div class="intro-feat-card">
+        <span class="intro-feat-icon" aria-hidden="true">📖</span>
+        <div class="intro-feat-title">편안한 만화 뷰어</div>
+        <div class="intro-feat-desc">슬라이드·양면(2컷)·웹툰·전체화면과 라이트·세피아·다크 눈 보호 테마</div>
+      </div>
+      <div class="intro-feat-card">
+        <span class="intro-feat-icon" aria-hidden="true">💡</span>
+        <div class="intro-feat-title">11화 비법 &amp; 암기 카드</div>
+        <div class="intro-feat-desc">1줄 핵심 규칙, O/X 비교 예문 우리말 음성 듣기(TTS), 스와이프 암기 카드</div>
+      </div>
+      <div class="intro-feat-card">
+        <span class="intro-feat-icon" aria-hidden="true">⚡</span>
+        <div class="intro-feat-title">정화 퀴즈 &amp; 받아쓰기</div>
+        <div class="intro-feat-desc">객관식 33문항·마법 연필 받아쓰기 22문항·오늘의 3문제·오답 집중 복습</div>
+      </div>
+      <div class="intro-feat-card">
+        <span class="intro-feat-icon" aria-hidden="true">🏫</span>
+        <div class="intro-feat-title">교실 수업 &amp; 임명장</div>
+        <div class="intro-feat-desc">판서·말풍선 가림막·조명·학급 점수판·A4 학습지·말끝 수호대 임명장</div>
+      </div>
+    </div>
+
+    <div class="intro-footer">
+      <label class="intro-skip-label">
+        <input type="checkbox" id="chkIntroSkip">
+        <span>다음 실행부터 이 소개 화면 건너뛰기</span>
+      </label>
+      <span>© 2026 엽쌤 · 언제든 메뉴(⋯)에서 다시 볼 수 있어요</span>
+    </div>
   </div>
 </div>
 
@@ -6715,6 +7215,10 @@ const state = {
   sfxEnabled: false,
   loupeActive: false,
   homeOpen: false,
+  introOpen: false,
+  introPendingFirstCut: false,
+  skipIntro: false,
+  isFullscreen: false,
   immersive: false,
   tapNav: true,
   wheelNav: true,
@@ -6909,6 +7413,7 @@ function loadState() {
       if (typeof data.wtAutoAppend === "boolean") state.wtAutoAppend = data.wtAutoAppend;
       if (typeof data.studentName === "string") state.studentName = data.studentName;
       if (typeof data.celebratedAllRead === "boolean") state.celebratedAllRead = data.celebratedAllRead;
+      if (typeof data.skipIntro === "boolean") state.skipIntro = data.skipIntro;
     }
   } catch (e) {}
 }
@@ -6938,7 +7443,8 @@ function saveState(opts = {}) {
     wtWidth: state.wtWidth,
     wtAutoAppend: state.wtAutoAppend,
     studentName: state.studentName,
-    celebratedAllRead: state.celebratedAllRead
+    celebratedAllRead: state.celebratedAllRead,
+    skipIntro: state.skipIntro
   };
   try {
     localStorage.setItem(STORAGE_KEY_V2, JSON.stringify({
@@ -6968,6 +7474,12 @@ const el = {
   immersiveHudText: document.getElementById("immersiveHudText"),
   btnImmersiveExit: document.getElementById("btnImmersiveExit"),
   immersiveProgressFill: document.getElementById("immersiveProgressFill"),
+  fullscreenHud: document.getElementById("fullscreenHud"),
+  fsHudLabel: document.getElementById("fsHudLabel"),
+  btnFsPrev: document.getElementById("btnFsPrev"),
+  btnFsNext: document.getElementById("btnFsNext"),
+  btnFsSpread: document.getElementById("btnFsSpread"),
+  btnFsExit: document.getElementById("btnFsExit"),
   app: document.getElementById("app"),
   progressRail: document.getElementById("progressRail"),
   progressFill: document.getElementById("progressFill"),
@@ -7003,6 +7515,7 @@ const el = {
   chkWheelNav: document.getElementById("chkWheelNav"),
   chkLoupeMode: document.getElementById("chkLoupeMode"),
   chkImmersiveMode: document.getElementById("chkImmersiveMode"),
+  chkFullscreenMode: document.getElementById("chkFullscreenMode"),
   rsWtWidthVal: document.getElementById("rsWtWidthVal"),
   rsWtWidthGroup: document.getElementById("rsWtWidthGroup"),
   chkWtSeamless: document.getElementById("chkWtSeamless"),
@@ -7018,6 +7531,7 @@ const el = {
   themeIcon: document.getElementById("themeIcon"),
   btnFullscreen: document.getElementById("btnFullscreen"),
   fsIcon: document.getElementById("fsIcon"),
+  fsBtnLabel: document.getElementById("fsBtnLabel"),
   btnMoreMenu: document.getElementById("btnMoreMenu"),
   morePopover: document.getElementById("morePopover"),
   menuHomeView: document.getElementById("menuHomeView"),
@@ -7031,8 +7545,10 @@ const el = {
   menuPresenter: document.getElementById("menuPresenter"),
   menuThemeToggle: document.getElementById("menuThemeToggle"),
   menuFullscreen: document.getElementById("menuFullscreen"),
+  menuFullscreenText: document.getElementById("menuFullscreenText"),
   menuImmersive: document.getElementById("menuImmersive"),
   menuSpreadMode: document.getElementById("menuSpreadMode"),
+  menuAppIntro: document.getElementById("menuAppIntro"),
   menuCertOpen: document.getElementById("menuCertOpen"),
   menuAutoplay: document.getElementById("menuAutoplay"),
   menuAutoplayText: document.getElementById("menuAutoplayText"),
@@ -7086,6 +7602,7 @@ const el = {
   btnDrawToggle: document.getElementById("btnDrawToggle"),
   btnBookmark: document.getElementById("btnBookmark"),
   bmIcon: document.getElementById("bmIcon"),
+  btnSlideFullscreen: document.getElementById("btnSlideFullscreen"),
   btnShareCut: document.getElementById("btnShareCut"),
   btnOpenOriginal: document.getElementById("btnOpenOriginal"),
 
@@ -7238,6 +7755,16 @@ const el = {
   flashEpSelect: document.getElementById("flashEpSelect"),
   flashBody: document.getElementById("flashBody"),
   btnFlashClose: document.getElementById("btnFlashClose"),
+
+  // App Intro Screen
+  appIntroScreen: document.getElementById("appIntroScreen"),
+  introCoverImg: document.getElementById("introCoverImg"),
+  introProgressRow: document.getElementById("introProgressRow"),
+  btnIntroStart: document.getElementById("btnIntroStart"),
+  btnIntroFullscreen: document.getElementById("btnIntroFullscreen"),
+  btnIntroBookcase: document.getElementById("btnIntroBookcase"),
+  btnIntroClose: document.getElementById("btnIntroClose"),
+  chkIntroSkip: document.getElementById("chkIntroSkip"),
 
   // Toast
   toast: document.getElementById("toast"),
@@ -7472,6 +7999,7 @@ function updateImmersiveHud() {
   if (el.immersiveProgressFill) {
     el.immersiveProgressFill.style.width = `${Math.round((rightmost / TOTAL_CUTS) * 100)}%`;
   }
+  if (typeof updateFullscreenUI === "function") updateFullscreenUI();
 }
 
 function setImmersive(on, silent = false) {
@@ -7571,6 +8099,7 @@ function syncReadingSettingControls() {
   el.chkWheelNav.checked = state.wheelNav;
   el.chkLoupeMode.checked = state.loupeActive;
   el.chkImmersiveMode.checked = state.immersive;
+  if (el.chkFullscreenMode) el.chkFullscreenMode.checked = state.isFullscreen;
   el.menuImmersive.classList.toggle("active-item", state.immersive);
   el.chkSfxEnabled.checked = state.sfxEnabled;
   if (el.btnDrawPersist) {
@@ -7580,13 +8109,13 @@ function syncReadingSettingControls() {
 }
 
 // --------------------------------------------------------------------------
-// Screen Wake Lock (Keep classroom / autoplay / timer screen awake gracefully)
+// Screen Wake Lock (Keep classroom / autoplay / timer / fullscreen screen awake gracefully)
 // --------------------------------------------------------------------------
 let wakeLockSentinel = null;
 
 function syncWakeLock() {
   if (!("wakeLock" in navigator) || !navigator.wakeLock) return;
-  const shouldHold = !document.hidden && (state.presenter || state.autoplayActive || state.timerRunning);
+  const shouldHold = !document.hidden && (state.presenter || state.autoplayActive || state.timerRunning || state.isFullscreen);
   if (shouldHold) {
     if (wakeLockSentinel) return;
     navigator.wakeLock.request("screen").then(sentinel => {
@@ -8935,6 +9464,7 @@ function setMode(mode, opts = {}) {
   if (window.otaHooks && window.otaHooks.onModeChanged) {
     window.otaHooks.onModeChanged(mode);
   }
+  if (typeof updateFullscreenUI === "function") updateFullscreenUI();
 }
 
 // --------------------------------------------------------------------------
@@ -9744,29 +10274,232 @@ function toggleAutoplay() {
 }
 
 // --------------------------------------------------------------------------
-// Fullscreen Toggle (with Icon & State Sync)
+// Cross-Browser Fullscreen Mode (Native Fullscreen API + Full-Viewport Fallback)
 // --------------------------------------------------------------------------
+let enteredNativeFullscreen = false;
+let nativeFullscreenEnteredAt = 0;
+
+function getNativeFullscreenEl() {
+  return document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement || null;
+}
+
+function requestNativeFullscreen(target) {
+  try {
+    if (target.requestFullscreen) return target.requestFullscreen();
+    if (target.webkitRequestFullscreen) return Promise.resolve(target.webkitRequestFullscreen());
+    if (target.msRequestFullscreen) return Promise.resolve(target.msRequestFullscreen());
+  } catch (e) {}
+  return null;
+}
+
+function exitNativeFullscreen() {
+  try {
+    if (document.exitFullscreen) return document.exitFullscreen();
+    if (document.webkitExitFullscreen) return Promise.resolve(document.webkitExitFullscreen());
+    if (document.msExitFullscreen) return Promise.resolve(document.msExitFullscreen());
+  } catch (e) {}
+  return null;
+}
+
 function updateFullscreenUI() {
-  const isFs = Boolean(document.fullscreenElement);
-  el.btnFullscreen.classList.toggle("active", isFs);
-  el.btnFullscreen.setAttribute("aria-pressed", String(isFs));
-  el.menuFullscreen.classList.toggle("active-item", isFs);
-  el.fsIcon.innerHTML = isFs
-    ? '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>'
-    : '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>';
+  const isFs = Boolean(state.isFullscreen);
+  document.body.classList.toggle("app-fullscreen", isFs);
+  if (el.btnFullscreen) {
+    el.btnFullscreen.classList.toggle("active", isFs);
+    el.btnFullscreen.setAttribute("aria-pressed", String(isFs));
+  }
+  if (el.fsBtnLabel) {
+    el.fsBtnLabel.textContent = isFs ? "축소" : "전체화면";
+  }
+  if (el.btnSlideFullscreen) {
+    el.btnSlideFullscreen.classList.toggle("active", isFs);
+    el.btnSlideFullscreen.setAttribute("aria-pressed", String(isFs));
+  }
+  if (el.chkFullscreenMode) {
+    el.chkFullscreenMode.checked = isFs;
+  }
+  if (el.menuFullscreen) {
+    el.menuFullscreen.classList.toggle("active-item", isFs);
+  }
+  if (el.menuFullscreenText) {
+    el.menuFullscreenText.textContent = isFs ? "전체화면 종료" : "전체화면 보기";
+  }
+  if (el.fsIcon) {
+    el.fsIcon.innerHTML = isFs
+      ? '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>'
+      : '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>';
+  }
+  if (el.fsHudLabel) {
+    const cut = getCutByNum(state.currentNum);
+    const ep = getEpById(cut.ep);
+    if (state.homeOpen) {
+      el.fsHudLabel.textContent = "표지 · 11화 책장";
+    } else if (state.mode === "webtoon") {
+      el.fsHudLabel.textContent = `웹툰 · ${ep.label} ${pad3(state.currentNum)}컷`;
+    } else if (isSpreadActive() && state.spreadRightCutNum) {
+      el.fsHudLabel.textContent = `${ep.label} · ${pad3(state.currentNum)}~${pad3(state.spreadRightCutNum)} / ${TOTAL_CUTS}`;
+    } else {
+      el.fsHudLabel.textContent = `${ep.label} · ${pad3(state.currentNum)} / ${TOTAL_CUTS}`;
+    }
+  }
+  const showSlideCtrls = state.mode === "slide" && !state.homeOpen;
+  if (el.btnFsPrev) el.btnFsPrev.style.display = showSlideCtrls ? "inline-flex" : "none";
+  if (el.btnFsNext) el.btnFsNext.style.display = showSlideCtrls ? "inline-flex" : "none";
+  if (el.btnFsSpread) {
+    el.btnFsSpread.style.display = showSlideCtrls ? "inline-flex" : "none";
+    el.btnFsSpread.classList.toggle("active", Boolean(state.spreadMode));
+    el.btnFsSpread.setAttribute("aria-pressed", String(Boolean(state.spreadMode)));
+  }
+}
+
+function setFullscreen(on, opts = {}) {
+  const next = Boolean(on);
+  state.isFullscreen = next;
+  if (next) {
+    closeMoreMenu();
+    closeReadSettings();
+    if (isMobile() && !el.sidebar.classList.contains("collapsed")) setSidebarOpen(false);
+    updateFullscreenUI();
+    syncWakeLock();
+    if (!getNativeFullscreenEl()) {
+      const req = requestNativeFullscreen(document.documentElement);
+      if (req && typeof req.then === "function") {
+        req.then(() => {
+          if (getNativeFullscreenEl()) {
+            enteredNativeFullscreen = true;
+            nativeFullscreenEnteredAt = Date.now();
+          }
+        }).catch(() => {
+          // Graceful full-viewport fallback when browser/iOS Safari blocks native fullscreen
+          enteredNativeFullscreen = false;
+        });
+      }
+    }
+    if (!opts.silent) showToast("⛶ 전체화면 모드를 켰어요 (Esc 또는 F로 종료)");
+  } else {
+    enteredNativeFullscreen = false;
+    nativeFullscreenEnteredAt = 0;
+    updateFullscreenUI();
+    syncWakeLock();
+    if (getNativeFullscreenEl()) {
+      const ex = exitNativeFullscreen();
+      if (ex && typeof ex.catch === "function") ex.catch(() => {});
+    }
+    if (!opts.silent) showToast("전체화면 모드를 종료했어요");
+  }
+  requestAnimationFrame(() => {
+    clampPan();
+    applyTransform();
+    resizeDrawCanvas(true);
+  });
 }
 
 function toggleFullscreen() {
-  if (!document.fullscreenElement) {
-    if (el.app.requestFullscreen) {
-      el.app.requestFullscreen().catch(() => {
-        showToast("이 브라우저에서는 전체화면을 지원하지 않아요. 수업 모드를 활용해 보세요!");
+  setFullscreen(!state.isFullscreen);
+}
+
+function handleNativeFullscreenChange() {
+  const nativeEl = getNativeFullscreenEl();
+  if (nativeEl) {
+    enteredNativeFullscreen = true;
+    nativeFullscreenEnteredAt = Date.now();
+    if (!state.isFullscreen) {
+      state.isFullscreen = true;
+      updateFullscreenUI();
+      syncWakeLock();
+      requestAnimationFrame(() => {
+        clampPan();
+        applyTransform();
+        resizeDrawCanvas(true);
       });
-    } else {
-      showToast("전체화면 대신 수업 모드로 크게 볼 수 있어요!");
     }
-  } else {
-    document.exitFullscreen().catch(() => {});
+  } else if (enteredNativeFullscreen) {
+    const heldMs = Date.now() - nativeFullscreenEnteredAt;
+    enteredNativeFullscreen = false;
+    nativeFullscreenEnteredAt = 0;
+    // Only sync-exit app fullscreen if native fullscreen actually held (avoid immediate bounce in webviews/headless browsers)
+    if (heldMs >= 650 && state.isFullscreen) {
+      setFullscreen(false, { silent: true });
+    }
+  }
+}
+
+// --------------------------------------------------------------------------
+// First-Launch App Introduction / Welcome Screen (#appIntroScreen)
+// --------------------------------------------------------------------------
+function openIntroScreen() {
+  if (!el.appIntroScreen) return;
+  closeMoreMenu();
+  closeReadSettings();
+
+  const targetCut = state.savedLastCut > 1 ? state.savedLastCut : state.currentNum;
+  const cutObj = getCutByNum(targetCut);
+  const epObj = getEpById(cutObj.ep);
+  const readCount = state.readSet.size;
+  const clearedEps = EPISODES.filter(ep => {
+    const rec = state.quizPassed[ep.id];
+    return rec && rec.best >= rec.total;
+  }).length;
+  const hasProgress = readCount > 0 || state.savedLastCut > 1 || clearedEps > 0;
+
+  if (el.introCoverImg) {
+    const cands = getOrderedImageCandidates(CUTS[0].id, 600, false);
+    const fb = cands[1] ? cands[1].url : "og-image.jpg";
+    el.introCoverImg.onerror = () => {
+      el.introCoverImg.onerror = null;
+      el.introCoverImg.src = fb;
+    };
+    el.introCoverImg.src = cands[0].url;
+  }
+
+  if (el.btnIntroStart) {
+    el.btnIntroStart.textContent = hasProgress
+      ? `▶ 이어서 읽기 (${epObj.label} ${pad3(targetCut)}컷)`
+      : "▶ 만화 읽기 시작하기";
+  }
+
+  if (el.introProgressRow) {
+    if (hasProgress) {
+      const today = getLocalDateKey(0);
+      const yesterday = getLocalDateKey(-1);
+      const st = state.studyStreak || {};
+      const streakDays = (st.lastDate === today || st.lastDate === yesterday) ? Math.max(0, st.count || 0) : 0;
+      el.introProgressRow.innerHTML = [
+        streakDays > 0 ? `<span class="home-stat-pill streak-pill">🔥 연속 ${streakDays}일</span>` : "",
+        `<span class="home-stat-pill">📖 읽음 ${readCount} / ${TOTAL_CUTS}컷</span>`,
+        `<span class="home-stat-pill">✨ 정화 ${clearedEps} / ${EPISODES.length}화</span>`
+      ].filter(Boolean).join("");
+      el.introProgressRow.classList.add("show");
+    } else {
+      el.introProgressRow.innerHTML = "";
+      el.introProgressRow.classList.remove("show");
+    }
+  }
+
+  if (el.chkIntroSkip) {
+    el.chkIntroSkip.checked = Boolean(state.skipIntro);
+  }
+
+  state.introOpen = true;
+  el.appIntroScreen.classList.add("show");
+  el.appIntroScreen.scrollTop = 0;
+  setTimeout(() => {
+    if (el.btnIntroStart) el.btnIntroStart.focus();
+  }, 30);
+}
+
+function closeIntroScreen(opts = {}) {
+  if (!el.appIntroScreen) return;
+  const wasPending = state.introPendingFirstCut;
+  state.introOpen = false;
+  state.introPendingFirstCut = false;
+  el.appIntroScreen.classList.remove("show");
+
+  if (!opts.skipStartCut && (wasPending || typeof opts.targetCut === "number")) {
+    const target = typeof opts.targetCut === "number"
+      ? opts.targetCut
+      : (state.savedLastCut > 1 ? state.savedLastCut : state.currentNum);
+    goToCut(target);
   }
 }
 
@@ -9821,7 +10554,59 @@ function bindEvents() {
   });
   el.btnThemeToggle.addEventListener("click", e => { blurIfMouseClick(e); toggleTheme(); });
   el.btnFullscreen.addEventListener("click", e => { blurIfMouseClick(e); toggleFullscreen(); });
-  document.addEventListener("fullscreenchange", updateFullscreenUI);
+  if (el.btnSlideFullscreen) {
+    el.btnSlideFullscreen.addEventListener("click", e => { blurIfMouseClick(e); toggleFullscreen(); });
+  }
+  if (el.btnFsPrev) el.btnFsPrev.addEventListener("click", () => stepCut(-1));
+  if (el.btnFsNext) el.btnFsNext.addEventListener("click", () => stepCut(1));
+  if (el.btnFsSpread) el.btnFsSpread.addEventListener("click", () => setSpreadMode(!state.spreadMode));
+  if (el.btnFsExit) el.btnFsExit.addEventListener("click", () => setFullscreen(false));
+  document.addEventListener("fullscreenchange", handleNativeFullscreenChange);
+  document.addEventListener("webkitfullscreenchange", handleNativeFullscreenChange);
+
+  // First-Launch App Introduction Screen controls
+  if (el.btnIntroStart) {
+    el.btnIntroStart.addEventListener("click", () => {
+      const target = state.savedLastCut > 1 ? state.savedLastCut : 1;
+      closeIntroScreen({ targetCut: target });
+    });
+  }
+  if (el.btnIntroFullscreen) {
+    el.btnIntroFullscreen.addEventListener("click", () => {
+      const target = state.savedLastCut > 1 ? state.savedLastCut : 1;
+      closeIntroScreen({ targetCut: target });
+      setFullscreen(true);
+    });
+  }
+  if (el.btnIntroBookcase) {
+    el.btnIntroBookcase.addEventListener("click", () => {
+      closeIntroScreen({ skipStartCut: true });
+      if (window.otaHooks && window.otaHooks.setHomeOpen) {
+        window.otaHooks.setHomeOpen(true, { silent: true });
+      }
+    });
+  }
+  if (el.btnIntroClose) {
+    el.btnIntroClose.addEventListener("click", () => {
+      const target = state.savedLastCut > 1 ? state.savedLastCut : 1;
+      closeIntroScreen({ targetCut: target });
+    });
+  }
+  if (el.chkIntroSkip) {
+    el.chkIntroSkip.addEventListener("change", () => {
+      state.skipIntro = el.chkIntroSkip.checked;
+      saveState({ preserveLastCut: state.resumePending || state.introPendingFirstCut });
+      showToast(state.skipIntro ? "다음 실행부터 바로 만화 화면을 열어요" : "다음 실행에도 앱 소개 화면을 보여드려요");
+    });
+  }
+  if (el.appIntroScreen) {
+    el.appIntroScreen.addEventListener("click", e => {
+      if (e.target === el.appIntroScreen) {
+        const target = state.savedLastCut > 1 ? state.savedLastCut : 1;
+        closeIntroScreen({ targetCut: target });
+      }
+    });
+  }
 
   // Immersive HUD exit
   el.btnImmersiveExit.addEventListener("click", () => setImmersive(false));
@@ -9862,6 +10647,9 @@ function bindEvents() {
     showToast(state.wheelNav ? "마우스 휠 컷 넘김을 켰어요" : "마우스 휠 컷 넘김을 껐어요");
   });
   el.chkImmersiveMode.addEventListener("change", () => setImmersive(el.chkImmersiveMode.checked));
+  if (el.chkFullscreenMode) {
+    el.chkFullscreenMode.addEventListener("change", () => setFullscreen(el.chkFullscreenMode.checked));
+  }
 
   el.rsWtWidthGroup.addEventListener("click", e => {
     const btn = e.target.closest("[data-wt-width]");
@@ -9929,6 +10717,9 @@ function bindEvents() {
   el.menuFullscreen.addEventListener("click", () => { closeMoreMenu(); toggleFullscreen(); });
   el.menuImmersive.addEventListener("click", () => { closeMoreMenu(); setImmersive(!state.immersive); });
   el.menuSpreadMode.addEventListener("click", () => { closeMoreMenu(); setSpreadMode(!state.spreadMode); });
+  if (el.menuAppIntro) {
+    el.menuAppIntro.addEventListener("click", () => { closeMoreMenu(); openIntroScreen(); });
+  }
   el.menuCertOpen.addEventListener("click", () => { closeMoreMenu(); openCertModal(); });
   el.menuAutoplay.addEventListener("click", () => { closeMoreMenu(); toggleAutoplay(); });
   el.menuCopyLink.addEventListener("click", () => { closeMoreMenu(); copyCurrentCutLink(); });
@@ -10582,6 +11373,7 @@ function bindEvents() {
     state.savedLastCut = 1;
     state.celebratedAllRead = false;
     state.reviewMode = false;
+    state.skipIntro = false;
     redrawStrokes();
     updateDrawRedoBtn();
     if (window.otaHooks && window.otaHooks.onClassroomReset) window.otaHooks.onClassroomReset();
@@ -10596,6 +11388,15 @@ function bindEvents() {
   document.addEventListener("keydown", e => {
     // 앱 설치·QR 창이 떠 있으면 만화 단축키를 쓰지 않는다
     if (document.querySelector(".yq-back, .ysi-back")) return;
+
+    // First-Launch App Introduction Screen keyboard handling
+    if (state.introOpen) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeIntroScreen({ targetCut: state.savedLastCut > 1 ? state.savedLastCut : 1 });
+      }
+      return;
+    }
 
     // Modal Focus Trap on Tab
     const openM = getOpenModal();
@@ -10625,6 +11426,7 @@ function bindEvents() {
       if (state.drawActive) { setDrawMode(false); return; }
       if (state.homeOpen && window.otaHooks && window.otaHooks.setHomeOpen) { window.otaHooks.setHomeOpen(false); return; }
       if (isMobile() && !el.sidebar.classList.contains("collapsed")) { setSidebarOpen(false); return; }
+      if (state.isFullscreen) { setFullscreen(false); return; }
       if (state.immersive) { setImmersive(false); return; }
       if (state.autoplayActive) { stopAutoplay(); showToast("자동 넘김을 중지했어요"); return; }
       if (state.presenter) { setPresenter(false); showToast("수업 모드를 종료했어요"); return; }
@@ -10999,6 +11801,7 @@ function bindEvents() {
   window.addEventListener("hashchange", () => {
     const parsed = parseHash();
     if (!parsed) return;
+    if (state.introOpen) closeIntroScreen({ skipStartCut: true });
     if (parsed.mode && parsed.mode !== state.mode) {
       setMode(parsed.mode, { skipGoTo: true });
     }
@@ -11078,6 +11881,7 @@ function init() {
   syncReadingSettingControls();
   initStaticBindings();
   bindEvents();
+  updateFullscreenUI();
   registerServiceWorker();
 
   if (isMobile()) setSidebarOpen(false);
@@ -11098,6 +11902,12 @@ function init() {
     if (hashInit.action) {
       setTimeout(() => dispatchHashAction(hashInit), 0);
     }
+  } else if (!state.skipIntro) {
+    // Show First-Launch App Introduction Screen while silently preloading target cut behind it
+    const initialCut = state.savedLastCut > 1 ? state.savedLastCut : 1;
+    state.introPendingFirstCut = true;
+    goToCut(initialCut, { preserveLastCut: true, skipReadMark: true, skipSave: true, skipHash: true });
+    openIntroScreen();
   } else if (state.savedLastCut > 1) {
     // Non-destructive initial preview: do NOT overwrite savedLastCut or auto-mark cut 1 as read!
     state.resumePending = true;
@@ -11678,6 +12488,7 @@ init();
     }
     el.menuHomeView.classList.toggle("active-item", state.homeOpen);
     updateWebtoonDock();
+    if (typeof updateFullscreenUI === "function") updateFullscreenUI();
     if (!opts.silent) {
       showToast(state.homeOpen ? "표지 · 11화 책장 홈을 열었어요 📚" : "만화 보기로 돌아왔어요");
     }
@@ -12528,6 +13339,7 @@ init();
       if (typeof data.wtSeamless === "boolean") state.wtSeamless = data.wtSeamless;
       if (["narrow", "normal", "wide", "full"].includes(data.wtWidth)) state.wtWidth = data.wtWidth;
       if (typeof data.wtAutoAppend === "boolean") state.wtAutoAppend = data.wtAutoAppend;
+      if (typeof data.skipIntro === "boolean") state.skipIntro = data.skipIntro;
     }
 
     syncReadingSettingControls();
@@ -12610,7 +13422,8 @@ init();
       spreadMode: state.spreadMode,
       wtSeamless: state.wtSeamless,
       wtWidth: state.wtWidth,
-      wtAutoAppend: state.wtAutoAppend
+      wtAutoAppend: state.wtAutoAppend,
+      skipIntro: state.skipIntro
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);

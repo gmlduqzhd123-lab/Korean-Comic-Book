@@ -5046,6 +5046,419 @@ mark.search-hl {
   flex-wrap: wrap;
 }
 
+/* ==========================================================================
+   Wave 9: True Cross-Browser Fullscreen Mode & First-Launch App Intro Screen
+   ========================================================================== */
+.fullscreen-hud {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 62;
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px 5px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.35);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+body.app-fullscreen:not(.immersive) .fullscreen-hud {
+  display: inline-flex;
+  animation: popIn 0.16s ease-out;
+}
+
+.fs-hud-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: #E2E8F0;
+  padding-right: 4px;
+  white-space: nowrap;
+}
+
+.fs-hud-btn {
+  border: none;
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  height: 28px;
+  min-width: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s, transform 0.1s;
+  white-space: nowrap;
+}
+
+.fs-hud-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.fs-hud-btn:active {
+  transform: scale(0.96);
+}
+
+.fs-hud-btn.active {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+.fs-hud-btn.fs-hud-exit {
+  background: rgba(239, 68, 68, 0.88);
+  padding: 0 11px;
+}
+
+.fs-hud-btn.fs-hud-exit:hover {
+  background: #EF4444;
+}
+
+body.app-fullscreen .progress-rail,
+body.app-fullscreen .topbar,
+body.app-fullscreen .sidebar,
+body.app-fullscreen .sidebar-backdrop,
+body.app-fullscreen .banner-bar,
+body.app-fullscreen .class-game-bar,
+body.app-fullscreen .slide-meta-bar,
+body.app-fullscreen .note-drawer,
+body.app-fullscreen .bottombar {
+  display: none !important;
+}
+
+body.app-fullscreen .app,
+body.app-fullscreen .main,
+body.app-fullscreen .stage,
+body.app-fullscreen .slide-view {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+}
+
+body.app-fullscreen .canvas-area {
+  padding: 8px 12px;
+}
+
+body.app-fullscreen .img-frame {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+body.app-fullscreen .webtoon-view {
+  padding-top: 56px;
+}
+
+@media (max-width: 760px) {
+  .fs-hud-spread {
+    display: none !important;
+  }
+
+  body.app-fullscreen .canvas-area {
+    padding: 0;
+  }
+
+  .fullscreen-hud {
+    top: 8px;
+    right: 8px;
+    padding: 4px 5px 4px 10px;
+    gap: 4px;
+  }
+
+  .fs-hud-label {
+    font-size: 11px;
+  }
+}
+
+/* First-Launch App Introduction / Welcome Screen */
+.intro-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background:
+    radial-gradient(circle at 12% 14%, rgba(37, 99, 235, 0.16), transparent 44%),
+    radial-gradient(circle at 88% 82%, rgba(16, 185, 129, 0.16), transparent 46%),
+    var(--bg);
+}
+
+.intro-screen.show {
+  display: flex;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.intro-card {
+  width: 100%;
+  max-width: 880px;
+  margin: auto;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 26px;
+  box-shadow: var(--shadow-lg);
+  padding: 24px 26px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.intro-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.intro-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.intro-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.intro-brand-name {
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.intro-brand-sub {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.intro-hero {
+  display: grid;
+  grid-template-columns: 270px 1fr;
+  gap: 22px;
+  align-items: center;
+}
+
+.intro-visual {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  background: var(--surface-canvas);
+  box-shadow: var(--shadow-md);
+  aspect-ratio: 4 / 3;
+}
+
+.intro-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.intro-visual-badge {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.84);
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 800;
+  backdrop-filter: blur(6px);
+}
+
+.intro-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.intro-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.intro-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 29px;
+  font-weight: 400;
+  line-height: 1.28;
+  color: var(--ink);
+}
+
+.intro-desc {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+
+.intro-progress-row {
+  display: none;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.intro-progress-row.show {
+  display: flex;
+}
+
+.intro-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.intro-cta-primary {
+  height: 44px;
+  padding: 0 20px;
+  font-size: 14.5px;
+  font-weight: 900;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.24);
+}
+
+.intro-cta-row .nav-btn-mobile {
+  height: 44px;
+  padding: 0 15px;
+  font-size: 13.5px;
+}
+
+.intro-features {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.intro-feat-card {
+  background: var(--surface-soft);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.intro-feat-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.intro-feat-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.intro-feat-desc {
+  font-size: 11.8px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.intro-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+.intro-skip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  user-select: none;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.intro-skip-label input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+@media (max-width: 780px) {
+  .intro-screen {
+    padding: 10px;
+    align-items: flex-start;
+  }
+
+  .intro-card {
+    padding: 16px 16px 14px;
+    border-radius: 20px;
+    gap: 14px;
+  }
+
+  .intro-hero {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .intro-visual {
+    max-width: 340px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .intro-title {
+    font-size: 23px;
+  }
+
+  .intro-desc {
+    font-size: 13px;
+  }
+
+  .intro-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .intro-cta-row {
+    flex-direction: column;
+  }
+
+  .intro-cta-row .nav-btn-mobile {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 /* Print Styles for Certificate & Multi-Page A4 Study Sheet (no clipping, hides overlays, exact colors) */
 @media print {
   body,
@@ -5063,6 +5476,8 @@ mark.search-hl {
   .blue-light-overlay,
   .immersive-hud,
   .immersive-progress-rail,
+  .fullscreen-hud,
+  .intro-screen,
   .toast,
   .wt-float-dock,
   .spotlight-overlay,
