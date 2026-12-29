@@ -4242,7 +4242,7 @@ body.immersive .immersive-progress-rail {
   padding: 0 6px;
 }
 
-/* Classroom Spotlight Overlay */
+/* Classroom Spotlight Overlay (supports dynamic radius --sr) */
 .spotlight-overlay {
   position: absolute;
   inset: 0;
@@ -4252,13 +4252,214 @@ body.immersive .immersive-progress-rail {
   touch-action: none;
   --sx: 50%;
   --sy: 45%;
-  background: radial-gradient(circle 140px at var(--sx) var(--sy), rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 64%, rgba(8, 13, 25, 0.8) 100%);
+  --sr: 140px;
+  background: radial-gradient(circle var(--sr, 140px) at var(--sx) var(--sy), rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 64%, rgba(8, 13, 25, 0.8) 100%);
 }
 
 .spotlight-overlay.active {
   display: block;
   pointer-events: auto;
   cursor: crosshair;
+}
+
+/* Zoom-synced draw & mask transitions */
+.draw-canvas,
+.mask-layer {
+  transform-origin: center center;
+  transition: transform 0.14s ease;
+}
+
+.draw-canvas.dragging,
+.mask-layer.dragging {
+  transition: none;
+}
+
+/* Search Keyword Highlighting */
+mark.search-hl {
+  background: rgba(250, 204, 21, 0.48);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.cut-info-match {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--primary);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Quiz Choice Keyboard Number Badge */
+.quiz-key-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-strong);
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--ink-muted);
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+/* Webtoon Card Per-Cut Inline Memo Drawer */
+.wt-note-row {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--border);
+}
+
+.wt-note-row.show {
+  display: flex;
+}
+
+.wt-note-input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.wt-note-input:focus {
+  border-color: var(--primary);
+  outline: none;
+}
+
+/* Focused Episode Study Sheet Extras */
+.sheet-ep-banner {
+  background: #EFF6FF;
+  border: 1.5px solid #93C5FD;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.sheet-ep-banner-rule {
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: #1E3A8A;
+  margin-bottom: 4px;
+}
+
+.sheet-ep-banner-desc {
+  font-size: 12.5px;
+  color: #374151;
+  font-weight: 600;
+  margin: 0;
+}
+
+.sheet-write-line {
+  display: inline-block;
+  min-width: 150px;
+  border-bottom: 1.5px solid #374151;
+  margin-left: 8px;
+  height: 16px;
+  vertical-align: baseline;
+}
+
+/* Official Red Seal Stamp on Certificate Preview */
+.cert-paper {
+  position: relative;
+}
+
+.cert-stamp-seal {
+  position: absolute;
+  right: 22px;
+  bottom: 18px;
+  width: 66px;
+  height: 66px;
+  border: 2.5px solid #DC2626;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #DC2626;
+  font-family: var(--font-display);
+  font-size: 13px;
+  line-height: 1.15;
+  transform: rotate(-7deg);
+  opacity: 0.88;
+  background: rgba(254, 242, 242, 0.55);
+  box-shadow: inset 0 0 0 2px rgba(220, 38, 38, 0.25);
+  pointer-events: none;
+}
+
+/* Classroom Random Student Picker Modal */
+.picker-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1.5px solid var(--border);
+  margin-bottom: 14px;
+}
+
+.picker-stage {
+  text-align: center;
+  padding: 22px 12px;
+  border-radius: 18px;
+  background: var(--primary-soft);
+  border: 2px solid var(--primary);
+  margin-bottom: 14px;
+}
+
+.picker-num-display {
+  font-family: var(--font-display);
+  font-size: 64px;
+  line-height: 1.1;
+  color: var(--primary);
+}
+
+.picker-sub-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--primary-ink);
+  margin-top: 4px;
+}
+
+.picker-history {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  min-height: 28px;
+}
+
+.picker-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.picker-pill.latest {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
 }
 
 /* Classroom 5-Second Large Countdown Overlay */
@@ -4489,6 +4690,8 @@ body.immersive .immersive-progress-rail {
     page-break-inside: avoid;
   }
 }
+
+
 </style>
 </head>
 <body>
@@ -4526,7 +4729,8 @@ body.immersive .immersive-progress-rail {
       </div>
     </div>
 
-    <div class="topbar-right">      <button class="icon-btn desktop-only-btn" id="btnStudyTip" type="button" title="현재 화 맞춤법 핵심 비법 (T)">
+    <div class="topbar-right">
+      <button class="icon-btn desktop-only-btn" id="btnStudyTip" type="button" title="현재 화 맞춤법 핵심 비법 (T)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
         <span class="btn-label btn-label-lg">비법</span>
       </button>
@@ -4727,7 +4931,7 @@ body.immersive .immersive-progress-rail {
       <div class="sidebar-header">
         <div class="search-box">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input type="text" class="search-input" id="searchInput" placeholder="컷 번호, 주제, 키워드, 메모 검색...">
+          <input type="text" class="search-input" id="searchInput" placeholder="컷 번호, 주제, 몬스터, 비법, 메모 검색...">
           <button class="search-clear" id="searchClear" type="button" aria-label="검색 지우기">×</button>
         </div>
         <div class="sidebar-tabs" role="tablist">
@@ -4802,6 +5006,7 @@ body.immersive .immersive-progress-rail {
             <button class="icon-btn compact" id="btnClassTimerReset" type="button">초기화</button>
             <button class="icon-btn compact active" id="btnClassBigTimer" type="button" title="마지막 5초 대형 카운트다운 표시" aria-pressed="true">큰 숫자</button>
           </div>
+          <button class="icon-btn compact" id="btnClassPicker" type="button" title="발표 학생 번호 랜덤 뽑기">🎲 뽑기</button>
           <button class="icon-btn compact" id="btnClassScoreReset" type="button" title="점수 초기화">점수 리셋</button>
           <button class="icon-btn compact" id="btnClassGameClose" type="button" title="점수판 닫기">닫기</button>
         </div>
@@ -4951,6 +5156,7 @@ body.immersive .immersive-progress-rail {
               <span class="draw-sep"></span>
               <button class="icon-btn compact" id="btnDrawMaskTool" type="button" title="드래그해 말풍선 가림막 만들기 (클릭해 공개)" aria-pressed="false">■ 가림막</button>
               <button class="icon-btn compact" id="btnDrawSpotlight" type="button" title="주변을 어둡게 해 말풍선만 밝게 비추기" aria-pressed="false">🔦 조명</button>
+              <button class="icon-btn compact" id="btnDrawSpotSize" type="button" title="조명 크기 변경 (마우스 휠로도 조절 가능)" style="display:none;">크기: 보통</button>
               <button class="icon-btn compact active" id="btnDrawPersist" type="button" title="컷 이동 후 돌아와도 판서·가림막 유지" aria-pressed="true">컷별 유지</button>
               <button class="icon-btn compact" id="btnDrawUndo" type="button" title="실행 취소">되돌리기</button>
               <button class="icon-btn compact" id="btnDrawClear" type="button" title="이 컷 판서·가림막 지우기">지우기</button>
@@ -5170,6 +5376,7 @@ body.immersive .immersive-progress-rail {
     <div class="modal-head" style="flex-wrap:wrap;">
       <h3 id="sheetModalTitle">📄 11화 우리말 맞춤법 핵심 요약 학습지</h3>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <select class="ep-select" id="sheetScopeSelect" aria-label="학습지 범위 선택" style="max-width:195px;height:32px;font-size:12px;"></select>
         <div class="seg-group" id="sheetModeGroup" role="tablist" aria-label="학습지 출력 유형">
           <button class="seg-btn active" data-sheet-mode="student" type="button" role="tab" aria-selected="true">학생용</button>
           <button class="seg-btn" data-sheet-mode="teacher" type="button" role="tab" aria-selected="false">교사용 (정답 포함)</button>
@@ -5201,8 +5408,8 @@ body.immersive .immersive-progress-rail {
       </div>
 
       <div class="backup-section" style="margin-bottom:0;">
-        <h4>2. JSON 파일로 전체 백업 / 복원 (메모 포함)</h4>
-        <p>컷별 메모, 임명장 이름, 읽기 설정까지 모두 파일로 저장해 안전하게 보관할 수 있어요.</p>
+        <h4>2. JSON 파일로 전체 백업 / 복원 (메모·판서·가림막 포함)</h4>
+        <p>컷별 메모, 수업 판서·말풍선 가림막, 팀 점수, 임명장 이름, 읽기 설정까지 모두 파일로 저장해 안전하게 보관할 수 있어요.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <button class="nav-btn-mobile mint" id="btnExportJson" type="button">⬇ 백업 파일 저장 (.json)</button>
           <label class="nav-btn-mobile secondary" style="cursor:pointer;">
@@ -5215,11 +5422,43 @@ body.immersive .immersive-progress-rail {
   </div>
 </div>
 
+<!-- 10. Classroom Random Student Picker Modal -->
+<div class="modal-overlay" id="pickerModal" role="dialog" aria-modal="true" aria-labelledby="pickerModalTitle">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <h3 id="pickerModalTitle">🎲 발표자 번호 랜덤 뽑기</h3>
+      <button class="icon-btn compact" id="btnPickerClose" type="button">닫기</button>
+    </div>
+    <div class="modal-body">
+      <div class="picker-controls-row">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;">
+          <span>학급 인원 (1 ~</span>
+          <input type="number" class="jump-input" id="pickerMaxNum" min="2" max="60" value="28" style="width:58px;" aria-label="학급 인원 수">
+          <span>번)</span>
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;cursor:pointer;">
+          <input type="checkbox" id="chkPickerNoRepeat" checked>
+          <span>중복 제외</span>
+        </label>
+      </div>
+      <div class="picker-stage">
+        <div class="picker-num-display" id="pickerResultDisplay">?</div>
+        <div class="picker-sub-label" id="pickerSubLabel">버튼을 눌러 발표할 학생 번호를 뽑아 보세요!</div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <button class="nav-btn-mobile" id="btnPickerRoll" type="button" style="flex:1;min-width:140px;">🎲 번호 뽑기!</button>
+        <button class="nav-btn-mobile secondary" id="btnPickerReset" type="button">기록 초기화</button>
+      </div>
+      <div style="margin-top:12px;font-size:12px;font-weight:800;color:var(--ink-muted);">이미 뽑힌 번호</div>
+      <div class="picker-history" id="pickerHistoryList"></div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite">
   <span id="toastText"></span>
   <button class="toast-action" id="toastAction" type="button" style="display:none;"></button>
 </div>
-
 <script>
 // 오타 몬스터 우리말 학습만화 (100컷) 통합 데이터
 // 11개 에피소드, 100개 컷(구글 드라이브 원본 ID 유지), 맞춤법 핵심 비법, 정화 퀴즈
@@ -5887,6 +6126,22 @@ function escapeHtml(s) {
   }[m]));
 }
 
+function escapeRegex(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function highlightMatch(text, query) {
+  const safe = escapeHtml(text);
+  const q = String(query || "").trim();
+  if (!q) return safe;
+  try {
+    const re = new RegExp(`(${escapeRegex(escapeHtml(q))})`, "gi");
+    return safe.replace(re, '<mark class="search-hl">$1</mark>');
+  } catch (e) {
+    return safe;
+  }
+}
+
 function getEpById(epId) {
   return EPISODES.find(e => e.id === epId) || EPISODES[0];
 }
@@ -5900,13 +6155,9 @@ function getDriveViewUrl(fileId) {
   return `https://drive.google.com/file/d/${fileId}/view?usp=drivesdk`;
 }
 
-function getDefaultImageWidth() {
-  return state.imgQuality === "saver" ? 800 : 1600;
-}
-
 // 앱 안의 그림(cuts/)을 먼저 쓰고, 불러오지 못할 때만 구글 드라이브 원본을 차례로 시도한다.
-function getOrderedImageCandidates(fileId, width = null, bustCache = false) {
-  const w = width || getDefaultImageWidth();
+function getOrderedImageCandidates(fileId, width = 1600, bustCache = false) {
+  const w = width || 1600;
   const cb = bustCache ? Date.now() : "";
   const cut = CUTS.find(c => c.id === fileId);
   const useSmall = w <= 480;
@@ -5937,7 +6188,6 @@ const state = {
   theme: "light", // "light" | "sepia" | "dark"
   brightness: 100, // 55..100
   blueLight: false,
-  imgQuality: "high", // "high" | "saver"
   sfxEnabled: false,
   loupeActive: false,
   homeOpen: false,
@@ -5984,7 +6234,8 @@ const state = {
     scoreA: 0,
     scoreB: 0,
     timerPreset: 15,
-    bigTimer: true
+    bigTimer: true,
+    pickerMax: 28
   },
 
   // Slideshow Autoplay
@@ -6060,11 +6311,13 @@ function loadState() {
         if (typeof data.classGame.scoreB === "number" && data.classGame.scoreB >= 0) state.classGame.scoreB = data.classGame.scoreB;
         if ([10, 15, 30, 60].includes(data.classGame.timerPreset)) state.classGame.timerPreset = data.classGame.timerPreset;
         if (typeof data.classGame.bigTimer === "boolean") state.classGame.bigTimer = data.classGame.bigTimer;
+        if (typeof data.classGame.pickerMax === "number") {
+          state.classGame.pickerMax = Math.max(2, Math.min(60, Math.round(data.classGame.pickerMax)));
+        }
       }
       if (data.theme === "dark" || data.theme === "light" || data.theme === "sepia") state.theme = data.theme;
       if (typeof data.brightness === "number" && data.brightness >= 55 && data.brightness <= 100) state.brightness = data.brightness;
       if (typeof data.blueLight === "boolean") state.blueLight = data.blueLight;
-      if (data.imgQuality === "high" || data.imgQuality === "saver") state.imgQuality = data.imgQuality;
       if (typeof data.sfxEnabled === "boolean") state.sfxEnabled = data.sfxEnabled;
       if (typeof data.tapNav === "boolean") state.tapNav = data.tapNav;
       if (typeof data.wheelNav === "boolean") state.wheelNav = data.wheelNav;
@@ -6095,7 +6348,6 @@ function saveState(opts = {}) {
       theme: state.theme,
       brightness: state.brightness,
       blueLight: state.blueLight,
-      imgQuality: state.imgQuality,
       sfxEnabled: state.sfxEnabled,
       tapNav: state.tapNav,
       wheelNav: state.wheelNav,
@@ -6214,6 +6466,7 @@ const el = {
   btnExitReview: document.getElementById("btnExitReview"),
   classGameBar: document.getElementById("classGameBar"),
   btnClassBigTimer: document.getElementById("btnClassBigTimer"),
+  btnClassPicker: document.getElementById("btnClassPicker"),
   timerBigPopup: document.getElementById("timerBigPopup"),
   homeView: document.getElementById("homeView"),
 
@@ -6269,6 +6522,7 @@ const el = {
   drawToolbar: document.getElementById("drawToolbar"),
   btnDrawMaskTool: document.getElementById("btnDrawMaskTool"),
   btnDrawSpotlight: document.getElementById("btnDrawSpotlight"),
+  btnDrawSpotSize: document.getElementById("btnDrawSpotSize"),
   btnDrawPersist: document.getElementById("btnDrawPersist"),
   btnDrawUndo: document.getElementById("btnDrawUndo"),
   btnDrawClear: document.getElementById("btnDrawClear"),
@@ -6346,6 +6600,7 @@ const el = {
   btnBestiaryClose: document.getElementById("btnBestiaryClose"),
 
   sheetModal: document.getElementById("sheetModal"),
+  sheetScopeSelect: document.getElementById("sheetScopeSelect"),
   sheetModeGroup: document.getElementById("sheetModeGroup"),
   sheetBody: document.getElementById("sheetBody"),
   btnPrintSheet: document.getElementById("btnPrintSheet"),
@@ -6358,6 +6613,16 @@ const el = {
   btnApplySyncCode: document.getElementById("btnApplySyncCode"),
   btnExportJson: document.getElementById("btnExportJson"),
   inputImportJson: document.getElementById("inputImportJson"),
+
+  pickerModal: document.getElementById("pickerModal"),
+  btnPickerClose: document.getElementById("btnPickerClose"),
+  pickerMaxNum: document.getElementById("pickerMaxNum"),
+  chkPickerNoRepeat: document.getElementById("chkPickerNoRepeat"),
+  pickerResultDisplay: document.getElementById("pickerResultDisplay"),
+  pickerSubLabel: document.getElementById("pickerSubLabel"),
+  btnPickerRoll: document.getElementById("btnPickerRoll"),
+  btnPickerReset: document.getElementById("btnPickerReset"),
+  pickerHistoryList: document.getElementById("pickerHistoryList"),
 
   // Toast
   toast: document.getElementById("toast"),
@@ -6400,7 +6665,8 @@ const ALL_MODALS = [
   el.resetModal,
   el.bestiaryModal,
   el.sheetModal,
-  el.backupModal
+  el.backupModal,
+  el.pickerModal
 ];
 let lastFocusedBeforeModal = null;
 
@@ -6548,7 +6814,7 @@ function preloadCurrentEpisode() {
   const epCuts = CUTS.filter(c => c.ep === ep.id);
   let loaded = 0;
   epCuts.forEach(c => {
-    const key = `${c.num}-${state.imgQuality}`;
+    const key = String(c.num);
     preloadCache.add(key);
     const img = new Image();
     img.onload = () => {
@@ -6852,14 +7118,15 @@ function updateProgressUI() {
 }
 
 function renderSidebar() {
-  const q = state.searchQuery.trim().toLowerCase();
+  const rawQ = state.searchQuery.trim();
+  const q = rawQ.toLowerCase();
   el.searchClear.style.display = q ? "block" : "none";
 
   if (q) {
     const matches = CUTS.filter(c => {
       const ep = getEpById(c.ep);
       const note = state.notes[c.num] || "";
-      const hay = `${c.num} ${pad3(c.num)} ${c.title} ${c.file} ${ep.label} ${ep.topic} ${note}`.toLowerCase();
+      const hay = `${c.num} ${pad3(c.num)} ${c.title} ${c.file} ${ep.label} ${ep.topic} ${ep.monster} ${ep.ruleBadge} ${ep.summary} ${note}`.toLowerCase();
       return hay.includes(q);
     });
     if (!matches.length) {
@@ -6871,12 +7138,17 @@ function renderSidebar() {
       const active = c.num === state.currentNum ? "active" : "";
       const star = state.bookmarks.has(c.num) ? " ★" : "";
       const note = state.notes[c.num];
+      const monsterRule = `${ep.monster} · ${ep.ruleBadge}`;
+      const matchMeta = monsterRule.toLowerCase().includes(q)
+        ? monsterRule
+        : (ep.summary && ep.summary.toLowerCase().includes(q) ? ep.summary : "");
       return `<button class="search-result-item ${active}" type="button" data-cut="${c.num}">
         <span class="cut-pill">${pad3(c.num)}</span>
         <div class="cut-info">
-          <div class="cut-info-title">${escapeHtml(c.title)}${star}</div>
-          <div class="cut-info-ep">${ep.label} · ${escapeHtml(ep.topic)}</div>
-          ${note ? `<div class="cut-info-note">✎ ${escapeHtml(note)}</div>` : ""}
+          <div class="cut-info-title">${highlightMatch(c.title, rawQ)}${star}</div>
+          <div class="cut-info-ep">${ep.label} · ${highlightMatch(ep.topic, rawQ)}</div>
+          ${matchMeta ? `<div class="cut-info-match">💡 ${highlightMatch(matchMeta, rawQ)}</div>` : ""}
+          ${note ? `<div class="cut-info-note">✎ ${highlightMatch(note, rawQ)}</div>` : ""}
         </div>
       </button>`;
     }).join("");
@@ -7009,8 +7281,17 @@ function clampPan() {
   state.panY = Math.max(-maxY, Math.min(maxY, state.panY));
 }
 
+function setStageDragging(on) {
+  el.spreadStage.classList.toggle("dragging", on);
+  if (el.drawCanvas) el.drawCanvas.classList.toggle("dragging", on);
+  if (el.maskLayer) el.maskLayer.classList.toggle("dragging", on);
+}
+
 function applyTransform() {
-  el.spreadStage.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+  const tf = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+  el.spreadStage.style.transform = tf;
+  if (el.drawCanvas) el.drawCanvas.style.transform = tf;
+  if (el.maskLayer) el.maskLayer.style.transform = tf;
   const pct = Math.round(state.zoom * 100);
   el.zoomLabel.textContent = `${pct}%`;
   el.zoomFloatText.textContent = `${pct}%`;
@@ -7135,7 +7416,7 @@ const preloadCache = new Set();
 function preloadAdjacent(num) {
   [num + 1, num + 2, num + 3, num - 1].forEach(n => {
     if (n < 1 || n > TOTAL_CUTS) return;
-    const key = `${n}-${state.imgQuality}`;
+    const key = String(n);
     if (preloadCache.has(key)) return;
     preloadCache.add(key);
     const img = new Image();
@@ -7711,6 +7992,7 @@ function buildWebtoonEpisodeBlockHtml(ep, isAppended, scrollToCutNum = null) {
 
   const cardsHtml = epCuts.map(c => {
     const bmOn = state.bookmarks.has(c.num);
+    const note = state.notes[c.num] || "";
     const driveUrl = getDriveViewUrl(c.id);
     const isCurrent = c.num === (scrollToCutNum || state.currentNum);
     const eager = !isAppended && (scrollToCutNum ? c.num <= scrollToCutNum + 1 : c.num <= ep.start + 2);
@@ -7722,9 +8004,15 @@ function buildWebtoonEpisodeBlockHtml(ep, isAppended, scrollToCutNum = null) {
           <span class="wt-card-title ${hideT ? "masked" : ""}" data-title-cut="${c.num}" data-revealed="0">${hideT ? "🔒 제목 숨김 (클릭해 확인)" : escapeHtml(c.title)}</span>
         </div>
         <div style="display:flex;gap:5px;flex-shrink:0;">
+          <button class="icon-btn compact ${note ? "active" : ""}" type="button" data-wt-note="${c.num}" aria-label="${pad3(c.num)}컷 메모">✎ 메모</button>
           <button class="icon-btn compact ${bmOn ? "accent-active" : ""}" type="button" data-wt-bm="${c.num}">${bmOn ? "★ 저장됨" : "☆ 즐겨찾기"}</button>
           <a class="icon-btn compact" href="${driveUrl}" target="_blank" rel="noopener noreferrer">원본 ↗</a>
         </div>
+      </div>
+      <div class="wt-note-row ${note ? "show" : ""}" id="wt-note-row-${c.num}">
+        <span style="font-size:12px;font-weight:800;color:var(--primary);white-space:nowrap;">✎ 메모</span>
+        <input type="text" class="wt-note-input" data-wt-note-input="${c.num}" maxlength="140" value="${escapeHtml(note)}" placeholder="이 컷에 대한 한 줄 메모 (자동 저장)">
+        <button class="icon-btn compact" type="button" data-wt-note-clear="${c.num}">지우기</button>
       </div>
       <div class="wt-img-wrap" data-wt-tap-immersive="1">
         <span class="wt-seamless-badge">${pad3(c.num)}컷</span>
@@ -7891,7 +8179,8 @@ function renderGridEpFilterPills() {
 }
 
 function renderGridModalBody() {
-  const q = state.gridSearch.trim().toLowerCase();
+  const rawQ = state.gridSearch.trim();
+  const q = rawQ.toLowerCase();
   const targetEps = state.gridEpFilter === "all"
     ? EPISODES
     : EPISODES.filter(ep => String(ep.id) === String(state.gridEpFilter));
@@ -7904,7 +8193,7 @@ function renderGridModalBody() {
       if (state.gridStatusFilter === "noted" && !state.notes[c.num]) return false;
       if (q) {
         const note = state.notes[c.num] || "";
-        const hay = `${c.num} ${pad3(c.num)} ${c.title} ${c.file} ${ep.label} ${ep.topic} ${note}`.toLowerCase();
+        const hay = `${c.num} ${pad3(c.num)} ${c.title} ${c.file} ${ep.label} ${ep.topic} ${ep.monster} ${ep.ruleBadge} ${ep.summary} ${note}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -7933,7 +8222,7 @@ function renderGridModalBody() {
           <span class="grid-card-num">${pad3(c.num)}컷</span>
           <span class="grid-card-icons">${memo}${bm}</span>
         </div>
-        <div class="grid-card-title">${escapeHtml(c.title)}</div>
+        <div class="grid-card-title">${highlightMatch(c.title, rawQ)}</div>
         <div class="grid-card-foot">
           <span class="${isRead ? "grid-card-read" : "grid-card-unread"}">${isRead ? "✓ 읽음" : "안 읽음"}</span>
         </div>
@@ -7942,7 +8231,7 @@ function renderGridModalBody() {
 
     return `<section class="grid-ep-section">
       <div class="grid-ep-heading">
-        <h4>${ep.label} · ${escapeHtml(ep.topic)} ${quizClear ? `<span class="ep-quiz-badge">★ 정화 완료</span>` : ""}</h4>
+        <h4>${ep.label} · ${highlightMatch(ep.topic, rawQ)} ${quizClear ? `<span class="ep-quiz-badge">★ 정화 완료</span>` : ""}</h4>
         <span class="grid-ep-stats">${readInEp}/${totalInEp} 읽음</span>
       </div>
       <div class="grid-cards">${cardsHtml}</div>
@@ -8202,7 +8491,7 @@ function renderQuizStep() {
       <p class="quiz-q-text">${escapeHtml(q.q)}</p>
     </div>
     <div class="quiz-choices" id="quizChoices">
-      ${q.choices.map((ch, idx) => `<button class="quiz-choice-btn" type="button" data-choice="${idx}">${escapeHtml(ch)}</button>`).join("")}
+      ${q.choices.map((ch, idx) => `<button class="quiz-choice-btn" type="button" data-choice="${idx}"><span class="quiz-key-badge">${idx + 1}</span>${escapeHtml(ch)}</button>`).join("")}
     </div>
     <div class="quiz-feedback" id="quizFeedback"></div>
     <div style="display:flex;justify-content:flex-end;">
@@ -8251,11 +8540,23 @@ function renderQuizStep() {
     s.answered = false;
     renderQuizStep();
   });
+
+  if (el.quizModal.classList.contains("show")) {
+    const firstChoice = choicesWrap.querySelector(".quiz-choice-btn");
+    if (firstChoice) setTimeout(() => firstChoice.focus(), 20);
+  }
 }
 
 function openQuizModal(modeKey = `ep-${getCutByNum(state.currentNum).ep}`) {
   startQuizSession(modeKey);
   openModal(el.quizModal);
+  if (state.quizType !== "dictation") {
+    setTimeout(() => {
+      const firstChoice = el.quizBody.querySelector(".quiz-choice-btn");
+      if (firstChoice) firstChoice.focus();
+      else if (el.btnQuizClose) el.btnQuizClose.focus();
+    }, 30);
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -8304,6 +8605,7 @@ function renderCertModal() {
         <span class="cert-stat-pill">⭐ 몬스터 정화 ${clearedEps} / ${EPISODES.length}화</span>
       </div>
       <div class="cert-seal">${escapeHtml(todayStr)} · 말끝 수호대 본부 (말끄미 대장)</div>
+      <div class="cert-stamp-seal" aria-hidden="true"><span>말끝</span><span>수호대장</span><span>印</span></div>
     </div>
 
     <div class="cert-controls">
@@ -8333,7 +8635,13 @@ function renderCertModal() {
   document.getElementById("btnCertDownload").addEventListener("click", () => downloadCertificatePng(readCount, clearedEps, todayStr));
 }
 
-function downloadCertificatePng(readCount, clearedEps, todayStr) {
+async function downloadCertificatePng(readCount, clearedEps, todayStr) {
+  try {
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
+  } catch (e) {}
+
   const canvas = document.createElement("canvas");
   canvas.width = 1200;
   canvas.height = 840;
@@ -8412,10 +8720,31 @@ function downloadCertificatePng(readCount, clearedEps, todayStr) {
   ctx.font = "800 24px 'Noto Sans KR', sans-serif";
   ctx.fillText(`만화 읽음 ${readCount}/${TOTAL_CUTS}컷   ·   몬스터 정화 ${clearedEps}/${EPISODES.length}화`, 600, 651);
 
-  // Footer seal
+  // Footer seal text
   ctx.fillStyle = "#6B7280";
   ctx.font = "700 22px 'Noto Sans KR', sans-serif";
   ctx.fillText(`${todayStr} · 말끝 수호대 본부 (말끄미 대장)`, 600, 738);
+
+  // Official Red Seal Stamp (말끝 수호대장 印)
+  ctx.save();
+  ctx.translate(1035, 695);
+  ctx.rotate(-0.11);
+  ctx.fillStyle = "rgba(220, 38, 38, 0.08)";
+  ctx.fillRect(-52, -52, 104, 104);
+  ctx.strokeStyle = "#DC2626";
+  ctx.lineWidth = 5;
+  ctx.strokeRect(-52, -52, 104, 104);
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-44, -44, 88, 88);
+  ctx.fillStyle = "#DC2626";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "900 21px 'Jua', 'Noto Sans KR', sans-serif";
+  ctx.fillText("말끝", 0, -25);
+  ctx.fillText("수호대장", 0, 1);
+  ctx.font = "900 24px 'Noto Sans KR', serif";
+  ctx.fillText("印", 0, 29);
+  ctx.restore();
 
   const link = document.createElement("a");
   link.download = `말끝수호대_임명장_${name}.png`;
@@ -9002,6 +9331,41 @@ function bindEvents() {
     const bmBtn = e.target.closest("[data-wt-bm]");
     if (bmBtn) { toggleBookmark(parseInt(bmBtn.dataset.wtBm, 10)); return; }
 
+    const noteBtn = e.target.closest("[data-wt-note]");
+    if (noteBtn) {
+      const cutNum = parseInt(noteBtn.dataset.wtNote, 10);
+      const row = document.getElementById(`wt-note-row-${cutNum}`);
+      if (row) {
+        const opening = !row.classList.contains("show");
+        row.classList.toggle("show", opening);
+        if (opening) {
+          const inp = row.querySelector(`[data-wt-note-input="${cutNum}"]`);
+          if (inp) inp.focus();
+        }
+      }
+      return;
+    }
+
+    const noteClearBtn = e.target.closest("[data-wt-note-clear]");
+    if (noteClearBtn) {
+      const cutNum = parseInt(noteClearBtn.dataset.wtNoteClear, 10);
+      delete state.notes[cutNum];
+      const row = document.getElementById(`wt-note-row-${cutNum}`);
+      const inp = row ? row.querySelector(`[data-wt-note-input="${cutNum}"]`) : null;
+      if (inp) inp.value = "";
+      if (row) row.classList.remove("show");
+      const toggleBtn = el.webtoonView.querySelector(`[data-wt-note="${cutNum}"]`);
+      if (toggleBtn) toggleBtn.classList.remove("active");
+      if (cutNum === state.currentNum) {
+        el.noteInput.value = "";
+        updateNoteUI();
+      }
+      saveState({ preserveLastCut: state.resumePending });
+      renderSidebar();
+      showToast(`${pad3(cutNum)}컷 메모를 지웠어요`);
+      return;
+    }
+
     const retryBtn = e.target.closest("[data-wt-retry]");
     if (retryBtn) {
       const card = document.getElementById(`wt-cut-${retryBtn.dataset.wtRetry}`);
@@ -9035,11 +9399,28 @@ function bindEvents() {
       return;
     }
 
-    // Tapping a comic image area in Webtoon mode toggles Immersive UI cleanly
+    // Tapping a comic image area in Webtoon mode toggles Immersive UI cleanly (respects state.tapNav)
     const imgWrap = e.target.closest("[data-wt-tap-immersive]");
-    if (imgWrap && !e.target.closest("button, a")) {
+    if (imgWrap && state.tapNav && !e.target.closest("button, a, input, .wt-note-row")) {
       setImmersive(!state.immersive, true);
     }
+  });
+
+  el.webtoonView.addEventListener("input", e => {
+    const inp = e.target.closest("[data-wt-note-input]");
+    if (!inp) return;
+    const cutNum = parseInt(inp.dataset.wtNoteInput, 10);
+    const val = inp.value.trim();
+    if (val) state.notes[cutNum] = val;
+    else delete state.notes[cutNum];
+    const toggleBtn = el.webtoonView.querySelector(`[data-wt-note="${cutNum}"]`);
+    if (toggleBtn) toggleBtn.classList.toggle("active", Boolean(val));
+    if (cutNum === state.currentNum) {
+      el.noteInput.value = val;
+      updateNoteUI();
+    }
+    saveState({ preserveLastCut: state.resumePending });
+    renderSidebar();
   });
 
   // Resume & Review banners
@@ -9132,7 +9513,7 @@ function bindEvents() {
     state.drawByCut = {};
     state.masksByCut = {};
     state.drawStrokes = [];
-    state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true };
+    state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true, pickerMax: 28 };
     redrawStrokes();
     if (window.otaHooks && window.otaHooks.onClassroomReset) window.otaHooks.onClassroomReset();
     saveState({ preserveLastCut: state.resumePending });
@@ -9148,7 +9529,7 @@ function bindEvents() {
     state.drawByCut = {};
     state.masksByCut = {};
     state.drawStrokes = [];
-    state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true };
+    state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true, pickerMax: 28 };
     state.studentName = "";
     state.savedLastCut = 1;
     state.celebratedAllRead = false;
@@ -9207,11 +9588,31 @@ function bindEvents() {
     const tag = e.target.tagName;
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || e.target.isContentEditable) return;
 
-    // Pause shortcuts while a modal is open (except ? toggling shortcuts modal)
+    // Pause shortcuts while a modal is open (except ? toggling shortcuts modal & quiz 1-4 / Enter)
     if (openM) {
       if (e.key === "?" && openM === el.shortcutsModal) {
         e.preventDefault();
         closeModal(el.shortcutsModal);
+        return;
+      }
+      if (openM === el.quizModal && state.quizType !== "dictation" && state.quizSession) {
+        const s = state.quizSession;
+        if (!s.answered && /^[1-4]$/.test(e.key)) {
+          const btn = el.quizBody.querySelector(`.quiz-choice-btn[data-choice="${parseInt(e.key, 10) - 1}"]:not(:disabled)`);
+          if (btn) {
+            e.preventDefault();
+            btn.click();
+          }
+          return;
+        }
+        if (s.answered && (e.key === "Enter" || e.key === " ")) {
+          const nextBtn = document.getElementById("btnQuizNext");
+          if (nextBtn && nextBtn.style.display !== "none") {
+            e.preventDefault();
+            nextBtn.click();
+          }
+          return;
+        }
       }
       return;
     }
@@ -9356,7 +9757,7 @@ function bindEvents() {
       clearTimeout(singleTapTimer);
       pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
       pinchStartZoom = state.zoom;
-      el.spreadStage.classList.add("dragging");
+      setStageDragging(true);
       return;
     }
     if (e.touches.length === 1) {
@@ -9365,7 +9766,7 @@ function bindEvents() {
       touchOriginPanX = state.panX;
       touchOriginPanY = state.panY;
       touchDragging = true;
-      if (state.zoom > 1.05) el.spreadStage.classList.add("dragging");
+      if (state.zoom > 1.05) setStageDragging(true);
     }
   }, { passive: true });
 
@@ -9395,7 +9796,7 @@ function bindEvents() {
       clearTimeout(singleTapTimer);
       return;
     }
-    el.spreadStage.classList.remove("dragging");
+    setStageDragging(false);
     lastTouchEndTs = Date.now();
 
     if (wasPinching) {
@@ -9449,7 +9850,7 @@ function bindEvents() {
     mouseStartY = e.clientY;
     mouseOriginPanX = state.panX;
     mouseOriginPanY = state.panY;
-    el.spreadStage.classList.add("dragging");
+    setStageDragging(true);
     e.preventDefault();
   });
 
@@ -9467,7 +9868,7 @@ function bindEvents() {
   window.addEventListener("mouseup", () => {
     if (!mouseDragging) return;
     mouseDragging = false;
-    el.spreadStage.classList.remove("dragging");
+    setStageDragging(false);
   });
 
   el.imgFrame.addEventListener("click", e => {
@@ -9575,12 +9976,12 @@ function init() {
 init();
 
 /* ==========================================================================
-   오타 몬스터 우리말 학습만화 뷰어 (100컷) - Modular Features (Wave 3 + Wave 4)
+   오타 몬스터 우리말 학습만화 뷰어 (100컷) - Modular Features (Wave 3 ~ 5)
    Web Audio SFX, Korean TTS, Offline Cache Manager, Webtoon Floating Dock,
    Bookcase Home View, 11-Monster Bestiary, Magic Pencil Dictation + Wrong-Answer
-   Focus Queue, Printable Student/Teacher Study Sheet, Backup/Sync, Persistent
-   Speech-Bubble Masks, Classroom Spotlight, Drawing PNG Export, Persistent
-   2-Team Scoreboard + 5s Big Countdown Timer, Speech-Bubble Magnifier Loupe
+   Focus Queue, Full/Per-Episode Printable Study Sheet, Backup/Sync (+Drawings),
+   Persistent Speech-Bubble Masks, Adjustable Spotlight, Drawing PNG Export,
+   Persistent 2-Team Scoreboard + 5s Timer + Random Picker, Magnifier Loupe
    ========================================================================== */
 
 (function initOtaFeatures() {
@@ -9671,7 +10072,7 @@ init();
   // 2. Offline Full-Book Cache Manager (Cache API synced with sw.js)
   // ------------------------------------------------------------------------
   const SW_CACHE_PREFIX = "ota-monster-shell-v";
-  const SW_DEFAULT_CACHE = SW_CACHE_PREFIX + "5";
+  const SW_DEFAULT_CACHE = SW_CACHE_PREFIX + "6";
   let offlineBulkRunning = false;
   let offlineBulkAbort = false;
 
@@ -10401,14 +10802,29 @@ init();
   }
 
   // ------------------------------------------------------------------------
-  // 7. 11화 맞춤법 핵심 요약 학습지 인쇄 (학생용 / 교사용 정답지 토글)
+  // 7. 11화 맞춤법 핵심 요약 & 화별 1장 집중 학습지 인쇄 (학생용 / 교사용 토글)
   // ------------------------------------------------------------------------
   let sheetMode = "student"; // "student" | "teacher"
+  let sheetScope = "all"; // "all" | "ep-1".."ep-11"
+
+  function populateSheetScopeSelect() {
+    if (!el.sheetScopeSelect) return;
+    el.sheetScopeSelect.innerHTML = [
+      `<option value="all">전체 11화 총정리</option>`,
+      ...EPISODES.map(ep =>
+        `<option value="ep-${ep.id}">${ep.label} · ${escapeHtml(ep.shortTopic)} (1장 집중)</option>`
+      )
+    ].join("");
+    el.sheetScopeSelect.value = sheetScope;
+  }
+  populateSheetScopeSelect();
 
   function renderStudySheet() {
     const todayStr = new Date().toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
     const studentLine = state.studentName.trim() || "________________";
     const isTeacher = sheetMode === "teacher";
+
+    if (el.sheetScopeSelect) el.sheetScopeSelect.value = sheetScope;
 
     if (el.sheetModeGroup) {
       el.sheetModeGroup.querySelectorAll("[data-sheet-mode]").forEach(btn => {
@@ -10416,6 +10832,82 @@ init();
         btn.classList.toggle("active", active);
         btn.setAttribute("aria-selected", String(active));
       });
+    }
+
+    if (sheetScope !== "all") {
+      const epId = parseInt(sheetScope.replace("ep-", ""), 10) || 1;
+      const ep = getEpById(epId);
+      const compRowsHtml = ep.comparisons.map(c => `<tr>
+        <td style="font-weight:900;white-space:nowrap;">${escapeHtml(c.word)}</td>
+        <td>${escapeHtml(c.meaning)}</td>
+        <td><div class="sheet-good">✓ ${escapeHtml(c.good)}</div><div class="sheet-bad">✕ ${escapeHtml(c.bad)}</div></td>
+      </tr>`).join("");
+
+      const choiceItems = ep.quizzes || [];
+      const dictItems = ep.dictations || [];
+
+      const choiceHtml = choiceItems.map(q =>
+        `<li>${escapeHtml(q.q)} &nbsp;[ ${q.choices.map(escapeHtml).join(" / ")} ]</li>`
+      ).join("");
+
+      const dictHtml = dictItems.map(d =>
+        `<li>${escapeHtml(d.before)}<span style="color:#DC2626;text-decoration:underline wavy #DC2626;font-weight:800;">${escapeHtml(d.wrong)}</span>${escapeHtml(d.after)} &nbsp;→&nbsp; <span class="sheet-write-line"></span></li>`
+      ).join("");
+
+      const teacherAnswerHtml = isTeacher
+        ? `<div class="sheet-answer-key" id="sheetAnswerKey">
+            <h5>✅ 교사용 정답 및 해설 (${ep.label} · 총 ${choiceItems.length + dictItems.length}문항)</h5>
+            <ol>
+              ${choiceItems.map(q =>
+                `<li>[고르기] <strong>${escapeHtml(q.choices[q.answer])}</strong> — ${escapeHtml(q.explain)}</li>`
+              ).join("")}
+              ${dictItems.map(d =>
+                `<li>[받아쓰기] <strong>${escapeHtml(d.answers[0])}</strong> — ${escapeHtml(d.explain)}</li>`
+              ).join("")}
+            </ol>
+          </div>`
+        : "";
+
+      el.sheetBody.innerHTML = `
+        <div class="study-sheet-paper" id="studySheetPaper">
+          <div class="sheet-header">
+            <h4>오타 몬스터 ${ep.label} 단원 집중 학습지 · ${escapeHtml(ep.shortTopic)}${isTeacher ? " (교사용)" : ""}</h4>
+            <p>날짜: ${escapeHtml(todayStr)} &nbsp;&nbsp;|&nbsp;&nbsp; ${isTeacher ? "교사용 (정답·해설 포함)" : `학년·반 / 이름: ${escapeHtml(studentLine)}`}</p>
+          </div>
+
+          <div class="sheet-ep-banner">
+            <div class="sheet-ep-banner-kicker">${ep.label} · 👾 ${escapeHtml(ep.monster)} 격파 핵심 비법</div>
+            <div class="sheet-ep-banner-rule">${escapeHtml(ep.ruleBadge)}</div>
+            <p class="sheet-ep-banner-summary">${escapeHtml(ep.summary)}</p>
+          </div>
+
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th>핵심 표현</th>
+                <th>뜻과 구별 방법</th>
+                <th>바른 표현 (✓) / 틀린 표현 (✕)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${compRowsHtml}
+            </tbody>
+          </table>
+
+          <div class="sheet-practice">
+            <h5>✏️ 1. 알맞은 말 고르기 (알맞은 표현에 ○표 하세요)</h5>
+            <ol>${choiceHtml}</ol>
+          </div>
+
+          <div class="sheet-practice">
+            <h5>✍️ 2. 마법 연필 바르게 고쳐 쓰기 (밑줄 친 오타를 바르게 써 보세요)</h5>
+            <ol>${dictHtml}</ol>
+          </div>
+
+          ${teacherAnswerHtml}
+        </div>
+      `;
+      return;
     }
 
     const rowsHtml = EPISODES.map(ep => {
@@ -10495,6 +10987,13 @@ init();
     window.addEventListener("afterprint", cleanup);
     window.print();
     setTimeout(cleanup, 1200);
+  }
+
+  if (el.sheetScopeSelect) {
+    el.sheetScopeSelect.addEventListener("change", () => {
+      sheetScope = el.sheetScopeSelect.value || "all";
+      renderStudySheet();
+    });
   }
 
   if (el.sheetModeGroup) {
@@ -10592,8 +11091,14 @@ init();
         state.masksByCut = data.masksByCut;
         syncMaskIdSeq();
       }
+      if (data.drawByCut && typeof data.drawByCut === "object") {
+        state.drawByCut = data.drawByCut;
+      }
       if (data.classGame && typeof data.classGame === "object") {
         Object.assign(state.classGame, data.classGame);
+        if (typeof state.classGame.pickerMax === "number") {
+          state.classGame.pickerMax = Math.max(2, Math.min(60, Math.round(state.classGame.pickerMax)));
+        }
         syncClassGameUI();
       }
       if (typeof data.brightness === "number") state.brightness = Math.max(55, Math.min(100, data.brightness));
@@ -10610,6 +11115,9 @@ init();
     saveState();
     const targetCut = typeof lastCut === "number" && lastCut >= 1 && lastCut <= TOTAL_CUTS ? lastCut : state.currentNum;
     goToCut(targetCut);
+    const annKey = getAnnotationKey();
+    state.drawStrokes = (state.drawByCut[annKey] || []).slice();
+    redrawStrokes();
     renderMasksForCurrentCut();
   }
 
@@ -10663,6 +11171,7 @@ init();
       quizPassed: state.quizPassed,
       wrongQuizzes: state.wrongQuizzes,
       masksByCut: state.masksByCut,
+      drawByCut: compactDrawByCutForStorage(state.drawByCut),
       classGame: state.classGame,
       studentName: state.studentName,
       theme: state.theme,
@@ -10710,6 +11219,25 @@ init();
   let maskCreating = false;
   let maskStart = null;
   let maskIdSeq = 1;
+  const SPOT_SIZES = [
+    { px: 90, label: "작게" },
+    { px: 140, label: "보통" },
+    { px: 210, label: "크게" }
+  ];
+  let spotRadiusPx = 140;
+
+  function applySpotRadius(px) {
+    spotRadiusPx = Math.max(70, Math.min(260, Math.round(px)));
+    if (el.spotlightOverlay) {
+      el.spotlightOverlay.style.setProperty("--sr", `${spotRadiusPx}px`);
+    }
+    if (el.btnDrawSpotSize) {
+      const exact = SPOT_SIZES.find(s => s.px === spotRadiusPx);
+      const label = exact ? exact.label : (spotRadiusPx < 115 ? "작게" : spotRadiusPx > 175 ? "크게" : "보통");
+      el.btnDrawSpotSize.textContent = `크기: ${label}`;
+    }
+  }
+  applySpotRadius(spotRadiusPx);
 
   function syncMaskIdSeq() {
     let maxId = 0;
@@ -10733,6 +11261,9 @@ init();
     if (el.btnDrawSpotlight) {
       el.btnDrawSpotlight.classList.toggle("active", isSpotTool);
       el.btnDrawSpotlight.setAttribute("aria-pressed", String(isSpotTool));
+    }
+    if (el.btnDrawSpotSize) {
+      el.btnDrawSpotSize.style.display = isSpotTool ? "inline-flex" : "none";
     }
     el.maskLayer.classList.toggle("creating", isMaskTool);
     if (el.spotlightOverlay) {
@@ -10791,8 +11322,16 @@ init();
       state.drawTool = state.drawTool === "spotlight" ? "pen" : "spotlight";
       syncDrawToolUI();
       if (state.drawTool === "spotlight") {
-        showToast("🔦 말풍선 집중 조명을 켰어요! 강조할 위치로 커서나 손가락을 움직여 보세요.");
+        showToast("🔦 말풍선 집중 조명을 켰어요! 마우스 휠이나 크기 버튼으로 조명 넓이를 조절할 수 있어요.");
       }
+    });
+  }
+
+  if (el.btnDrawSpotSize) {
+    el.btnDrawSpotSize.addEventListener("click", () => {
+      const idx = SPOT_SIZES.findIndex(s => s.px === spotRadiusPx);
+      const next = SPOT_SIZES[(idx >= 0 ? idx + 1 : 2) % SPOT_SIZES.length];
+      applySpotRadius(next.px);
     });
   }
 
@@ -10808,8 +11347,14 @@ init();
     el.spotlightOverlay.addEventListener("pointermove", updateSpotlightPos);
     el.spotlightOverlay.addEventListener("pointerdown", e => {
       e.preventDefault();
+      try { el.spotlightOverlay.setPointerCapture(e.pointerId); } catch (err) {}
       updateSpotlightPos(e);
     });
+    el.spotlightOverlay.addEventListener("wheel", e => {
+      if (!state.drawActive || state.drawTool !== "spotlight") return;
+      e.preventDefault();
+      applySpotRadius(spotRadiusPx + (e.deltaY < 0 ? 14 : -14));
+    }, { passive: false });
   }
 
   el.maskLayer.addEventListener("click", e => {
@@ -10967,12 +11512,18 @@ init();
           const r = img.getBoundingClientRect();
           ctx.drawImage(img, r.left - frameRect.left, r.top - frameRect.top, r.width, r.height);
         });
+        ctx.save();
+        ctx.translate(w / 2 + state.panX, h / 2 + state.panY);
+        ctx.scale(state.zoom, state.zoom);
+        ctx.translate(-w / 2, -h / 2);
+        renderStrokesAndMasksToCtx(ctx, w, h);
+        ctx.restore();
       } else {
         ctx.fillStyle = "#1E293B";
         ctx.font = "900 20px 'Noto Sans KR', sans-serif";
         ctx.fillText(`오타 몬스터 ${ep.label} ${pad3(cut.num)}컷 · ${cut.title}`, 24, 38);
+        renderStrokesAndMasksToCtx(ctx, w, h);
       }
-      renderStrokesAndMasksToCtx(ctx, w, h);
       return c;
     };
 
@@ -11170,6 +11721,125 @@ init();
   });
 
   // ------------------------------------------------------------------------
+  // 11b. Classroom Random Student Picker Modal (#pickerModal)
+  // ------------------------------------------------------------------------
+  let pickedNumbers = [];
+  let pickerRollTimer = null;
+
+  function renderPickerHistory() {
+    if (!el.pickerHistoryList) return;
+    if (!pickedNumbers.length) {
+      el.pickerHistoryList.innerHTML = `<span style="font-size:12px;color:var(--ink-subtle);font-weight:700;">아직 뽑힌 번호가 없어요.</span>`;
+      return;
+    }
+    el.pickerHistoryList.innerHTML = pickedNumbers.map((num, idx) =>
+      `<span class="picker-pill${idx === pickedNumbers.length - 1 ? " latest" : ""}">${num}번</span>`
+    ).join("");
+  }
+
+  function stopPickerRoll() {
+    if (pickerRollTimer) {
+      clearInterval(pickerRollTimer);
+      pickerRollTimer = null;
+    }
+    if (el.pickerResultDisplay) el.pickerResultDisplay.classList.remove("rolling");
+    if (el.btnPickerRoll) el.btnPickerRoll.disabled = false;
+  }
+
+  function resetPickerState(msg = "버튼을 눌러 발표할 학생 번호를 뽑아 보세요!") {
+    stopPickerRoll();
+    pickedNumbers = [];
+    if (el.pickerMaxNum) el.pickerMaxNum.value = String(state.classGame.pickerMax || 28);
+    if (el.pickerResultDisplay) el.pickerResultDisplay.textContent = "?";
+    if (el.pickerSubLabel) el.pickerSubLabel.textContent = msg;
+    renderPickerHistory();
+  }
+
+  function openPickerModal() {
+    if (el.pickerMaxNum) el.pickerMaxNum.value = String(state.classGame.pickerMax || 28);
+    renderPickerHistory();
+    openModal(el.pickerModal);
+  }
+
+  if (el.btnClassPicker) {
+    el.btnClassPicker.addEventListener("click", openPickerModal);
+  }
+  if (el.btnPickerClose) {
+    el.btnPickerClose.addEventListener("click", () => {
+      stopPickerRoll();
+      closeModal(el.pickerModal);
+    });
+  }
+  if (el.pickerMaxNum) {
+    el.pickerMaxNum.addEventListener("change", () => {
+      const val = Math.max(2, Math.min(60, parseInt(el.pickerMaxNum.value, 10) || 28));
+      el.pickerMaxNum.value = String(val);
+      state.classGame.pickerMax = val;
+      pickedNumbers = pickedNumbers.filter(n => n <= val);
+      saveState({ preserveLastCut: state.resumePending });
+      renderPickerHistory();
+    });
+  }
+  if (el.btnPickerReset) {
+    el.btnPickerReset.addEventListener("click", () => {
+      resetPickerState("기록을 초기화했어요! 다시 뽑아 보세요.");
+      showToast("발표자 뽑기 기록을 초기화했어요");
+    });
+  }
+  if (el.btnPickerRoll) {
+    el.btnPickerRoll.addEventListener("click", () => {
+      if (pickerRollTimer) return;
+      const max = Math.max(2, Math.min(60, parseInt(el.pickerMaxNum.value, 10) || 28));
+      el.pickerMaxNum.value = String(max);
+      if (state.classGame.pickerMax !== max) {
+        state.classGame.pickerMax = max;
+        saveState({ preserveLastCut: state.resumePending });
+      }
+      const noRepeat = el.chkPickerNoRepeat ? el.chkPickerNoRepeat.checked : true;
+      const pool = [];
+      for (let i = 1; i <= max; i++) {
+        if (!noRepeat || !pickedNumbers.includes(i)) pool.push(i);
+      }
+      if (!pool.length) {
+        showToast("모든 번호를 다 뽑았어요! ‘기록 초기화’를 눌러 새로 시작해 보세요.");
+        return;
+      }
+
+      const finalNum = pool[Math.floor(Math.random() * pool.length)];
+      const finishPick = () => {
+        stopPickerRoll();
+        pickedNumbers.push(finalNum);
+        el.pickerResultDisplay.textContent = `${finalNum}번`;
+        const remain = noRepeat ? Math.max(0, max - pickedNumbers.length) : max;
+        el.pickerSubLabel.textContent = noRepeat
+          ? `🎉 ${finalNum}번 학생 발표 당첨! (남은 인원 ${remain}명)`
+          : `🎉 ${finalNum}번 학생 발표 당첨!`;
+        playSfx("fanfare");
+        renderPickerHistory();
+      };
+
+      const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (prefersReduced) {
+        finishPick();
+        return;
+      }
+
+      el.btnPickerRoll.disabled = true;
+      el.pickerResultDisplay.classList.add("rolling");
+      el.pickerSubLabel.textContent = "두근두근... 발표할 번호를 뽑는 중!";
+      let ticks = 0;
+      pickerRollTimer = setInterval(() => {
+        ticks++;
+        const preview = pool[Math.floor(Math.random() * pool.length)];
+        el.pickerResultDisplay.textContent = `${preview}번`;
+        playSfx("tick");
+        if (ticks >= 6) finishPick();
+      }, 60);
+    });
+  }
+  renderPickerHistory();
+
+  // ------------------------------------------------------------------------
   // 12. Speech-Bubble Magnifier Loupe (#loupeLens, L key & 450ms long-press)
   // ------------------------------------------------------------------------
   const LOUPE_ZOOM = 2.2;
@@ -11327,6 +11997,7 @@ init();
     wasLongPressLoupe: () => Date.now() - longPressConsumedAt < 400,
     onClassroomReset: () => {
       stopClassTimer(true);
+      resetPickerState();
       syncMaskIdSeq();
       syncClassGameUI();
       renderMasksForCurrentCut();

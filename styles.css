@@ -4217,7 +4217,7 @@ body.immersive .immersive-progress-rail {
   padding: 0 6px;
 }
 
-/* Classroom Spotlight Overlay */
+/* Classroom Spotlight Overlay (supports dynamic radius --sr) */
 .spotlight-overlay {
   position: absolute;
   inset: 0;
@@ -4227,13 +4227,214 @@ body.immersive .immersive-progress-rail {
   touch-action: none;
   --sx: 50%;
   --sy: 45%;
-  background: radial-gradient(circle 140px at var(--sx) var(--sy), rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 64%, rgba(8, 13, 25, 0.8) 100%);
+  --sr: 140px;
+  background: radial-gradient(circle var(--sr, 140px) at var(--sx) var(--sy), rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 64%, rgba(8, 13, 25, 0.8) 100%);
 }
 
 .spotlight-overlay.active {
   display: block;
   pointer-events: auto;
   cursor: crosshair;
+}
+
+/* Zoom-synced draw & mask transitions */
+.draw-canvas,
+.mask-layer {
+  transform-origin: center center;
+  transition: transform 0.14s ease;
+}
+
+.draw-canvas.dragging,
+.mask-layer.dragging {
+  transition: none;
+}
+
+/* Search Keyword Highlighting */
+mark.search-hl {
+  background: rgba(250, 204, 21, 0.48);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.cut-info-match {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--primary);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Quiz Choice Keyboard Number Badge */
+.quiz-key-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-strong);
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--ink-muted);
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+/* Webtoon Card Per-Cut Inline Memo Drawer */
+.wt-note-row {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--border);
+}
+
+.wt-note-row.show {
+  display: flex;
+}
+
+.wt-note-input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.wt-note-input:focus {
+  border-color: var(--primary);
+  outline: none;
+}
+
+/* Focused Episode Study Sheet Extras */
+.sheet-ep-banner {
+  background: #EFF6FF;
+  border: 1.5px solid #93C5FD;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.sheet-ep-banner-rule {
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: #1E3A8A;
+  margin-bottom: 4px;
+}
+
+.sheet-ep-banner-desc {
+  font-size: 12.5px;
+  color: #374151;
+  font-weight: 600;
+  margin: 0;
+}
+
+.sheet-write-line {
+  display: inline-block;
+  min-width: 150px;
+  border-bottom: 1.5px solid #374151;
+  margin-left: 8px;
+  height: 16px;
+  vertical-align: baseline;
+}
+
+/* Official Red Seal Stamp on Certificate Preview */
+.cert-paper {
+  position: relative;
+}
+
+.cert-stamp-seal {
+  position: absolute;
+  right: 22px;
+  bottom: 18px;
+  width: 66px;
+  height: 66px;
+  border: 2.5px solid #DC2626;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #DC2626;
+  font-family: var(--font-display);
+  font-size: 13px;
+  line-height: 1.15;
+  transform: rotate(-7deg);
+  opacity: 0.88;
+  background: rgba(254, 242, 242, 0.55);
+  box-shadow: inset 0 0 0 2px rgba(220, 38, 38, 0.25);
+  pointer-events: none;
+}
+
+/* Classroom Random Student Picker Modal */
+.picker-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1.5px solid var(--border);
+  margin-bottom: 14px;
+}
+
+.picker-stage {
+  text-align: center;
+  padding: 22px 12px;
+  border-radius: 18px;
+  background: var(--primary-soft);
+  border: 2px solid var(--primary);
+  margin-bottom: 14px;
+}
+
+.picker-num-display {
+  font-family: var(--font-display);
+  font-size: 64px;
+  line-height: 1.1;
+  color: var(--primary);
+}
+
+.picker-sub-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--primary-ink);
+  margin-top: 4px;
+}
+
+.picker-history {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  min-height: 28px;
+}
+
+.picker-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.picker-pill.latest {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
 }
 
 /* Classroom 5-Second Large Countdown Overlay */

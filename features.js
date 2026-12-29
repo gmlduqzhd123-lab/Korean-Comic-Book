@@ -1,10 +1,10 @@
 /* ==========================================================================
-   오타 몬스터 우리말 학습만화 뷰어 (100컷) - Modular Features (Wave 3 + Wave 4)
+   오타 몬스터 우리말 학습만화 뷰어 (100컷) - Modular Features (Wave 3 ~ 5)
    Web Audio SFX, Korean TTS, Offline Cache Manager, Webtoon Floating Dock,
    Bookcase Home View, 11-Monster Bestiary, Magic Pencil Dictation + Wrong-Answer
-   Focus Queue, Printable Student/Teacher Study Sheet, Backup/Sync, Persistent
-   Speech-Bubble Masks, Classroom Spotlight, Drawing PNG Export, Persistent
-   2-Team Scoreboard + 5s Big Countdown Timer, Speech-Bubble Magnifier Loupe
+   Focus Queue, Full/Per-Episode Printable Study Sheet, Backup/Sync (+Drawings),
+   Persistent Speech-Bubble Masks, Adjustable Spotlight, Drawing PNG Export,
+   Persistent 2-Team Scoreboard + 5s Timer + Random Picker, Magnifier Loupe
    ========================================================================== */
 
 (function initOtaFeatures() {
@@ -95,7 +95,7 @@
   // 2. Offline Full-Book Cache Manager (Cache API synced with sw.js)
   // ------------------------------------------------------------------------
   const SW_CACHE_PREFIX = "ota-monster-shell-v";
-  const SW_DEFAULT_CACHE = SW_CACHE_PREFIX + "5";
+  const SW_DEFAULT_CACHE = SW_CACHE_PREFIX + "6";
   let offlineBulkRunning = false;
   let offlineBulkAbort = false;
 
@@ -825,14 +825,29 @@
   }
 
   // ------------------------------------------------------------------------
-  // 7. 11화 맞춤법 핵심 요약 학습지 인쇄 (학생용 / 교사용 정답지 토글)
+  // 7. 11화 맞춤법 핵심 요약 & 화별 1장 집중 학습지 인쇄 (학생용 / 교사용 토글)
   // ------------------------------------------------------------------------
   let sheetMode = "student"; // "student" | "teacher"
+  let sheetScope = "all"; // "all" | "ep-1".."ep-11"
+
+  function populateSheetScopeSelect() {
+    if (!el.sheetScopeSelect) return;
+    el.sheetScopeSelect.innerHTML = [
+      `<option value="all">전체 11화 총정리</option>`,
+      ...EPISODES.map(ep =>
+        `<option value="ep-${ep.id}">${ep.label} · ${escapeHtml(ep.shortTopic)} (1장 집중)</option>`
+      )
+    ].join("");
+    el.sheetScopeSelect.value = sheetScope;
+  }
+  populateSheetScopeSelect();
 
   function renderStudySheet() {
     const todayStr = new Date().toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
     const studentLine = state.studentName.trim() || "________________";
     const isTeacher = sheetMode === "teacher";
+
+    if (el.sheetScopeSelect) el.sheetScopeSelect.value = sheetScope;
 
     if (el.sheetModeGroup) {
       el.sheetModeGroup.querySelectorAll("[data-sheet-mode]").forEach(btn => {
@@ -840,6 +855,82 @@
         btn.classList.toggle("active", active);
         btn.setAttribute("aria-selected", String(active));
       });
+    }
+
+    if (sheetScope !== "all") {
+      const epId = parseInt(sheetScope.replace("ep-", ""), 10) || 1;
+      const ep = getEpById(epId);
+      const compRowsHtml = ep.comparisons.map(c => `<tr>
+        <td style="font-weight:900;white-space:nowrap;">${escapeHtml(c.word)}</td>
+        <td>${escapeHtml(c.meaning)}</td>
+        <td><div class="sheet-good">✓ ${escapeHtml(c.good)}</div><div class="sheet-bad">✕ ${escapeHtml(c.bad)}</div></td>
+      </tr>`).join("");
+
+      const choiceItems = ep.quizzes || [];
+      const dictItems = ep.dictations || [];
+
+      const choiceHtml = choiceItems.map(q =>
+        `<li>${escapeHtml(q.q)} &nbsp;[ ${q.choices.map(escapeHtml).join(" / ")} ]</li>`
+      ).join("");
+
+      const dictHtml = dictItems.map(d =>
+        `<li>${escapeHtml(d.before)}<span style="color:#DC2626;text-decoration:underline wavy #DC2626;font-weight:800;">${escapeHtml(d.wrong)}</span>${escapeHtml(d.after)} &nbsp;→&nbsp; <span class="sheet-write-line"></span></li>`
+      ).join("");
+
+      const teacherAnswerHtml = isTeacher
+        ? `<div class="sheet-answer-key" id="sheetAnswerKey">
+            <h5>✅ 교사용 정답 및 해설 (${ep.label} · 총 ${choiceItems.length + dictItems.length}문항)</h5>
+            <ol>
+              ${choiceItems.map(q =>
+                `<li>[고르기] <strong>${escapeHtml(q.choices[q.answer])}</strong> — ${escapeHtml(q.explain)}</li>`
+              ).join("")}
+              ${dictItems.map(d =>
+                `<li>[받아쓰기] <strong>${escapeHtml(d.answers[0])}</strong> — ${escapeHtml(d.explain)}</li>`
+              ).join("")}
+            </ol>
+          </div>`
+        : "";
+
+      el.sheetBody.innerHTML = `
+        <div class="study-sheet-paper" id="studySheetPaper">
+          <div class="sheet-header">
+            <h4>오타 몬스터 ${ep.label} 단원 집중 학습지 · ${escapeHtml(ep.shortTopic)}${isTeacher ? " (교사용)" : ""}</h4>
+            <p>날짜: ${escapeHtml(todayStr)} &nbsp;&nbsp;|&nbsp;&nbsp; ${isTeacher ? "교사용 (정답·해설 포함)" : `학년·반 / 이름: ${escapeHtml(studentLine)}`}</p>
+          </div>
+
+          <div class="sheet-ep-banner">
+            <div class="sheet-ep-banner-kicker">${ep.label} · 👾 ${escapeHtml(ep.monster)} 격파 핵심 비법</div>
+            <div class="sheet-ep-banner-rule">${escapeHtml(ep.ruleBadge)}</div>
+            <p class="sheet-ep-banner-summary">${escapeHtml(ep.summary)}</p>
+          </div>
+
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th>핵심 표현</th>
+                <th>뜻과 구별 방법</th>
+                <th>바른 표현 (✓) / 틀린 표현 (✕)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${compRowsHtml}
+            </tbody>
+          </table>
+
+          <div class="sheet-practice">
+            <h5>✏️ 1. 알맞은 말 고르기 (알맞은 표현에 ○표 하세요)</h5>
+            <ol>${choiceHtml}</ol>
+          </div>
+
+          <div class="sheet-practice">
+            <h5>✍️ 2. 마법 연필 바르게 고쳐 쓰기 (밑줄 친 오타를 바르게 써 보세요)</h5>
+            <ol>${dictHtml}</ol>
+          </div>
+
+          ${teacherAnswerHtml}
+        </div>
+      `;
+      return;
     }
 
     const rowsHtml = EPISODES.map(ep => {
@@ -919,6 +1010,13 @@
     window.addEventListener("afterprint", cleanup);
     window.print();
     setTimeout(cleanup, 1200);
+  }
+
+  if (el.sheetScopeSelect) {
+    el.sheetScopeSelect.addEventListener("change", () => {
+      sheetScope = el.sheetScopeSelect.value || "all";
+      renderStudySheet();
+    });
   }
 
   if (el.sheetModeGroup) {
@@ -1016,8 +1114,14 @@
         state.masksByCut = data.masksByCut;
         syncMaskIdSeq();
       }
+      if (data.drawByCut && typeof data.drawByCut === "object") {
+        state.drawByCut = data.drawByCut;
+      }
       if (data.classGame && typeof data.classGame === "object") {
         Object.assign(state.classGame, data.classGame);
+        if (typeof state.classGame.pickerMax === "number") {
+          state.classGame.pickerMax = Math.max(2, Math.min(60, Math.round(state.classGame.pickerMax)));
+        }
         syncClassGameUI();
       }
       if (typeof data.brightness === "number") state.brightness = Math.max(55, Math.min(100, data.brightness));
@@ -1034,6 +1138,9 @@
     saveState();
     const targetCut = typeof lastCut === "number" && lastCut >= 1 && lastCut <= TOTAL_CUTS ? lastCut : state.currentNum;
     goToCut(targetCut);
+    const annKey = getAnnotationKey();
+    state.drawStrokes = (state.drawByCut[annKey] || []).slice();
+    redrawStrokes();
     renderMasksForCurrentCut();
   }
 
@@ -1087,6 +1194,7 @@
       quizPassed: state.quizPassed,
       wrongQuizzes: state.wrongQuizzes,
       masksByCut: state.masksByCut,
+      drawByCut: compactDrawByCutForStorage(state.drawByCut),
       classGame: state.classGame,
       studentName: state.studentName,
       theme: state.theme,
@@ -1134,6 +1242,25 @@
   let maskCreating = false;
   let maskStart = null;
   let maskIdSeq = 1;
+  const SPOT_SIZES = [
+    { px: 90, label: "작게" },
+    { px: 140, label: "보통" },
+    { px: 210, label: "크게" }
+  ];
+  let spotRadiusPx = 140;
+
+  function applySpotRadius(px) {
+    spotRadiusPx = Math.max(70, Math.min(260, Math.round(px)));
+    if (el.spotlightOverlay) {
+      el.spotlightOverlay.style.setProperty("--sr", `${spotRadiusPx}px`);
+    }
+    if (el.btnDrawSpotSize) {
+      const exact = SPOT_SIZES.find(s => s.px === spotRadiusPx);
+      const label = exact ? exact.label : (spotRadiusPx < 115 ? "작게" : spotRadiusPx > 175 ? "크게" : "보통");
+      el.btnDrawSpotSize.textContent = `크기: ${label}`;
+    }
+  }
+  applySpotRadius(spotRadiusPx);
 
   function syncMaskIdSeq() {
     let maxId = 0;
@@ -1157,6 +1284,9 @@
     if (el.btnDrawSpotlight) {
       el.btnDrawSpotlight.classList.toggle("active", isSpotTool);
       el.btnDrawSpotlight.setAttribute("aria-pressed", String(isSpotTool));
+    }
+    if (el.btnDrawSpotSize) {
+      el.btnDrawSpotSize.style.display = isSpotTool ? "inline-flex" : "none";
     }
     el.maskLayer.classList.toggle("creating", isMaskTool);
     if (el.spotlightOverlay) {
@@ -1215,8 +1345,16 @@
       state.drawTool = state.drawTool === "spotlight" ? "pen" : "spotlight";
       syncDrawToolUI();
       if (state.drawTool === "spotlight") {
-        showToast("🔦 말풍선 집중 조명을 켰어요! 강조할 위치로 커서나 손가락을 움직여 보세요.");
+        showToast("🔦 말풍선 집중 조명을 켰어요! 마우스 휠이나 크기 버튼으로 조명 넓이를 조절할 수 있어요.");
       }
+    });
+  }
+
+  if (el.btnDrawSpotSize) {
+    el.btnDrawSpotSize.addEventListener("click", () => {
+      const idx = SPOT_SIZES.findIndex(s => s.px === spotRadiusPx);
+      const next = SPOT_SIZES[(idx >= 0 ? idx + 1 : 2) % SPOT_SIZES.length];
+      applySpotRadius(next.px);
     });
   }
 
@@ -1232,8 +1370,14 @@
     el.spotlightOverlay.addEventListener("pointermove", updateSpotlightPos);
     el.spotlightOverlay.addEventListener("pointerdown", e => {
       e.preventDefault();
+      try { el.spotlightOverlay.setPointerCapture(e.pointerId); } catch (err) {}
       updateSpotlightPos(e);
     });
+    el.spotlightOverlay.addEventListener("wheel", e => {
+      if (!state.drawActive || state.drawTool !== "spotlight") return;
+      e.preventDefault();
+      applySpotRadius(spotRadiusPx + (e.deltaY < 0 ? 14 : -14));
+    }, { passive: false });
   }
 
   el.maskLayer.addEventListener("click", e => {
@@ -1391,12 +1535,18 @@
           const r = img.getBoundingClientRect();
           ctx.drawImage(img, r.left - frameRect.left, r.top - frameRect.top, r.width, r.height);
         });
+        ctx.save();
+        ctx.translate(w / 2 + state.panX, h / 2 + state.panY);
+        ctx.scale(state.zoom, state.zoom);
+        ctx.translate(-w / 2, -h / 2);
+        renderStrokesAndMasksToCtx(ctx, w, h);
+        ctx.restore();
       } else {
         ctx.fillStyle = "#1E293B";
         ctx.font = "900 20px 'Noto Sans KR', sans-serif";
         ctx.fillText(`오타 몬스터 ${ep.label} ${pad3(cut.num)}컷 · ${cut.title}`, 24, 38);
+        renderStrokesAndMasksToCtx(ctx, w, h);
       }
-      renderStrokesAndMasksToCtx(ctx, w, h);
       return c;
     };
 
@@ -1594,6 +1744,125 @@
   });
 
   // ------------------------------------------------------------------------
+  // 11b. Classroom Random Student Picker Modal (#pickerModal)
+  // ------------------------------------------------------------------------
+  let pickedNumbers = [];
+  let pickerRollTimer = null;
+
+  function renderPickerHistory() {
+    if (!el.pickerHistoryList) return;
+    if (!pickedNumbers.length) {
+      el.pickerHistoryList.innerHTML = `<span style="font-size:12px;color:var(--ink-subtle);font-weight:700;">아직 뽑힌 번호가 없어요.</span>`;
+      return;
+    }
+    el.pickerHistoryList.innerHTML = pickedNumbers.map((num, idx) =>
+      `<span class="picker-pill${idx === pickedNumbers.length - 1 ? " latest" : ""}">${num}번</span>`
+    ).join("");
+  }
+
+  function stopPickerRoll() {
+    if (pickerRollTimer) {
+      clearInterval(pickerRollTimer);
+      pickerRollTimer = null;
+    }
+    if (el.pickerResultDisplay) el.pickerResultDisplay.classList.remove("rolling");
+    if (el.btnPickerRoll) el.btnPickerRoll.disabled = false;
+  }
+
+  function resetPickerState(msg = "버튼을 눌러 발표할 학생 번호를 뽑아 보세요!") {
+    stopPickerRoll();
+    pickedNumbers = [];
+    if (el.pickerMaxNum) el.pickerMaxNum.value = String(state.classGame.pickerMax || 28);
+    if (el.pickerResultDisplay) el.pickerResultDisplay.textContent = "?";
+    if (el.pickerSubLabel) el.pickerSubLabel.textContent = msg;
+    renderPickerHistory();
+  }
+
+  function openPickerModal() {
+    if (el.pickerMaxNum) el.pickerMaxNum.value = String(state.classGame.pickerMax || 28);
+    renderPickerHistory();
+    openModal(el.pickerModal);
+  }
+
+  if (el.btnClassPicker) {
+    el.btnClassPicker.addEventListener("click", openPickerModal);
+  }
+  if (el.btnPickerClose) {
+    el.btnPickerClose.addEventListener("click", () => {
+      stopPickerRoll();
+      closeModal(el.pickerModal);
+    });
+  }
+  if (el.pickerMaxNum) {
+    el.pickerMaxNum.addEventListener("change", () => {
+      const val = Math.max(2, Math.min(60, parseInt(el.pickerMaxNum.value, 10) || 28));
+      el.pickerMaxNum.value = String(val);
+      state.classGame.pickerMax = val;
+      pickedNumbers = pickedNumbers.filter(n => n <= val);
+      saveState({ preserveLastCut: state.resumePending });
+      renderPickerHistory();
+    });
+  }
+  if (el.btnPickerReset) {
+    el.btnPickerReset.addEventListener("click", () => {
+      resetPickerState("기록을 초기화했어요! 다시 뽑아 보세요.");
+      showToast("발표자 뽑기 기록을 초기화했어요");
+    });
+  }
+  if (el.btnPickerRoll) {
+    el.btnPickerRoll.addEventListener("click", () => {
+      if (pickerRollTimer) return;
+      const max = Math.max(2, Math.min(60, parseInt(el.pickerMaxNum.value, 10) || 28));
+      el.pickerMaxNum.value = String(max);
+      if (state.classGame.pickerMax !== max) {
+        state.classGame.pickerMax = max;
+        saveState({ preserveLastCut: state.resumePending });
+      }
+      const noRepeat = el.chkPickerNoRepeat ? el.chkPickerNoRepeat.checked : true;
+      const pool = [];
+      for (let i = 1; i <= max; i++) {
+        if (!noRepeat || !pickedNumbers.includes(i)) pool.push(i);
+      }
+      if (!pool.length) {
+        showToast("모든 번호를 다 뽑았어요! ‘기록 초기화’를 눌러 새로 시작해 보세요.");
+        return;
+      }
+
+      const finalNum = pool[Math.floor(Math.random() * pool.length)];
+      const finishPick = () => {
+        stopPickerRoll();
+        pickedNumbers.push(finalNum);
+        el.pickerResultDisplay.textContent = `${finalNum}번`;
+        const remain = noRepeat ? Math.max(0, max - pickedNumbers.length) : max;
+        el.pickerSubLabel.textContent = noRepeat
+          ? `🎉 ${finalNum}번 학생 발표 당첨! (남은 인원 ${remain}명)`
+          : `🎉 ${finalNum}번 학생 발표 당첨!`;
+        playSfx("fanfare");
+        renderPickerHistory();
+      };
+
+      const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (prefersReduced) {
+        finishPick();
+        return;
+      }
+
+      el.btnPickerRoll.disabled = true;
+      el.pickerResultDisplay.classList.add("rolling");
+      el.pickerSubLabel.textContent = "두근두근... 발표할 번호를 뽑는 중!";
+      let ticks = 0;
+      pickerRollTimer = setInterval(() => {
+        ticks++;
+        const preview = pool[Math.floor(Math.random() * pool.length)];
+        el.pickerResultDisplay.textContent = `${preview}번`;
+        playSfx("tick");
+        if (ticks >= 6) finishPick();
+      }, 60);
+    });
+  }
+  renderPickerHistory();
+
+  // ------------------------------------------------------------------------
   // 12. Speech-Bubble Magnifier Loupe (#loupeLens, L key & 450ms long-press)
   // ------------------------------------------------------------------------
   const LOUPE_ZOOM = 2.2;
@@ -1751,6 +2020,7 @@
     wasLongPressLoupe: () => Date.now() - longPressConsumedAt < 400,
     onClassroomReset: () => {
       stopClassTimer(true);
+      resetPickerState();
       syncMaskIdSeq();
       syncClassGameUI();
       renderMasksForCurrentCut();

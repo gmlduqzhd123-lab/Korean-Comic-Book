@@ -24,6 +24,22 @@ function escapeHtml(s) {
   }[m]));
 }
 
+function escapeRegex(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function highlightMatch(text, query) {
+  const safe = escapeHtml(text);
+  const q = String(query || "").trim();
+  if (!q) return safe;
+  try {
+    const re = new RegExp(`(${escapeRegex(escapeHtml(q))})`, "gi");
+    return safe.replace(re, '<mark class="search-hl">$1</mark>');
+  } catch (e) {
+    return safe;
+  }
+}
+
 function getEpById(epId) {
   return EPISODES.find(e => e.id === epId) || EPISODES[0];
 }
@@ -37,13 +53,9 @@ function getDriveViewUrl(fileId) {
   return `https://drive.google.com/file/d/${fileId}/view?usp=drivesdk`;
 }
 
-function getDefaultImageWidth() {
-  return state.imgQuality === "saver" ? 800 : 1600;
-}
-
 // 앱 안의 그림(cuts/)을 먼저 쓰고, 불러오지 못할 때만 구글 드라이브 원본을 차례로 시도한다.
-function getOrderedImageCandidates(fileId, width = null, bustCache = false) {
-  const w = width || getDefaultImageWidth();
+function getOrderedImageCandidates(fileId, width = 1600, bustCache = false) {
+  const w = width || 1600;
   const cb = bustCache ? Date.now() : "";
   const cut = CUTS.find(c => c.id === fileId);
   const useSmall = w <= 480;
@@ -74,7 +86,6 @@ const state = {
   theme: "light", // "light" | "sepia" | "dark"
   brightness: 100, // 55..100
   blueLight: false,
-  imgQuality: "high", // "high" | "saver"
   sfxEnabled: false,
   loupeActive: false,
   homeOpen: false,
@@ -121,7 +132,8 @@ const state = {
     scoreA: 0,
     scoreB: 0,
     timerPreset: 15,
-    bigTimer: true
+    bigTimer: true,
+    pickerMax: 28
   },
 
   // Slideshow Autoplay
@@ -197,11 +209,13 @@ function loadState() {
         if (typeof data.classGame.scoreB === "number" && data.classGame.scoreB >= 0) state.classGame.scoreB = data.classGame.scoreB;
         if ([10, 15, 30, 60].includes(data.classGame.timerPreset)) state.classGame.timerPreset = data.classGame.timerPreset;
         if (typeof data.classGame.bigTimer === "boolean") state.classGame.bigTimer = data.classGame.bigTimer;
+        if (typeof data.classGame.pickerMax === "number") {
+          state.classGame.pickerMax = Math.max(2, Math.min(60, Math.round(data.classGame.pickerMax)));
+        }
       }
       if (data.theme === "dark" || data.theme === "light" || data.theme === "sepia") state.theme = data.theme;
       if (typeof data.brightness === "number" && data.brightness >= 55 && data.brightness <= 100) state.brightness = data.brightness;
       if (typeof data.blueLight === "boolean") state.blueLight = data.blueLight;
-      if (data.imgQuality === "high" || data.imgQuality === "saver") state.imgQuality = data.imgQuality;
       if (typeof data.sfxEnabled === "boolean") state.sfxEnabled = data.sfxEnabled;
       if (typeof data.tapNav === "boolean") state.tapNav = data.tapNav;
       if (typeof data.wheelNav === "boolean") state.wheelNav = data.wheelNav;
@@ -232,7 +246,6 @@ function saveState(opts = {}) {
       theme: state.theme,
       brightness: state.brightness,
       blueLight: state.blueLight,
-      imgQuality: state.imgQuality,
       sfxEnabled: state.sfxEnabled,
       tapNav: state.tapNav,
       wheelNav: state.wheelNav,
@@ -351,6 +364,7 @@ const el = {
   btnExitReview: document.getElementById("btnExitReview"),
   classGameBar: document.getElementById("classGameBar"),
   btnClassBigTimer: document.getElementById("btnClassBigTimer"),
+  btnClassPicker: document.getElementById("btnClassPicker"),
   timerBigPopup: document.getElementById("timerBigPopup"),
   homeView: document.getElementById("homeView"),
 
@@ -406,6 +420,7 @@ const el = {
   drawToolbar: document.getElementById("drawToolbar"),
   btnDrawMaskTool: document.getElementById("btnDrawMaskTool"),
   btnDrawSpotlight: document.getElementById("btnDrawSpotlight"),
+  btnDrawSpotSize: document.getElementById("btnDrawSpotSize"),
   btnDrawPersist: document.getElementById("btnDrawPersist"),
   btnDrawUndo: document.getElementById("btnDrawUndo"),
   btnDrawClear: document.getElementById("btnDrawClear"),
@@ -483,6 +498,7 @@ const el = {
   btnBestiaryClose: document.getElementById("btnBestiaryClose"),
 
   sheetModal: document.getElementById("sheetModal"),
+  sheetScopeSelect: document.getElementById("sheetScopeSelect"),
   sheetModeGroup: document.getElementById("sheetModeGroup"),
   sheetBody: document.getElementById("sheetBody"),
   btnPrintSheet: document.getElementById("btnPrintSheet"),
@@ -495,6 +511,16 @@ const el = {
   btnApplySyncCode: document.getElementById("btnApplySyncCode"),
   btnExportJson: document.getElementById("btnExportJson"),
   inputImportJson: document.getElementById("inputImportJson"),
+
+  pickerModal: document.getElementById("pickerModal"),
+  btnPickerClose: document.getElementById("btnPickerClose"),
+  pickerMaxNum: document.getElementById("pickerMaxNum"),
+  chkPickerNoRepeat: document.getElementById("chkPickerNoRepeat"),
+  pickerResultDisplay: document.getElementById("pickerResultDisplay"),
+  pickerSubLabel: document.getElementById("pickerSubLabel"),
+  btnPickerRoll: document.getElementById("btnPickerRoll"),
+  btnPickerReset: document.getElementById("btnPickerReset"),
+  pickerHistoryList: document.getElementById("pickerHistoryList"),
 
   // Toast
   toast: document.getElementById("toast"),
@@ -537,7 +563,8 @@ const ALL_MODALS = [
   el.resetModal,
   el.bestiaryModal,
   el.sheetModal,
-  el.backupModal
+  el.backupModal,
+  el.pickerModal
 ];
 let lastFocusedBeforeModal = null;
 
@@ -685,7 +712,7 @@ function preloadCurrentEpisode() {
   const epCuts = CUTS.filter(c => c.ep === ep.id);
   let loaded = 0;
   epCuts.forEach(c => {
-    const key = `${c.num}-${state.imgQuality}`;
+    const key = String(c.num);
     preloadCache.add(key);
     const img = new Image();
     img.onload = () => {
@@ -989,14 +1016,15 @@ function updateProgressUI() {
 }
 
 function renderSidebar() {
-  const q = state.searchQuery.trim().toLowerCase();
+  const rawQ = state.searchQuery.trim();
+  const q = rawQ.toLowerCase();
   el.searchClear.style.display = q ? "block" : "none";
 
   if (q) {
     const matches = CUTS.filter(c => {
       const ep = getEpById(c.ep);
       const note = state.notes[c.num] || "";
-      const hay = `${c.num} ${pad3(c.num)} ${c.title} ${c.file} ${ep.label} ${ep.topic} ${note}`.toLowerCase();
+      const hay = `${c.num} ${pad3(c.num)} ${c.title} ${c.file} ${ep.label} ${ep.topic} ${ep.monster} ${ep.ruleBadge} ${ep.summary} ${note}`.toLowerCase();
       return hay.includes(q);
     });
     if (!matches.length) {
@@ -1008,12 +1036,17 @@ function renderSidebar() {
       const active = c.num === state.currentNum ? "active" : "";
       const star = state.bookmarks.has(c.num) ? " ★" : "";
       const note = state.notes[c.num];
+      const monsterRule = `${ep.monster} · ${ep.ruleBadge}`;
+      const matchMeta = monsterRule.toLowerCase().includes(q)
+        ? monsterRule
+        : (ep.summary && ep.summary.toLowerCase().includes(q) ? ep.summary : "");
       return `<button class="search-result-item ${active}" type="button" data-cut="${c.num}">
         <span class="cut-pill">${pad3(c.num)}</span>
         <div class="cut-info">
-          <div class="cut-info-title">${escapeHtml(c.title)}${star}</div>
-          <div class="cut-info-ep">${ep.label} · ${escapeHtml(ep.topic)}</div>
-          ${note ? `<div class="cut-info-note">✎ ${escapeHtml(note)}</div>` : ""}
+          <div class="cut-info-title">${highlightMatch(c.title, rawQ)}${star}</div>
+          <div class="cut-info-ep">${ep.label} · ${highlightMatch(ep.topic, rawQ)}</div>
+          ${matchMeta ? `<div class="cut-info-match">💡 ${highlightMatch(matchMeta, rawQ)}</div>` : ""}
+          ${note ? `<div class="cut-info-note">✎ ${highlightMatch(note, rawQ)}</div>` : ""}
         </div>
       </button>`;
     }).join("");
@@ -1146,8 +1179,17 @@ function clampPan() {
   state.panY = Math.max(-maxY, Math.min(maxY, state.panY));
 }
 
+function setStageDragging(on) {
+  el.spreadStage.classList.toggle("dragging", on);
+  if (el.drawCanvas) el.drawCanvas.classList.toggle("dragging", on);
+  if (el.maskLayer) el.maskLayer.classList.toggle("dragging", on);
+}
+
 function applyTransform() {
-  el.spreadStage.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+  const tf = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+  el.spreadStage.style.transform = tf;
+  if (el.drawCanvas) el.drawCanvas.style.transform = tf;
+  if (el.maskLayer) el.maskLayer.style.transform = tf;
   const pct = Math.round(state.zoom * 100);
   el.zoomLabel.textContent = `${pct}%`;
   el.zoomFloatText.textContent = `${pct}%`;
@@ -1272,7 +1314,7 @@ const preloadCache = new Set();
 function preloadAdjacent(num) {
   [num + 1, num + 2, num + 3, num - 1].forEach(n => {
     if (n < 1 || n > TOTAL_CUTS) return;
-    const key = `${n}-${state.imgQuality}`;
+    const key = String(n);
     if (preloadCache.has(key)) return;
     preloadCache.add(key);
     const img = new Image();
@@ -1848,6 +1890,7 @@ function buildWebtoonEpisodeBlockHtml(ep, isAppended, scrollToCutNum = null) {
 
   const cardsHtml = epCuts.map(c => {
     const bmOn = state.bookmarks.has(c.num);
+    const note = state.notes[c.num] || "";
     const driveUrl = getDriveViewUrl(c.id);
     const isCurrent = c.num === (scrollToCutNum || state.currentNum);
     const eager = !isAppended && (scrollToCutNum ? c.num <= scrollToCutNum + 1 : c.num <= ep.start + 2);
@@ -1859,9 +1902,15 @@ function buildWebtoonEpisodeBlockHtml(ep, isAppended, scrollToCutNum = null) {
           <span class="wt-card-title ${hideT ? "masked" : ""}" data-title-cut="${c.num}" data-revealed="0">${hideT ? "🔒 제목 숨김 (클릭해 확인)" : escapeHtml(c.title)}</span>
         </div>
         <div style="display:flex;gap:5px;flex-shrink:0;">
+          <button class="icon-btn compact ${note ? "active" : ""}" type="button" data-wt-note="${c.num}" aria-label="${pad3(c.num)}컷 메모">✎ 메모</button>
           <button class="icon-btn compact ${bmOn ? "accent-active" : ""}" type="button" data-wt-bm="${c.num}">${bmOn ? "★ 저장됨" : "☆ 즐겨찾기"}</button>
           <a class="icon-btn compact" href="${driveUrl}" target="_blank" rel="noopener noreferrer">원본 ↗</a>
         </div>
+      </div>
+      <div class="wt-note-row ${note ? "show" : ""}" id="wt-note-row-${c.num}">
+        <span style="font-size:12px;font-weight:800;color:var(--primary);white-space:nowrap;">✎ 메모</span>
+        <input type="text" class="wt-note-input" data-wt-note-input="${c.num}" maxlength="140" value="${escapeHtml(note)}" placeholder="이 컷에 대한 한 줄 메모 (자동 저장)">
+        <button class="icon-btn compact" type="button" data-wt-note-clear="${c.num}">지우기</button>
       </div>
       <div class="wt-img-wrap" data-wt-tap-immersive="1">
         <span class="wt-seamless-badge">${pad3(c.num)}컷</span>
@@ -2028,7 +2077,8 @@ function renderGridEpFilterPills() {
 }
 
 function renderGridModalBody() {
-  const q = state.gridSearch.trim().toLowerCase();
+  const rawQ = state.gridSearch.trim();
+  const q = rawQ.toLowerCase();
   const targetEps = state.gridEpFilter === "all"
     ? EPISODES
     : EPISODES.filter(ep => String(ep.id) === String(state.gridEpFilter));
@@ -2041,7 +2091,7 @@ function renderGridModalBody() {
       if (state.gridStatusFilter === "noted" && !state.notes[c.num]) return false;
       if (q) {
         const note = state.notes[c.num] || "";
-        const hay = `${c.num} ${pad3(c.num)} ${c.title} ${c.file} ${ep.label} ${ep.topic} ${note}`.toLowerCase();
+        const hay = `${c.num} ${pad3(c.num)} ${c.title} ${c.file} ${ep.label} ${ep.topic} ${ep.monster} ${ep.ruleBadge} ${ep.summary} ${note}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -2070,7 +2120,7 @@ function renderGridModalBody() {
           <span class="grid-card-num">${pad3(c.num)}컷</span>
           <span class="grid-card-icons">${memo}${bm}</span>
         </div>
-        <div class="grid-card-title">${escapeHtml(c.title)}</div>
+        <div class="grid-card-title">${highlightMatch(c.title, rawQ)}</div>
         <div class="grid-card-foot">
           <span class="${isRead ? "grid-card-read" : "grid-card-unread"}">${isRead ? "✓ 읽음" : "안 읽음"}</span>
         </div>
@@ -2079,7 +2129,7 @@ function renderGridModalBody() {
 
     return `<section class="grid-ep-section">
       <div class="grid-ep-heading">
-        <h4>${ep.label} · ${escapeHtml(ep.topic)} ${quizClear ? `<span class="ep-quiz-badge">★ 정화 완료</span>` : ""}</h4>
+        <h4>${ep.label} · ${highlightMatch(ep.topic, rawQ)} ${quizClear ? `<span class="ep-quiz-badge">★ 정화 완료</span>` : ""}</h4>
         <span class="grid-ep-stats">${readInEp}/${totalInEp} 읽음</span>
       </div>
       <div class="grid-cards">${cardsHtml}</div>
@@ -2339,7 +2389,7 @@ function renderQuizStep() {
       <p class="quiz-q-text">${escapeHtml(q.q)}</p>
     </div>
     <div class="quiz-choices" id="quizChoices">
-      ${q.choices.map((ch, idx) => `<button class="quiz-choice-btn" type="button" data-choice="${idx}">${escapeHtml(ch)}</button>`).join("")}
+      ${q.choices.map((ch, idx) => `<button class="quiz-choice-btn" type="button" data-choice="${idx}"><span class="quiz-key-badge">${idx + 1}</span>${escapeHtml(ch)}</button>`).join("")}
     </div>
     <div class="quiz-feedback" id="quizFeedback"></div>
     <div style="display:flex;justify-content:flex-end;">
@@ -2388,11 +2438,23 @@ function renderQuizStep() {
     s.answered = false;
     renderQuizStep();
   });
+
+  if (el.quizModal.classList.contains("show")) {
+    const firstChoice = choicesWrap.querySelector(".quiz-choice-btn");
+    if (firstChoice) setTimeout(() => firstChoice.focus(), 20);
+  }
 }
 
 function openQuizModal(modeKey = `ep-${getCutByNum(state.currentNum).ep}`) {
   startQuizSession(modeKey);
   openModal(el.quizModal);
+  if (state.quizType !== "dictation") {
+    setTimeout(() => {
+      const firstChoice = el.quizBody.querySelector(".quiz-choice-btn");
+      if (firstChoice) firstChoice.focus();
+      else if (el.btnQuizClose) el.btnQuizClose.focus();
+    }, 30);
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -2441,6 +2503,7 @@ function renderCertModal() {
         <span class="cert-stat-pill">⭐ 몬스터 정화 ${clearedEps} / ${EPISODES.length}화</span>
       </div>
       <div class="cert-seal">${escapeHtml(todayStr)} · 말끝 수호대 본부 (말끄미 대장)</div>
+      <div class="cert-stamp-seal" aria-hidden="true"><span>말끝</span><span>수호대장</span><span>印</span></div>
     </div>
 
     <div class="cert-controls">
@@ -2470,7 +2533,13 @@ function renderCertModal() {
   document.getElementById("btnCertDownload").addEventListener("click", () => downloadCertificatePng(readCount, clearedEps, todayStr));
 }
 
-function downloadCertificatePng(readCount, clearedEps, todayStr) {
+async function downloadCertificatePng(readCount, clearedEps, todayStr) {
+  try {
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
+  } catch (e) {}
+
   const canvas = document.createElement("canvas");
   canvas.width = 1200;
   canvas.height = 840;
@@ -2549,10 +2618,31 @@ function downloadCertificatePng(readCount, clearedEps, todayStr) {
   ctx.font = "800 24px 'Noto Sans KR', sans-serif";
   ctx.fillText(`만화 읽음 ${readCount}/${TOTAL_CUTS}컷   ·   몬스터 정화 ${clearedEps}/${EPISODES.length}화`, 600, 651);
 
-  // Footer seal
+  // Footer seal text
   ctx.fillStyle = "#6B7280";
   ctx.font = "700 22px 'Noto Sans KR', sans-serif";
   ctx.fillText(`${todayStr} · 말끝 수호대 본부 (말끄미 대장)`, 600, 738);
+
+  // Official Red Seal Stamp (말끝 수호대장 印)
+  ctx.save();
+  ctx.translate(1035, 695);
+  ctx.rotate(-0.11);
+  ctx.fillStyle = "rgba(220, 38, 38, 0.08)";
+  ctx.fillRect(-52, -52, 104, 104);
+  ctx.strokeStyle = "#DC2626";
+  ctx.lineWidth = 5;
+  ctx.strokeRect(-52, -52, 104, 104);
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-44, -44, 88, 88);
+  ctx.fillStyle = "#DC2626";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "900 21px 'Jua', 'Noto Sans KR', sans-serif";
+  ctx.fillText("말끝", 0, -25);
+  ctx.fillText("수호대장", 0, 1);
+  ctx.font = "900 24px 'Noto Sans KR', serif";
+  ctx.fillText("印", 0, 29);
+  ctx.restore();
 
   const link = document.createElement("a");
   link.download = `말끝수호대_임명장_${name}.png`;
@@ -3139,6 +3229,41 @@ function bindEvents() {
     const bmBtn = e.target.closest("[data-wt-bm]");
     if (bmBtn) { toggleBookmark(parseInt(bmBtn.dataset.wtBm, 10)); return; }
 
+    const noteBtn = e.target.closest("[data-wt-note]");
+    if (noteBtn) {
+      const cutNum = parseInt(noteBtn.dataset.wtNote, 10);
+      const row = document.getElementById(`wt-note-row-${cutNum}`);
+      if (row) {
+        const opening = !row.classList.contains("show");
+        row.classList.toggle("show", opening);
+        if (opening) {
+          const inp = row.querySelector(`[data-wt-note-input="${cutNum}"]`);
+          if (inp) inp.focus();
+        }
+      }
+      return;
+    }
+
+    const noteClearBtn = e.target.closest("[data-wt-note-clear]");
+    if (noteClearBtn) {
+      const cutNum = parseInt(noteClearBtn.dataset.wtNoteClear, 10);
+      delete state.notes[cutNum];
+      const row = document.getElementById(`wt-note-row-${cutNum}`);
+      const inp = row ? row.querySelector(`[data-wt-note-input="${cutNum}"]`) : null;
+      if (inp) inp.value = "";
+      if (row) row.classList.remove("show");
+      const toggleBtn = el.webtoonView.querySelector(`[data-wt-note="${cutNum}"]`);
+      if (toggleBtn) toggleBtn.classList.remove("active");
+      if (cutNum === state.currentNum) {
+        el.noteInput.value = "";
+        updateNoteUI();
+      }
+      saveState({ preserveLastCut: state.resumePending });
+      renderSidebar();
+      showToast(`${pad3(cutNum)}컷 메모를 지웠어요`);
+      return;
+    }
+
     const retryBtn = e.target.closest("[data-wt-retry]");
     if (retryBtn) {
       const card = document.getElementById(`wt-cut-${retryBtn.dataset.wtRetry}`);
@@ -3172,11 +3297,28 @@ function bindEvents() {
       return;
     }
 
-    // Tapping a comic image area in Webtoon mode toggles Immersive UI cleanly
+    // Tapping a comic image area in Webtoon mode toggles Immersive UI cleanly (respects state.tapNav)
     const imgWrap = e.target.closest("[data-wt-tap-immersive]");
-    if (imgWrap && !e.target.closest("button, a")) {
+    if (imgWrap && state.tapNav && !e.target.closest("button, a, input, .wt-note-row")) {
       setImmersive(!state.immersive, true);
     }
+  });
+
+  el.webtoonView.addEventListener("input", e => {
+    const inp = e.target.closest("[data-wt-note-input]");
+    if (!inp) return;
+    const cutNum = parseInt(inp.dataset.wtNoteInput, 10);
+    const val = inp.value.trim();
+    if (val) state.notes[cutNum] = val;
+    else delete state.notes[cutNum];
+    const toggleBtn = el.webtoonView.querySelector(`[data-wt-note="${cutNum}"]`);
+    if (toggleBtn) toggleBtn.classList.toggle("active", Boolean(val));
+    if (cutNum === state.currentNum) {
+      el.noteInput.value = val;
+      updateNoteUI();
+    }
+    saveState({ preserveLastCut: state.resumePending });
+    renderSidebar();
   });
 
   // Resume & Review banners
@@ -3269,7 +3411,7 @@ function bindEvents() {
     state.drawByCut = {};
     state.masksByCut = {};
     state.drawStrokes = [];
-    state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true };
+    state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true, pickerMax: 28 };
     redrawStrokes();
     if (window.otaHooks && window.otaHooks.onClassroomReset) window.otaHooks.onClassroomReset();
     saveState({ preserveLastCut: state.resumePending });
@@ -3285,7 +3427,7 @@ function bindEvents() {
     state.drawByCut = {};
     state.masksByCut = {};
     state.drawStrokes = [];
-    state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true };
+    state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true, pickerMax: 28 };
     state.studentName = "";
     state.savedLastCut = 1;
     state.celebratedAllRead = false;
@@ -3344,11 +3486,31 @@ function bindEvents() {
     const tag = e.target.tagName;
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || e.target.isContentEditable) return;
 
-    // Pause shortcuts while a modal is open (except ? toggling shortcuts modal)
+    // Pause shortcuts while a modal is open (except ? toggling shortcuts modal & quiz 1-4 / Enter)
     if (openM) {
       if (e.key === "?" && openM === el.shortcutsModal) {
         e.preventDefault();
         closeModal(el.shortcutsModal);
+        return;
+      }
+      if (openM === el.quizModal && state.quizType !== "dictation" && state.quizSession) {
+        const s = state.quizSession;
+        if (!s.answered && /^[1-4]$/.test(e.key)) {
+          const btn = el.quizBody.querySelector(`.quiz-choice-btn[data-choice="${parseInt(e.key, 10) - 1}"]:not(:disabled)`);
+          if (btn) {
+            e.preventDefault();
+            btn.click();
+          }
+          return;
+        }
+        if (s.answered && (e.key === "Enter" || e.key === " ")) {
+          const nextBtn = document.getElementById("btnQuizNext");
+          if (nextBtn && nextBtn.style.display !== "none") {
+            e.preventDefault();
+            nextBtn.click();
+          }
+          return;
+        }
       }
       return;
     }
@@ -3493,7 +3655,7 @@ function bindEvents() {
       clearTimeout(singleTapTimer);
       pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
       pinchStartZoom = state.zoom;
-      el.spreadStage.classList.add("dragging");
+      setStageDragging(true);
       return;
     }
     if (e.touches.length === 1) {
@@ -3502,7 +3664,7 @@ function bindEvents() {
       touchOriginPanX = state.panX;
       touchOriginPanY = state.panY;
       touchDragging = true;
-      if (state.zoom > 1.05) el.spreadStage.classList.add("dragging");
+      if (state.zoom > 1.05) setStageDragging(true);
     }
   }, { passive: true });
 
@@ -3532,7 +3694,7 @@ function bindEvents() {
       clearTimeout(singleTapTimer);
       return;
     }
-    el.spreadStage.classList.remove("dragging");
+    setStageDragging(false);
     lastTouchEndTs = Date.now();
 
     if (wasPinching) {
@@ -3586,7 +3748,7 @@ function bindEvents() {
     mouseStartY = e.clientY;
     mouseOriginPanX = state.panX;
     mouseOriginPanY = state.panY;
-    el.spreadStage.classList.add("dragging");
+    setStageDragging(true);
     e.preventDefault();
   });
 
@@ -3604,7 +3766,7 @@ function bindEvents() {
   window.addEventListener("mouseup", () => {
     if (!mouseDragging) return;
     mouseDragging = false;
-    el.spreadStage.classList.remove("dragging");
+    setStageDragging(false);
   });
 
   el.imgFrame.addEventListener("click", e => {
