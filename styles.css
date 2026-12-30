@@ -5352,18 +5352,19 @@ body.intro-open .immersive-hud {
   border: none;
   border-radius: 0;
   box-shadow: none;
-  padding: max(18px, env(safe-area-inset-top)) clamp(20px, 4.5vw, 56px) max(18px, env(safe-area-inset-bottom));
+  padding: max(14px, env(safe-area-inset-top)) clamp(16px, 2.2vw, 36px) max(14px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: clamp(16px, 2.4vh, 26px);
+  gap: clamp(12px, 1.8vh, 22px);
 }
 
 .intro-top {
+  flex: 0 0 auto;
   width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding-bottom: 14px;
+  max-width: none;
+  margin: 0;
+  padding-bottom: clamp(10px, 1.2vh, 14px);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -5382,7 +5383,7 @@ body.intro-open .immersive-hud {
 .intro-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .intro-brand-text {
@@ -5393,13 +5394,13 @@ body.intro-open .immersive-hud {
 
 .intro-brand-name {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: clamp(18px, 1.45vw, 24px);
   color: var(--ink);
   line-height: 1.1;
 }
 
 .intro-brand-sub {
-  font-size: 12px;
+  font-size: clamp(11.5px, 0.9vw, 13.5px);
   font-weight: 800;
   color: var(--primary);
 }
@@ -5407,23 +5408,25 @@ body.intro-open .immersive-hud {
 .intro-main {
   flex: 1 1 auto;
   width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: clamp(18px, 2.6vh, 28px);
+  justify-content: space-between;
+  gap: clamp(12px, 1.8vh, 22px);
 }
 
 .intro-hero {
+  flex: 1 1 auto;
   display: grid;
-  grid-template-columns: minmax(300px, 440px) minmax(0, 1fr);
-  gap: clamp(24px, 3.4vw, 48px);
+  grid-template-columns: minmax(320px, min(46vw, 62vh)) minmax(0, 1fr);
+  gap: clamp(24px, 3vw, 52px);
   align-items: center;
 }
 
 .intro-visual {
   position: relative;
+  width: 100%;
   border-radius: 22px;
   overflow: hidden;
   border: 2px solid var(--border);
@@ -5441,13 +5444,13 @@ body.intro-open .immersive-hud {
 
 .intro-visual-badge {
   position: absolute;
-  left: 12px;
-  bottom: 12px;
-  padding: 6px 12px;
+  left: 14px;
+  bottom: 14px;
+  padding: 6px 13px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.86);
   color: #FFFFFF;
-  font-size: 12px;
+  font-size: clamp(11.5px, 0.9vw, 13.5px);
   font-weight: 800;
   backdrop-filter: blur(6px);
 }
@@ -5455,7 +5458,7 @@ body.intro-open .immersive-hud {
 .intro-copy {
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: clamp(11px, 1.5vh, 18px);
 }
 
 .intro-eyebrow {
@@ -5463,36 +5466,36 @@ body.intro-open .immersive-hud {
   align-items: center;
   gap: 6px;
   align-self: flex-start;
-  padding: 5px 13px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: var(--primary-soft);
   color: var(--primary-ink);
-  font-size: 12.5px;
+  font-size: clamp(12.5px, 0.95vw, 14.5px);
   font-weight: 800;
 }
 
 .intro-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(28px, 3.2vw, 44px);
+  font-size: clamp(30px, 3.3vw, 54px);
   font-weight: 400;
-  line-height: 1.24;
+  line-height: 1.22;
   color: var(--ink);
 }
 
 .intro-desc {
   margin: 0;
-  max-width: 62ch;
-  font-size: clamp(14.5px, 1.2vw, 16.5px);
+  max-width: none;
+  font-size: clamp(14.5px, 1.25vw, 19px);
   font-weight: 600;
-  line-height: 1.65;
+  line-height: 1.62;
   color: var(--ink-muted);
 }
 
 .intro-progress-row {
   display: none;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .intro-progress-row.show {
@@ -5502,71 +5505,73 @@ body.intro-open .immersive-hud {
 .intro-cta-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
   margin-top: 4px;
 }
 
 .intro-cta-primary {
-  height: 48px;
-  padding: 0 24px;
-  font-size: 15px;
+  height: clamp(46px, 5vh, 56px);
+  padding: 0 clamp(22px, 2vw, 34px);
+  font-size: clamp(15px, 1.2vw, 18px);
   font-weight: 900;
   box-shadow: 0 8px 20px rgba(37, 99, 235, 0.24);
 }
 
 .intro-cta-row .nav-btn-mobile {
-  height: 48px;
-  padding: 0 18px;
-  font-size: 14px;
+  height: clamp(46px, 5vh, 56px);
+  padding: 0 clamp(18px, 1.6vw, 26px);
+  font-size: clamp(14px, 1.1vw, 16.5px);
 }
 
 .intro-features {
+  flex: 0 0 auto;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: clamp(10px, 1.1vw, 16px);
 }
 
 .intro-feat-card {
   background: var(--surface);
   border: 1.5px solid var(--border);
   border-radius: 16px;
-  padding: 15px 16px;
+  padding: clamp(14px, 1.8vh, 22px) clamp(15px, 1.4vw, 22px);
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: clamp(6px, 0.8vh, 10px);
 }
 
 .intro-feat-icon {
-  font-size: 22px;
+  font-size: clamp(22px, 1.9vw, 28px);
   line-height: 1;
 }
 
 .intro-feat-title {
-  font-size: 14px;
+  font-size: clamp(14px, 1.1vw, 17px);
   font-weight: 900;
   color: var(--ink);
 }
 
 .intro-feat-desc {
-  font-size: 12.5px;
+  font-size: clamp(12.5px, 0.95vw, 14.5px);
   font-weight: 600;
   color: var(--ink-muted);
-  line-height: 1.5;
+  line-height: 1.52;
 }
 
 .intro-footer {
+  flex: 0 0 auto;
   width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  padding-top: 14px;
+  padding-top: clamp(10px, 1.2vh, 14px);
   border-top: 1px solid var(--border);
-  font-size: 12.5px;
+  font-size: clamp(12px, 0.92vw, 14px);
   color: var(--ink-muted);
   font-weight: 700;
 }
@@ -5590,6 +5595,7 @@ body.intro-open .immersive-hud {
 
 @media (max-width: 960px) {
   .intro-hero {
+    flex: 0 0 auto;
     grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
     gap: 22px;
   }
@@ -5616,6 +5622,7 @@ body.intro-open .immersive-hud {
   }
 
   .intro-hero {
+    flex: 0 0 auto;
     grid-template-columns: 1fr;
     gap: 16px;
   }
@@ -5656,24 +5663,25 @@ body.intro-open .immersive-hud {
    ========================================================================== */
 .intro-steps {
   list-style: none;
+  flex: 0 0 auto;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: clamp(10px, 1.1vw, 16px);
 }
 
 .intro-step-pill {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   min-width: 0;
-  padding: 12px 14px;
+  padding: clamp(11px, 1.3vh, 16px) clamp(14px, 1.3vw, 20px);
   border-radius: 14px;
   background: var(--surface);
   border: 1.5px solid var(--border-strong);
   box-shadow: var(--shadow-sm);
-  font-size: 13px;
+  font-size: clamp(12.5px, 1vw, 15px);
   font-weight: 600;
   line-height: 1.45;
   color: var(--ink);
@@ -5685,12 +5693,12 @@ body.intro-open .immersive-hud {
 
 .intro-step-num {
   flex: 0 0 auto;
-  width: 24px;
-  height: 24px;
+  width: clamp(24px, 1.9vw, 30px);
+  height: clamp(24px, 1.9vw, 30px);
   border-radius: 999px;
   background: var(--primary);
   color: #FFFFFF;
-  font-size: 12px;
+  font-size: clamp(12px, 0.95vw, 14px);
   font-weight: 900;
   display: inline-flex;
   align-items: center;
