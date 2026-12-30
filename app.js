@@ -187,7 +187,8 @@ const state = {
   drawActive: false,
   drawPen: "highlighter",
   drawWidthScale: 1,
-  drawTool: "pen", // "pen" | "mask" | "spotlight"
+  drawStraight: false,
+  drawTool: "pen", // "pen" | "eraser" | "mask" | "spotlight"
   drawPersistPerCut: true,
   drawStrokes: [],
   drawByCut: {}, // { [annotationKey]: Stroke[] }
@@ -582,6 +583,8 @@ const el = {
   spotlightOverlay: document.getElementById("spotlightOverlay"),
   drawToolbar: document.getElementById("drawToolbar"),
   btnDrawWidth: document.getElementById("btnDrawWidth"),
+  btnDrawLineMode: document.getElementById("btnDrawLineMode"),
+  btnDrawEraser: document.getElementById("btnDrawEraser"),
   btnDrawMaskTool: document.getElementById("btnDrawMaskTool"),
   btnDrawMaskToggleAll: document.getElementById("btnDrawMaskToggleAll"),
   btnDrawSpotlight: document.getElementById("btnDrawSpotlight"),
@@ -808,33 +811,64 @@ function closeAllModals() {
 // --------------------------------------------------------------------------
 // Popovers (More Menu & Reading Settings)
 // --------------------------------------------------------------------------
-function setMoreMenuOpen(open) {
+function setMoreMenuOpen(open, opts = {}) {
   if (open) closeReadSettings();
   el.morePopover.classList.toggle("show", open);
   el.btnMoreMenu.setAttribute("aria-expanded", String(open));
+  if (open) {
+    requestAnimationFrame(() => {
+      if (!el.morePopover.classList.contains("show")) return;
+      const firstItem = Array.from(el.morePopover.querySelectorAll('[role="menuitem"]:not(:disabled)'))
+        .find(node => node.offsetParent !== null);
+      if (firstItem) firstItem.focus();
+    });
+  } else if (opts.restoreFocus && el.btnMoreMenu && typeof el.btnMoreMenu.focus === "function") {
+    el.btnMoreMenu.focus();
+  }
 }
 
-function closeMoreMenu() {
+function closeMoreMenu(opts = {}) {
+  const wasOpen = el.morePopover.classList.contains("show");
   el.morePopover.classList.remove("show");
   el.btnMoreMenu.setAttribute("aria-expanded", "false");
+  if (wasOpen && opts.restoreFocus && el.btnMoreMenu && typeof el.btnMoreMenu.focus === "function") {
+    el.btnMoreMenu.focus();
+  }
 }
 
-function setReadSettingsOpen(open) {
+function setReadSettingsOpen(open, opts = {}) {
   if (open) {
     closeMoreMenu();
     if (window.otaHooks && window.otaHooks.refreshOfflineCacheStatus) {
       window.otaHooks.refreshOfflineCacheStatus();
     }
+  } else if (el.btnOfflineCacheClear) {
+    disarmResetButton(el.btnOfflineCacheClear);
   }
   el.readSettingsPopover.classList.toggle("show", open);
   el.btnReadSettings.setAttribute("aria-expanded", String(open));
   el.btnReadSettings.classList.toggle("active", open);
+  if (open) {
+    requestAnimationFrame(() => {
+      if (!el.readSettingsPopover.classList.contains("show")) return;
+      if (el.btnCloseReadSettings && typeof el.btnCloseReadSettings.focus === "function") {
+        el.btnCloseReadSettings.focus();
+      }
+    });
+  } else if (opts.restoreFocus && el.btnReadSettings && typeof el.btnReadSettings.focus === "function") {
+    el.btnReadSettings.focus();
+  }
 }
 
-function closeReadSettings() {
+function closeReadSettings(opts = {}) {
+  const wasOpen = el.readSettingsPopover.classList.contains("show");
+  if (el.btnOfflineCacheClear) disarmResetButton(el.btnOfflineCacheClear);
   el.readSettingsPopover.classList.remove("show");
   el.btnReadSettings.setAttribute("aria-expanded", "false");
   el.btnReadSettings.classList.remove("active");
+  if (wasOpen && opts.restoreFocus && el.btnReadSettings && typeof el.btnReadSettings.focus === "function") {
+    el.btnReadSettings.focus();
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -2796,7 +2830,7 @@ function startQuizSession(modeKey) {
     recordKey = "wrong";
     questions = (state.wrongQuizzes.choice || []).map(wid => {
       const [epStr, idxStr] = wid.split(":");
-      const ep = EPISODES.find(e => e.id === parseInt(epStr, 10));
+      const ep = EP_MAP.get(parseInt(epStr, 10));
       const qIdx = parseInt(idxStr, 10);
       if (!ep || !ep.quizzes[qIdx]) return null;
       return { ...ep.quizzes[qIdx], epLabel: `${ep.label} · ${ep.shortTopic}`, epId: ep.id, wrongId: wid };
@@ -3278,9 +3312,89 @@ const DRAW_WIDTH_PRESETS = [
   { scale: 1, label: "보통" },
   { scale: 1.5, label: "굵게" }
 ];
+const drawUndoByCut = {};
 const drawRedoByCut = {};
 let drawingNow = false;
 let currentStroke = null;
+
+function cloneDrawStrokes(strokes) {
+  return (strokes || []).map(s => ({
+    pen: s.pen,
+    scale: typeof s.scale === "number" ? s.scale : 1,
+    points: (s.points || []).map(p => ({ x: p.x, y: p.y }))
+  }));
+}
+
+function pushDrawUndoSnapshot(key, snapshot) {
+  if (!drawUndoByCut[key]) drawUndoByCut[key] = [];
+  drawUndoByCut[key].push(snapshot);
+  if (drawUndoByCut[key].length > 30) drawUndoByCut[key].shift();
+}
+
+function distancePointToSegment(px, py, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq <= 1e-6) return Math.hypot(px - ax, py - ay);
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+function hitTestStroke(stroke, pt, width, height) {
+  if (!stroke || !Array.isArray(stroke.points) || stroke.points.length < 1) return false;
+  const w = Math.max(1, width || 1);
+  const h = Math.max(1, height || 1);
+  const style = PEN_STYLES[stroke.pen] || PEN_STYLES.red;
+  const hitRadius = Math.max(14, (style.width * (stroke.scale || 1)) / 2 + 8);
+  const px = pt.x * w;
+  const py = pt.y * h;
+  if (stroke.points.length === 1) {
+    return Math.hypot(px - stroke.points[0].x * w, py - stroke.points[0].y * h) <= hitRadius;
+  }
+  for (let i = 1; i < stroke.points.length; i++) {
+    const a = stroke.points[i - 1];
+    const b = stroke.points[i];
+    if (distancePointToSegment(px, py, a.x * w, a.y * h, b.x * w, b.y * h) <= hitRadius) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function eraseStrokesAtPoint(strokes, pt, width, height) {
+  const list = Array.isArray(strokes) ? strokes : [];
+  const remaining = [];
+  let removedCount = 0;
+  for (const s of list) {
+    if (hitTestStroke(s, pt, width, height)) {
+      removedCount++;
+    } else {
+      remaining.push(s);
+    }
+  }
+  return { remaining, removedCount };
+}
+
+function drawStrokesToCtx(ctx, strokes, width, height) {
+  const w = Math.max(1, width || 1);
+  const h = Math.max(1, height || 1);
+  (strokes || []).forEach(s => {
+    if (!s || !Array.isArray(s.points) || s.points.length < 2) return;
+    const style = PEN_STYLES[s.pen] || PEN_STYLES.red;
+    ctx.save();
+    ctx.strokeStyle = style.color;
+    ctx.lineWidth = style.width * (s.scale || 1);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(s.points[0].x * w, s.points[0].y * h);
+    for (let i = 1; i < s.points.length; i++) {
+      ctx.lineTo(s.points[i].x * w, s.points[i].y * h);
+    }
+    ctx.stroke();
+    ctx.restore();
+  });
+}
 
 function updateDrawWidthBtn() {
   if (!el.btnDrawWidth) return;
@@ -3309,22 +3423,7 @@ function redrawStrokes() {
   const rect = el.imgFrame.getBoundingClientRect();
   const ctx = el.drawCanvas.getContext("2d");
   ctx.clearRect(0, 0, rect.width, rect.height);
-  state.drawStrokes.forEach(s => {
-    if (s.points.length < 2) return;
-    const style = PEN_STYLES[s.pen] || PEN_STYLES.red;
-    ctx.save();
-    ctx.strokeStyle = style.color;
-    ctx.lineWidth = style.width * (s.scale || 1);
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.beginPath();
-    ctx.moveTo(s.points[0].x * rect.width, s.points[0].y * rect.height);
-    for (let i = 1; i < s.points.length; i++) {
-      ctx.lineTo(s.points[i].x * rect.width, s.points[i].y * rect.height);
-    }
-    ctx.stroke();
-    ctx.restore();
-  });
+  drawStrokesToCtx(ctx, state.drawStrokes, rect.width, rect.height);
 }
 
 function syncCurrentCutStrokes() {
@@ -3342,6 +3441,7 @@ function clearDrawCanvas(includeMasks = false) {
   const key = getAnnotationKey();
   state.drawStrokes = [];
   delete state.drawByCut[key];
+  delete drawUndoByCut[key];
   delete drawRedoByCut[key];
   updateDrawRedoBtn();
   redrawStrokes();
@@ -3376,7 +3476,7 @@ function setDrawMode(on) {
   updateEpEndChip();
   if (state.drawActive) {
     resizeDrawCanvas(true);
-    showToast("판서·가림막 모드를 켰어요. 형광펜이나 ■ 가림막을 사용해 보세요!");
+    showToast("판서·가림막 모드를 켰어요. 형광펜·직선·지우개·■ 가림막을 사용해 보세요!");
   }
 }
 
@@ -3723,7 +3823,8 @@ function disarmAllResetButtons() {
     el.btnResetQuizzesOnly,
     el.btnResetClassroomOnly,
     el.btnResetEverything,
-    el.btnIntroSwitchStudent
+    el.btnIntroSwitchStudent,
+    el.btnOfflineCacheClear
   ].forEach(disarmResetButton);
 }
 
@@ -3830,6 +3931,7 @@ function switchToNextStudent() {
   state.drawByCut = {};
   state.masksByCut = {};
   state.drawStrokes = [];
+  Object.keys(drawUndoByCut).forEach(k => delete drawUndoByCut[k]);
   Object.keys(drawRedoByCut).forEach(k => delete drawRedoByCut[k]);
   state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true, pickerMax: 28 };
   state.studentName = "";
@@ -3844,6 +3946,17 @@ function switchToNextStudent() {
   state.gridEpFilter = "all";
   state.gridStatusFilter = "all";
   state.gridSort = "num-asc";
+  state.theme = "light";
+  state.uiFontSize = "normal";
+  state.ttsRate = 0.96;
+  state.brightness = 100;
+  state.blueLight = false;
+  state.sfxEnabled = false;
+  state.spreadMode = false;
+  state.wtSeamless = false;
+  state.wtWidth = "normal";
+  state.wtAutoAppend = true;
+  state.drawStraight = false;
 
   // Clear persisted browser storage so reload / back-navigation never leaks previous student data
   try {
@@ -3880,6 +3993,7 @@ function switchToNextStudent() {
     setMode("slide", { skipGoTo: true });
   }
 
+  syncReadingSettingControls();
   redrawStrokes();
   updateDrawRedoBtn();
   if (window.otaHooks && window.otaHooks.onClassroomReset) window.otaHooks.onClassroomReset();
@@ -3890,7 +4004,7 @@ function switchToNextStudent() {
   state.introPendingFirstCut = true;
   goToCut(1, { preserveLastCut: true, skipReadMark: true, skipSave: true, skipHash: true });
   openIntroScreen();
-  showToast("👤 다음 학생을 위해 이전 기록을 모두 비웠어요! 새로 시작할 수 있어요.", { duration: 3600 });
+  showToast("👤 다음 학생을 위해 이전 기록과 화면 설정을 모두 비웠어요! 새로 시작할 수 있어요.", { duration: 3600 });
 }
 
 // --------------------------------------------------------------------------
@@ -4015,7 +4129,7 @@ function bindEvents() {
     e.stopPropagation();
     setReadSettingsOpen(!el.readSettingsPopover.classList.contains("show"));
   });
-  el.btnCloseReadSettings.addEventListener("click", () => closeReadSettings());
+  el.btnCloseReadSettings.addEventListener("click", () => closeReadSettings({ restoreFocus: true }));
   el.readSettingsPopover.addEventListener("click", e => e.stopPropagation());
 
   el.rsThemeGroup.addEventListener("click", e => {
@@ -4112,6 +4226,27 @@ function bindEvents() {
   el.btnMoreMenu.addEventListener("click", e => {
     e.stopPropagation();
     setMoreMenuOpen(!el.morePopover.classList.contains("show"));
+  });
+  el.morePopover.addEventListener("keydown", e => {
+    const items = Array.from(el.morePopover.querySelectorAll('[role="menuitem"]:not(:disabled)'))
+      .filter(node => node.offsetParent !== null);
+    if (!items.length) return;
+    const idx = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      items[(idx + 1) % items.length].focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      items[(idx - 1 + items.length) % items.length].focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      items[0].focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      items[items.length - 1].focus();
+    } else if (e.key === "Tab") {
+      closeMoreMenu();
+    }
   });
   document.addEventListener("click", e => {
     if (e.target && e.target.closest && e.target.closest("[data-qr], [data-ys-install]")) {
@@ -4228,6 +4363,21 @@ function bindEvents() {
       showToast(`펜 굵기: ${next.label}`);
     });
   }
+  if (el.btnDrawLineMode) {
+    el.btnDrawLineMode.addEventListener("click", () => {
+      state.drawStraight = !state.drawStraight;
+      state.drawTool = "pen";
+      if (window.otaHooks && window.otaHooks.syncDrawToolUI) window.otaHooks.syncDrawToolUI();
+      showToast(state.drawStraight ? "직선·밑줄 모드를 켰어요 (드래그해 반듯하게 긋기) ━" : "자유 곡선 펜으로 전환했어요");
+    });
+  }
+  if (el.btnDrawEraser) {
+    el.btnDrawEraser.addEventListener("click", () => {
+      state.drawTool = state.drawTool === "eraser" ? "pen" : "eraser";
+      if (window.otaHooks && window.otaHooks.syncDrawToolUI) window.otaHooks.syncDrawToolUI();
+      showToast(state.drawTool === "eraser" ? "획 지우개를 켰어요. 지울 판서 선을 문질러 보세요 🧹" : "펜 도구로 돌아왔어요");
+    });
+  }
   el.btnDrawPersist.addEventListener("click", () => {
     state.drawPersistPerCut = !state.drawPersistPerCut;
     el.btnDrawPersist.classList.toggle("active", state.drawPersistPerCut);
@@ -4239,11 +4389,24 @@ function bindEvents() {
     if (state.drawTool === "mask" && window.otaHooks && window.otaHooks.undoMask && window.otaHooks.undoMask()) {
       return true;
     }
-    if (state.drawStrokes.length > 0) {
-      const popped = state.drawStrokes.pop();
-      const key = getAnnotationKey();
+    const key = getAnnotationKey();
+    const undoStack = drawUndoByCut[key];
+    if (Array.isArray(undoStack) && undoStack.length > 0) {
       if (!drawRedoByCut[key]) drawRedoByCut[key] = [];
-      drawRedoByCut[key].push(popped);
+      drawRedoByCut[key].push(cloneDrawStrokes(state.drawStrokes));
+      if (drawRedoByCut[key].length > 30) drawRedoByCut[key].shift();
+      state.drawStrokes = undoStack.pop();
+      if (!undoStack.length) delete drawUndoByCut[key];
+      syncCurrentCutStrokes();
+      redrawStrokes();
+      updateDrawRedoBtn();
+      return true;
+    }
+    if (state.drawStrokes.length > 0) {
+      if (!drawRedoByCut[key]) drawRedoByCut[key] = [];
+      drawRedoByCut[key].push(cloneDrawStrokes(state.drawStrokes));
+      if (drawRedoByCut[key].length > 30) drawRedoByCut[key].shift();
+      state.drawStrokes.pop();
       syncCurrentCutStrokes();
       redrawStrokes();
       updateDrawRedoBtn();
@@ -4259,9 +4422,10 @@ function bindEvents() {
     const key = getAnnotationKey();
     const stack = drawRedoByCut[key];
     if (!Array.isArray(stack) || !stack.length) return false;
+    pushDrawUndoSnapshot(key, cloneDrawStrokes(state.drawStrokes));
     const restored = stack.pop();
     if (!stack.length) delete drawRedoByCut[key];
-    state.drawStrokes.push(restored);
+    state.drawStrokes = Array.isArray(restored) ? restored : state.drawStrokes.concat([restored]);
     syncCurrentCutStrokes();
     redrawStrokes();
     updateDrawRedoBtn();
@@ -4852,6 +5016,7 @@ function bindEvents() {
       state.drawByCut = {};
       state.masksByCut = {};
       state.drawStrokes = [];
+      Object.keys(drawUndoByCut).forEach(k => delete drawUndoByCut[k]);
       Object.keys(drawRedoByCut).forEach(k => delete drawRedoByCut[k]);
       state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true, pickerMax: 28 };
       redrawStrokes();
@@ -4880,6 +5045,7 @@ function bindEvents() {
       state.drawByCut = {};
       state.masksByCut = {};
       state.drawStrokes = [];
+      Object.keys(drawUndoByCut).forEach(k => delete drawUndoByCut[k]);
       Object.keys(drawRedoByCut).forEach(k => delete drawRedoByCut[k]);
       state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true, pickerMax: 28 };
       state.studentName = "";
@@ -4946,10 +5112,16 @@ function bindEvents() {
       return;
     }
 
+    // Read Settings Popover Focus Trap on Tab
+    if (!openM && el.readSettingsPopover.classList.contains("show") && e.key === "Tab") {
+      trapFocusInContainer(el.readSettingsPopover, e);
+      return;
+    }
+
     // Layered Escape closing (1 layer per press!)
     if (e.key === "Escape") {
-      if (el.readSettingsPopover.classList.contains("show")) { closeReadSettings(); return; }
-      if (el.morePopover.classList.contains("show")) { closeMoreMenu(); return; }
+      if (el.readSettingsPopover.classList.contains("show")) { closeReadSettings({ restoreFocus: true }); return; }
+      if (el.morePopover.classList.contains("show")) { closeMoreMenu({ restoreFocus: true }); return; }
       if (openM) { closeModal(openM); return; }
       if (state.loupeActive && window.otaHooks && window.otaHooks.setLoupeMode) { window.otaHooks.setLoupeMode(false); return; }
       if (state.drawActive) { setDrawMode(false); return; }
@@ -4959,6 +5131,16 @@ function bindEvents() {
       if (state.immersive) { setImmersive(false); return; }
       if (state.autoplayActive) { stopAutoplay(); showToast("자동 넘김을 중지했어요"); return; }
       if (state.presenter) { setPresenter(false); showToast("수업 모드를 종료했어요"); return; }
+      return;
+    }
+
+    // Dictation TTS replay shortcut (Alt+R) inside open quiz modal (works even while focus is in/out of input)
+    if (openM === el.quizModal && state.quizType === "dictation" && e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "r") {
+      const speakBtn = document.getElementById("btnDictSpeak");
+      if (speakBtn) {
+        e.preventDefault();
+        speakBtn.click();
+      }
       return;
     }
 
@@ -4985,30 +5167,66 @@ function bindEvents() {
     // Do NOT trigger shortcuts while typing in inputs/selects/textareas
     if (isEditingField) return;
 
-    // Pause shortcuts while a modal is open (except ? toggling shortcuts modal & quiz 1-4 / Enter)
+    // Pause shortcuts while a modal is open (except ? toggling shortcuts modal & quiz shortcuts)
     if (openM) {
       if (e.key === "?" && openM === el.shortcutsModal) {
         e.preventDefault();
         closeModal(el.shortcutsModal);
         return;
       }
-      if (openM === el.quizModal && state.quizType !== "dictation" && state.quizSession) {
-        const s = state.quizSession;
-        if (!s.answered && /^[1-4]$/.test(e.key)) {
-          const btn = el.quizBody.querySelector(`.quiz-choice-btn[data-choice="${parseInt(e.key, 10) - 1}"]:not(:disabled)`);
-          if (btn) {
-            e.preventDefault();
-            btn.click();
+      if (openM === el.quizModal) {
+        const qKey = e.key.toLowerCase();
+        if (state.quizType !== "dictation" && state.quizSession) {
+          const s = state.quizSession;
+          if (!s.answered && /^[1-4]$/.test(e.key)) {
+            const btn = el.quizBody.querySelector(`.quiz-choice-btn[data-choice="${parseInt(e.key, 10) - 1}"]:not(:disabled)`);
+            if (btn) {
+              e.preventDefault();
+              btn.click();
+            }
+            return;
           }
-          return;
-        }
-        if (s.answered && (e.key === "Enter" || e.key === " ")) {
-          const nextBtn = document.getElementById("btnQuizNext");
-          if (nextBtn && nextBtn.style.display !== "none") {
-            e.preventDefault();
-            nextBtn.click();
+          if (!s.answered && qKey === "h") {
+            const hintBtn = document.getElementById("btnQuizHint");
+            if (hintBtn && !hintBtn.disabled) {
+              e.preventDefault();
+              hintBtn.click();
+            }
+            return;
           }
-          return;
+          if (s.answered && qKey === "v") {
+            const jumpBtn = document.getElementById("btnQuizTipJump");
+            if (jumpBtn && jumpBtn.style.display !== "none") {
+              e.preventDefault();
+              jumpBtn.click();
+            }
+            return;
+          }
+          if (s.answered && (e.key === "Enter" || e.key === " ")) {
+            const nextBtn = document.getElementById("btnQuizNext");
+            if (nextBtn && nextBtn.style.display !== "none") {
+              e.preventDefault();
+              nextBtn.click();
+            }
+            return;
+          }
+        } else if (state.quizType === "dictation") {
+          if (qKey === "v") {
+            const jumpBtn = document.getElementById("btnDictTipJump");
+            if (jumpBtn && jumpBtn.style.display !== "none") {
+              e.preventDefault();
+              jumpBtn.click();
+            }
+            return;
+          }
+          if (qKey === "r") {
+            const speakBtn = document.getElementById("btnDictSpeak");
+            if (speakBtn) {
+              e.preventDefault();
+              speakBtn.click();
+            }
+            return;
+          }
         }
       }
       if (openM === el.flashModal && window.otaHooks && window.otaHooks.handleFlashKey) {
@@ -5080,7 +5298,7 @@ function bindEvents() {
     }
   });
 
-  // Classroom Drawing Pointer Events
+  // Classroom Drawing Pointer Events (Pen, Straight Line / Shift+Drag, Stroke Eraser)
   function getNormPoint(e) {
     const rect = el.drawCanvas.getBoundingClientRect();
     return {
@@ -5089,28 +5307,85 @@ function bindEvents() {
     };
   }
 
+  let erasingNow = false;
+  let eraserGestureSnapshot = null;
+  let eraserDidRemove = false;
+  let currentStrokeStraight = false;
+  let currentStrokeStartPt = null;
+
+  function applyEraserAtEvent(e) {
+    const rect = el.drawCanvas.getBoundingClientRect();
+    const pt = getNormPoint(e);
+    const { remaining, removedCount } = eraseStrokesAtPoint(state.drawStrokes, pt, rect.width, rect.height);
+    if (removedCount > 0) {
+      if (!eraserDidRemove && eraserGestureSnapshot) {
+        pushDrawUndoSnapshot(getAnnotationKey(), eraserGestureSnapshot);
+        delete drawRedoByCut[getAnnotationKey()];
+        updateDrawRedoBtn();
+      }
+      eraserDidRemove = true;
+      state.drawStrokes = remaining;
+      redrawStrokes();
+    }
+  }
+
   el.drawCanvas.addEventListener("pointerdown", e => {
-    if (!state.drawActive || state.drawTool !== "pen") return;
+    if (!state.drawActive) return;
+    if (state.drawTool === "eraser") {
+      e.preventDefault();
+      el.drawCanvas.setPointerCapture(e.pointerId);
+      erasingNow = true;
+      eraserDidRemove = false;
+      eraserGestureSnapshot = cloneDrawStrokes(state.drawStrokes);
+      applyEraserAtEvent(e);
+      return;
+    }
+    if (state.drawTool !== "pen") return;
     e.preventDefault();
     el.drawCanvas.setPointerCapture(e.pointerId);
-    drawingNow = true;
-    delete drawRedoByCut[getAnnotationKey()];
+    const key = getAnnotationKey();
+    pushDrawUndoSnapshot(key, cloneDrawStrokes(state.drawStrokes));
+    delete drawRedoByCut[key];
     updateDrawRedoBtn();
-    currentStroke = { pen: state.drawPen, scale: state.drawWidthScale, points: [getNormPoint(e)] };
+    drawingNow = true;
+    currentStrokeStartPt = getNormPoint(e);
+    currentStrokeStraight = Boolean(state.drawStraight || e.shiftKey);
+    currentStroke = { pen: state.drawPen, scale: state.drawWidthScale, points: [currentStrokeStartPt] };
     state.drawStrokes.push(currentStroke);
   });
 
   el.drawCanvas.addEventListener("pointermove", e => {
+    if (erasingNow) {
+      e.preventDefault();
+      applyEraserAtEvent(e);
+      return;
+    }
     if (!drawingNow || !currentStroke) return;
     e.preventDefault();
-    currentStroke.points.push(getNormPoint(e));
+    const pt = getNormPoint(e);
+    if (currentStrokeStraight || e.shiftKey) {
+      currentStroke.points = [currentStrokeStartPt || currentStroke.points[0], pt];
+    } else {
+      currentStroke.points.push(pt);
+    }
     redrawStrokes();
   });
 
   const finishStroke = () => {
+    if (erasingNow) {
+      erasingNow = false;
+      eraserGestureSnapshot = null;
+      if (eraserDidRemove) {
+        syncCurrentCutStrokes();
+      }
+      eraserDidRemove = false;
+      return;
+    }
     if (!drawingNow) return;
     drawingNow = false;
     currentStroke = null;
+    currentStrokeStraight = false;
+    currentStrokeStartPt = null;
     syncCurrentCutStrokes();
   };
   el.drawCanvas.addEventListener("pointerup", finishStroke);

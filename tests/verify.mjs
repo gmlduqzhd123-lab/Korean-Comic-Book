@@ -138,7 +138,7 @@ test("접근성 검사: 모든 img alt, button type, input 접근성 라벨, ski
   assert.ok(appJs.includes("suppressModalBackdropClose") && featuresJs.includes("suppressModalBackdropClose"), "연속 클릭 모달 배경 닫힘 방지 가드 누락");
 });
 
-test("핵심 UI 요소 마크업 및 CI 워크플로우 존재 확인 (3단계 안내, 정렬/카운트, 학생 전환, 글자크기·TTS·개인정보·CI)", () => {
+test("핵심 UI 요소 마크업 및 CI 워크플로우 존재 확인 (3단계 안내, 정렬/카운트, 학생 전환, 판서 지우개·직선, 접근성·CI)", () => {
   for (const marker of [
     'class="intro-steps"',
     'id="btnIntroSwitchStudent"',
@@ -149,16 +149,36 @@ test("핵심 UI 요소 마크업 및 CI 워크플로우 존재 확인 (3단계 �
     'id="btnGridResetFilters"',
     'id="rsFontSizeGroup"',
     'id="rsTtsRateGroup"',
+    'id="btnDrawLineMode"',
+    'id="btnDrawEraser"',
     'class="backup-privacy-note"'
   ]) {
     assert.ok(indexHtml.includes(marker), `필수 마크업 누락: ${marker}`);
   }
-  for (const fnMarker of ["shuffleQuizQuestion", "btnQuizTipJump", "trapFocusInContainer", "notifySwUpdateAvailable", "buildLearningSummaryReport"]) {
+  for (const fnMarker of [
+    "shuffleQuizQuestion",
+    "btnQuizTipJump",
+    "trapFocusInContainer",
+    "notifySwUpdateAvailable",
+    "buildLearningSummaryReport",
+    "eraseStrokesAtPoint",
+    "drawStrokesToCtx",
+    "restoreFocus: true"
+  ]) {
     assert.ok(appJs.includes(fnMarker), `app.js 필수 기능 누락: ${fnMarker}`);
   }
-  for (const featMarker of ["btnDictTipJump", "btnHomeCopyReport"]) {
+  for (const featMarker of [
+    "btnDictTipJump",
+    "btnHomeCopyReport",
+    "e.isComposing || e.keyCode === 229",
+    "handleTwoStepConfirm(el.btnOfflineCacheClear",
+    "drawStrokesToCtx(ctx, state.drawStrokes"
+  ]) {
     assert.ok(featuresJs.includes(featMarker), `features.js 필수 기능 누락: ${featMarker}`);
   }
+  assert.equal(appJs.includes("EPISODES.find("), false, "app.js에 잔여 선형 탐색(EPISODES.find) 발견");
+  assert.equal(featuresJs.includes("EPISODES.find("), false, "features.js에 잔여 선형 탐색(EPISODES.find) 발견");
+  assert.ok(swJs.includes('"./index.html"'), "sw.js SHELL_ASSETS에 ./index.html 누락");
   assert.ok(fs.existsSync(path.join(ROOT, ".github/workflows/verify.yml")), "CI 워크플로우(.github/workflows/verify.yml) 누락");
 });
 
@@ -218,8 +238,8 @@ test("단일 파일 HTML 구조·동기화·스크립트 무결성", () => {
     assert.equal(html.includes(forbidden), false, `단일 파일 금지 참조 발견: ${forbidden}`);
   }
   assert.equal(/<button[^>]*\bdata-(ys-install|qr)\b/i.test(beforeScript), false, "단일 파일 HTML 마크업에 설치/QR 버튼 잔존");
-  for (const required of ["filterAndSortCuts", "switchToNextStudent", "validateImportPayload", "intro-steps", "backup-privacy-note"]) {
-    assert.ok(html.includes(required), `단일 파일에 Phase 2 코드 미반영: ${required}`);
+  for (const required of ["filterAndSortCuts", "switchToNextStudent", "validateImportPayload", "intro-steps", "backup-privacy-note", "btnDrawEraser", "btnDrawLineMode", "eraseStrokesAtPoint"]) {
+    assert.ok(html.includes(required), `단일 파일에 최신 코드 미반영: ${required}`);
   }
 });
 
@@ -299,6 +319,10 @@ function extractFunctionSource(code, fnName) {
 
 const logicCtx = vm.createContext({
   URLSearchParams,
+  TextEncoder,
+  TextDecoder,
+  btoa: str => Buffer.from(str, "binary").toString("base64"),
+  atob: b64 => Buffer.from(b64, "base64").toString("binary"),
   window: { location: { hash: "" } },
   localStorage: (() => {
     const store = new Map();
@@ -321,6 +345,7 @@ const snippet = [
   `const STORAGE_KEY_V2 = "ota_monster_viewer_v2";`,
   `const STORAGE_KEY_V1 = "ota_monster_viewer_v1";`,
   `let quotaWarned = false;`,
+  `const PEN_STYLES = { highlighter: { color: "rgba(250, 204, 21, 0.42)", width: 22 }, red: { color: "#EF4444", width: 4 }, blue: { color: "#2563EB", width: 4 }, green: { color: "#10B981", width: 4 } };`,
   extractFunctionSource(appJs, "pad3"),
   extractFunctionSource(appJs, "escapeHtml"),
   extractFunctionSource(appJs, "escapeRegex"),
@@ -339,10 +364,16 @@ const snippet = [
   extractFunctionSource(appJs, "getDailySeededIndices"),
   extractFunctionSource(appJs, "shuffleQuizQuestion"),
   extractFunctionSource(appJs, "buildLearningSummaryReport"),
+  extractFunctionSource(appJs, "distancePointToSegment"),
+  extractFunctionSource(appJs, "hitTestStroke"),
+  extractFunctionSource(appJs, "eraseStrokesAtPoint"),
   extractFunctionSource(appJs, "compactDrawByCutForStorage"),
   extractFunctionSource(appJs, "loadState"),
   extractFunctionSource(appJs, "saveState"),
   extractFunctionSource(appJs, "parseHash"),
+  extractFunctionSource(featuresJs, "utf8ToBase64Url"),
+  extractFunctionSource(featuresJs, "base64UrlToUtf8"),
+  extractFunctionSource(featuresJs, "generateSyncCode"),
   extractFunctionSource(featuresJs, "isPlainObject"),
   extractFunctionSource(featuresJs, "validateImportPayload"),
   `const state = {
@@ -359,6 +390,8 @@ const snippet = [
     escapeHtml, highlightMatch, getEpById, getCutByNum,
     cutMatchesQuery, filterAndSortCuts, getDailySeededIndices,
     shuffleQuizQuestion, buildLearningSummaryReport,
+    distancePointToSegment, hitTestStroke, eraseStrokesAtPoint,
+    utf8ToBase64Url, base64UrlToUtf8, generateSyncCode,
     loadState, saveState, parseHash, validateImportPayload
   };`
 ].join("\n\n");
@@ -439,6 +472,23 @@ test("학습 결과 요약 리포트(buildLearningSummaryReport): 진도·정화
   api.state.studentName = "";
 });
 
+test("판서 획 지우개(eraseStrokesAtPoint): 직선·곡선 중 닿은 획만 정밀 삭제", () => {
+  const strokes = [
+    { pen: "red", scale: 1, points: [{ x: 0.1, y: 0.2 }, { x: 0.9, y: 0.2 }] },
+    { pen: "highlighter", scale: 1, points: [{ x: 0.1, y: 0.8 }, { x: 0.9, y: 0.8 }] }
+  ];
+  // Hit middle of top straight-line stroke -> removes only top stroke
+  const res1 = api.eraseStrokesAtPoint(strokes, { x: 0.5, y: 0.2 }, 800, 600);
+  assert.equal(res1.removedCount, 1);
+  assert.equal(res1.remaining.length, 1);
+  assert.equal(res1.remaining[0].pen, "highlighter");
+
+  // Miss both strokes -> removes 0
+  const resMiss = api.eraseStrokesAtPoint(strokes, { x: 0.5, y: 0.5 }, 800, 600);
+  assert.equal(resMiss.removedCount, 0);
+  assert.equal(resMiss.remaining.length, 2);
+});
+
 test("filterAndSortCuts: 검색·필터·정렬(num-asc/num-desc/unread-first) 정확성", () => {
   const readSet = new Set([1, 2, 3, 50]);
   const asc = api.filterAndSortCuts(api.CUTS, { sort: "num-asc", readSet });
@@ -463,7 +513,7 @@ test("filterAndSortCuts: 검색·필터·정렬(num-asc/num-desc/unread-first) �
   assert.equal(empty.length, 0);
 });
 
-test("백업/동기화 스키마 검증: 정상 v2·v1·OTA2 수용, 손상·무관 JSON은 기존 상태 미변경 거부", () => {
+test("백업/동기화 스키마 검증: 정상 v2·v1·확장 OTA2 수용, 손상·무관 JSON은 기존 상태 미변경 거부", () => {
   // Valid v2 with duplicates & out-of-range cuts -> sanitized cleanly
   const p1 = api.validateImportPayload({
     version: 2,
@@ -491,10 +541,44 @@ test("백업/동기화 스키마 검증: 정상 v2·v1·OTA2 수용, 손상·무
   assert.equal(pLegacy.lastCut, 7);
   assert.deepEqual(clone(pLegacy.read), [1, 2, 7]);
 
-  // Valid compact sync code payload
-  const pSync = api.validateImportPayload({ c: 12, r: [1, 12], b: [12], n: "이민수", t: "sepia" }, false);
-  assert.equal(pSync.lastCut, 12);
-  assert.equal(pSync.theme, "sepia");
+  // Valid legacy 7-key compact sync code payload (backward compatibility)
+  const pSyncLegacy = api.validateImportPayload({ c: 12, r: [1, 12], b: [12], n: "이민수", t: "sepia" }, false);
+  assert.equal(pSyncLegacy.lastCut, 12);
+  assert.equal(pSyncLegacy.theme, "sepia");
+  assert.equal(pSyncLegacy.studyStreak, undefined);
+
+  // Extended OTA2- round-trip including streak, flashMastered, uiFontSize, ttsRate
+  api.state.currentNum = 18;
+  api.state.readSet = new Set([1, 2, 18]);
+  api.state.bookmarks = new Set([18]);
+  api.state.studyStreak = { count: 4, lastDate: "2026-12-29", dailyDoneDate: "2026-12-29" };
+  api.state.flashMastered = ["1:0", "2:1"];
+  api.state.uiFontSize = "large";
+  api.state.ttsRate = 0.78;
+  api.state.theme = "dark";
+  api.state.studentName = "박지민";
+  const code = api.generateSyncCode();
+  assert.ok(code.startsWith("OTA2-"));
+  const decoded = JSON.parse(api.base64UrlToUtf8(code.slice(5)));
+  const pSyncExt = api.validateImportPayload(decoded, false);
+  assert.equal(pSyncExt.lastCut, 18);
+  assert.equal(pSyncExt.theme, "dark");
+  assert.equal(pSyncExt.studyStreak.count, 4);
+  assert.equal(pSyncExt.studyStreak.dailyDoneDate, "2026-12-29");
+  assert.deepEqual(clone(pSyncExt.flashMastered), ["1:0", "2:1"]);
+  assert.equal(pSyncExt.uiFontSize, "large");
+  assert.equal(pSyncExt.ttsRate, 0.78);
+
+  // Default accessibility & empty streak/flash omit optional fields to keep code short
+  api.state.studyStreak = { count: 0, lastDate: "", dailyDoneDate: "" };
+  api.state.flashMastered = [];
+  api.state.uiFontSize = "normal";
+  api.state.ttsRate = 0.96;
+  const minimalDecoded = JSON.parse(api.base64UrlToUtf8(api.generateSyncCode().slice(5)));
+  assert.equal(minimalDecoded.s, undefined);
+  assert.equal(minimalDecoded.f, undefined);
+  assert.equal(minimalDecoded.u, undefined);
+  assert.equal(minimalDecoded.v, undefined);
 
   // Invalid / corrupt / unrelated payloads MUST throw Korean errors
   for (const bad of [

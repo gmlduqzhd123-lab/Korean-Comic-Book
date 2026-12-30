@@ -267,25 +267,27 @@
   }
 
   if (el.btnOfflineCacheClear) {
-    el.btnOfflineCacheClear.addEventListener("click", async () => {
+    el.btnOfflineCacheClear.addEventListener("click", () => {
       if (!canUseOfflineCache()) return;
       if (offlineBulkRunning) {
         offlineBulkAbort = true;
         return;
       }
-      try {
-        const cache = await openMediaCache();
-        const reqs = await cache.keys();
-        let removed = 0;
-        for (const r of reqs) {
-          await cache.delete(r);
-          removed++;
+      handleTwoStepConfirm(el.btnOfflineCacheClear, "⚠️ 한 번 더 눌러 오프라인 캐시 비우기 확인", async () => {
+        try {
+          const cache = await openMediaCache();
+          const reqs = await cache.keys();
+          let removed = 0;
+          for (const r of reqs) {
+            await cache.delete(r);
+            removed++;
+          }
+          await refreshOfflineCacheStatus();
+          showToast(removed > 0 ? "오프라인 컷 캐시를 깨끗하게 비웠어요 🗑" : "비울 오프라인 컷 캐시가 없어요");
+        } catch (e) {
+          showToast("캐시를 비우지 못했어요");
         }
-        await refreshOfflineCacheStatus();
-        showToast(removed > 0 ? "오프라인 컷 캐시를 깨끗하게 비웠어요 🗑" : "비울 오프라인 컷 캐시가 없어요");
-      } catch (e) {
-        showToast("캐시를 비우지 못했어요");
-      }
+      });
     });
   }
 
@@ -759,7 +761,7 @@
       recordKey = "wrong";
       items = (state.wrongQuizzes.dictation || []).map(wid => {
         const [epStr, idxStr] = wid.split(":");
-        const ep = EPISODES.find(e => e.id === parseInt(epStr, 10));
+        const ep = EP_MAP.get(parseInt(epStr, 10));
         const dIdx = parseInt(idxStr, 10);
         if (!ep || !ep.dictations || !ep.dictations[dIdx]) return null;
         return { ...ep.dictations[dIdx], epLabel: `${ep.label} · ${ep.shortTopic}`, epId: ep.id, wrongId: wid };
@@ -999,11 +1001,19 @@
         : `❌ 정답은 ‘${primaryAnswer}’이에요! ${item.explain}`;
       if (tipJumpBtn) tipJumpBtn.style.display = "inline-flex";
       nextBtn.style.display = "inline-flex";
-      nextBtn.focus();
+      requestAnimationFrame(() => {
+        if (document.contains(nextBtn)) nextBtn.focus();
+      });
     };
 
     submitBtn.addEventListener("click", submitAnswer);
     inputEl.addEventListener("keydown", e => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.altKey && e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        speakKorean(spokenSentence, null, dictSpeakBtn);
+        return;
+      }
       if (e.key === "Enter") {
         e.preventDefault();
         submitAnswer();
@@ -1071,14 +1081,14 @@
     if (sheetScope === "wrong") {
       const choiceItems = (state.wrongQuizzes.choice || []).map(wid => {
         const [epStr, idxStr] = wid.split(":");
-        const ep = EPISODES.find(e => e.id === parseInt(epStr, 10));
+        const ep = EP_MAP.get(parseInt(epStr, 10));
         const q = ep && ep.quizzes && ep.quizzes[parseInt(idxStr, 10)];
         return q ? { ep, q } : null;
       }).filter(Boolean);
 
       const dictItems = (state.wrongQuizzes.dictation || []).map(wid => {
         const [epStr, idxStr] = wid.split(":");
-        const ep = EPISODES.find(e => e.id === parseInt(epStr, 10));
+        const ep = EP_MAP.get(parseInt(epStr, 10));
         const d = ep && ep.dictations && ep.dictations[parseInt(idxStr, 10)];
         return d ? { ep, d } : null;
       }).filter(Boolean);
@@ -1374,6 +1384,22 @@
       n: state.studentName,
       t: state.theme
     };
+    if (state.studyStreak && (state.studyStreak.count > 0 || state.studyStreak.lastDate || state.studyStreak.dailyDoneDate)) {
+      compact.s = {
+        c: Math.max(0, Math.floor(state.studyStreak.count || 0)),
+        l: String(state.studyStreak.lastDate || "").slice(0, 16),
+        d: String(state.studyStreak.dailyDoneDate || "").slice(0, 16)
+      };
+    }
+    if (Array.isArray(state.flashMastered) && state.flashMastered.length > 0) {
+      compact.f = state.flashMastered.slice();
+    }
+    if (state.uiFontSize && state.uiFontSize !== "normal") {
+      compact.u = state.uiFontSize;
+    }
+    if (typeof state.ttsRate === "number" && Math.abs(state.ttsRate - 0.96) > 0.02) {
+      compact.v = Number(state.ttsRate.toFixed(2));
+    }
     return "OTA2-" + utf8ToBase64Url(JSON.stringify(compact));
   }
 
@@ -1393,7 +1419,7 @@
 
     const recognizedKeys = isFullJson
       ? ["version", "lastCut", "read", "bookmarks", "notes", "quizPassed", "wrongQuizzes", "studyStreak", "flashMastered", "masksByCut", "drawByCut", "classGame", "studentName", "theme", "uiFontSize", "ttsRate", "brightness", "blueLight", "sfxEnabled", "spreadMode", "wtSeamless", "wtWidth", "wtAutoAppend", "skipIntro"]
-      : ["c", "r", "b", "q", "w", "n", "t"];
+      : ["c", "r", "b", "q", "w", "n", "t", "s", "f", "u", "v"];
     const hasRecognized = recognizedKeys.some(k => Object.prototype.hasOwnProperty.call(data, k));
     if (!hasRecognized) {
       throw new Error("오타 몬스터 학습만화 백업 데이터가 아니에요.");
@@ -1406,6 +1432,10 @@
     const nameStr = isFullJson ? data.studentName : data.n;
     const themeStr = isFullJson ? data.theme : data.t;
     const lastCut = isFullJson ? data.lastCut : data.c;
+    const streakObj = isFullJson ? data.studyStreak : data.s;
+    const flashArr = isFullJson ? data.flashMastered : data.f;
+    const uiFontStr = isFullJson ? data.uiFontSize : data.u;
+    const ttsRateVal = isFullJson ? data.ttsRate : data.v;
 
     const patch = {};
 
@@ -1462,6 +1492,26 @@
       patch.lastCut = Math.floor(lastCut);
     }
 
+    if (streakObj !== undefined) {
+      if (!isPlainObject(streakObj)) throw new Error("학습 연속 기록 형식이 손상되었어요.");
+      const rawCount = isFullJson ? streakObj.count : (streakObj.count !== undefined ? streakObj.count : streakObj.c);
+      const rawLast = isFullJson ? streakObj.lastDate : (streakObj.lastDate !== undefined ? streakObj.lastDate : streakObj.l);
+      const rawDaily = isFullJson ? streakObj.dailyDoneDate : (streakObj.dailyDoneDate !== undefined ? streakObj.dailyDoneDate : streakObj.d);
+      patch.studyStreak = {
+        count: typeof rawCount === "number" && Number.isFinite(rawCount) && rawCount >= 0 ? Math.floor(rawCount) : 0,
+        lastDate: typeof rawLast === "string" ? rawLast.slice(0, 16) : "",
+        dailyDoneDate: typeof rawDaily === "string" ? rawDaily.slice(0, 16) : ""
+      };
+    }
+
+    if (flashArr !== undefined) {
+      if (!Array.isArray(flashArr)) throw new Error("암기 카드 기록 형식이 손상되었어요.");
+      patch.flashMastered = Array.from(new Set(flashArr.filter(x => typeof x === "string" && x.length <= 20)));
+    }
+
+    if (uiFontStr === "normal" || uiFontStr === "large") patch.uiFontSize = uiFontStr;
+    if (typeof ttsRateVal === "number" && Number.isFinite(ttsRateVal)) patch.ttsRate = Math.max(0.6, Math.min(1.4, ttsRateVal));
+
     if (isFullJson) {
       if (data.notes !== undefined) {
         if (!isPlainObject(data.notes)) throw new Error("컷 메모(notes) 형식이 손상되었어요.");
@@ -1474,20 +1524,6 @@
           }
         });
         patch.notes = cleanNotes;
-      }
-
-      if (data.studyStreak !== undefined) {
-        if (!isPlainObject(data.studyStreak)) throw new Error("학습 연속 기록 형식이 손상되었어요.");
-        patch.studyStreak = {
-          count: typeof data.studyStreak.count === "number" && data.studyStreak.count >= 0 ? Math.floor(data.studyStreak.count) : 0,
-          lastDate: typeof data.studyStreak.lastDate === "string" ? data.studyStreak.lastDate.slice(0, 16) : "",
-          dailyDoneDate: typeof data.studyStreak.dailyDoneDate === "string" ? data.studyStreak.dailyDoneDate.slice(0, 16) : ""
-        };
-      }
-
-      if (data.flashMastered !== undefined) {
-        if (!Array.isArray(data.flashMastered)) throw new Error("암기 카드 기록 형식이 손상되었어요.");
-        patch.flashMastered = Array.from(new Set(data.flashMastered.filter(x => typeof x === "string" && x.length <= 20)));
       }
 
       if (data.masksByCut !== undefined) {
@@ -1513,8 +1549,6 @@
         patch.classGame = cg;
       }
 
-      if (data.uiFontSize === "normal" || data.uiFontSize === "large") patch.uiFontSize = data.uiFontSize;
-      if (typeof data.ttsRate === "number" && Number.isFinite(data.ttsRate)) patch.ttsRate = Math.max(0.6, Math.min(1.4, data.ttsRate));
       if (typeof data.brightness === "number" && Number.isFinite(data.brightness)) patch.brightness = Math.max(55, Math.min(100, data.brightness));
       if (typeof data.blueLight === "boolean") patch.blueLight = data.blueLight;
       if (typeof data.sfxEnabled === "boolean") patch.sfxEnabled = data.sfxEnabled;
@@ -1538,11 +1572,13 @@
     if (patch.wrongQuizzes !== undefined) state.wrongQuizzes = patch.wrongQuizzes;
     if (patch.studentName !== undefined) state.studentName = patch.studentName;
     if (patch.theme !== undefined) state.theme = patch.theme;
+    if (patch.studyStreak !== undefined) state.studyStreak = patch.studyStreak;
+    if (patch.flashMastered !== undefined) state.flashMastered = patch.flashMastered;
+    if (patch.uiFontSize !== undefined) state.uiFontSize = patch.uiFontSize;
+    if (patch.ttsRate !== undefined) state.ttsRate = patch.ttsRate;
 
     if (isFullJson) {
       if (patch.notes !== undefined) state.notes = patch.notes;
-      if (patch.studyStreak !== undefined) state.studyStreak = patch.studyStreak;
-      if (patch.flashMastered !== undefined) state.flashMastered = patch.flashMastered;
       if (patch.masksByCut !== undefined) {
         state.masksByCut = patch.masksByCut;
         syncMaskIdSeq();
@@ -1552,8 +1588,6 @@
         state.classGame = patch.classGame;
         syncClassGameUI();
       }
-      if (patch.uiFontSize !== undefined) state.uiFontSize = patch.uiFontSize;
-      if (patch.ttsRate !== undefined) state.ttsRate = patch.ttsRate;
       if (patch.brightness !== undefined) state.brightness = patch.brightness;
       if (patch.blueLight !== undefined) state.blueLight = patch.blueLight;
       if (patch.sfxEnabled !== undefined) state.sfxEnabled = patch.sfxEnabled;
@@ -1750,10 +1784,21 @@
   function syncDrawToolUI() {
     const isMaskTool = state.drawActive && state.drawTool === "mask";
     const isSpotTool = state.drawActive && state.drawTool === "spotlight";
+    const isEraserTool = state.drawActive && state.drawTool === "eraser";
     const isPenTool = state.drawActive && state.drawTool === "pen";
+    const isCanvasTool = isPenTool || isEraserTool;
 
     el.btnDrawMaskTool.classList.toggle("active", isMaskTool);
     el.btnDrawMaskTool.setAttribute("aria-pressed", String(isMaskTool));
+    if (el.btnDrawEraser) {
+      el.btnDrawEraser.classList.toggle("active", isEraserTool);
+      el.btnDrawEraser.setAttribute("aria-pressed", String(isEraserTool));
+    }
+    if (el.btnDrawLineMode) {
+      const lineOn = Boolean(isPenTool && state.drawStraight);
+      el.btnDrawLineMode.classList.toggle("active", lineOn);
+      el.btnDrawLineMode.setAttribute("aria-pressed", String(lineOn));
+    }
     if (el.btnDrawSpotlight) {
       el.btnDrawSpotlight.classList.toggle("active", isSpotTool);
       el.btnDrawSpotlight.setAttribute("aria-pressed", String(isSpotTool));
@@ -1765,7 +1810,8 @@
     if (el.spotlightOverlay) {
       el.spotlightOverlay.classList.toggle("active", isSpotTool);
     }
-    el.drawCanvas.style.pointerEvents = isPenTool ? "auto" : "none";
+    el.drawCanvas.style.pointerEvents = isCanvasTool ? "auto" : "none";
+    el.drawCanvas.classList.toggle("eraser-cursor", isEraserTool);
     el.drawToolbar.querySelectorAll(".pen-swatch").forEach(s => {
       s.classList.toggle("active", isPenTool && s.dataset.pen === state.drawPen);
     });
@@ -1968,22 +2014,7 @@
   // 10. Drawing + Mask PNG Snapshot Export (#btnDrawExport)
   // ------------------------------------------------------------------------
   function renderStrokesAndMasksToCtx(ctx, w, h) {
-    state.drawStrokes.forEach(s => {
-      if (!s.points || s.points.length < 2) return;
-      const style = PEN_STYLES[s.pen] || PEN_STYLES.red;
-      ctx.save();
-      ctx.strokeStyle = style.color;
-      ctx.lineWidth = style.width * (s.scale || 1);
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.beginPath();
-      ctx.moveTo(s.points[0].x * w, s.points[0].y * h);
-      for (let i = 1; i < s.points.length; i++) {
-        ctx.lineTo(s.points[i].x * w, s.points[i].y * h);
-      }
-      ctx.stroke();
-      ctx.restore();
-    });
+    drawStrokesToCtx(ctx, state.drawStrokes, w, h);
 
     const masks = state.masksByCut[getAnnotationKey()] || [];
     masks.forEach((m, idx) => {

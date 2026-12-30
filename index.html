@@ -533,6 +533,8 @@
               <button class="pen-swatch" data-pen="blue" type="button" title="파랑 펜" aria-label="파랑 펜" style="background:#2563EB;"></button>
               <button class="pen-swatch" data-pen="green" type="button" title="초록 펜" aria-label="초록 펜" style="background:#10B981;"></button>
               <button class="icon-btn compact" id="btnDrawWidth" type="button" title="펜 굵기 전환 (가늘게 / 보통 / 굵게)">굵기: 보통</button>
+              <button class="icon-btn compact" id="btnDrawLineMode" type="button" title="반듯한 직선·밑줄 그리기 (PC에서는 Shift+드래그)" aria-pressed="false">━ 직선</button>
+              <button class="icon-btn compact" id="btnDrawEraser" type="button" title="획 지우개 (터치·드래그로 닿은 판서 선만 골라 지우기)" aria-pressed="false">🧹 지우개</button>
               <span class="draw-sep"></span>
               <button class="icon-btn compact" id="btnDrawMaskTool" type="button" title="드래그해 말풍선 가림막 만들기 (클릭해 공개)" aria-pressed="false">■ 가림막</button>
               <button class="icon-btn compact" id="btnDrawMaskToggleAll" type="button" title="이 컷의 가림막을 한 번에 모두 공개하거나 다시 가립니다" style="display:none;">👁 모두 공개</button>
@@ -712,10 +714,12 @@
         <div class="shortcut-row"><span>제목·주제 가리기</span><span class="shortcut-keys"><kbd>H</kbd></span></div>
         <div class="shortcut-row"><span>수업(발표) 모드</span><span class="shortcut-keys"><kbd>P</kbd></span></div>
         <div class="shortcut-row"><span>판서 · 가림막 · 조명</span><span class="shortcut-keys"><kbd>D</kbd></span></div>
+        <div class="shortcut-row"><span>판서 직선·밑줄 그리기</span><span class="shortcut-keys"><kbd>Shift</kbd>+드래그</span></div>
         <div class="shortcut-row"><span>판서 실행 취소 / 다시 실행</span><span class="shortcut-keys"><kbd>Ctrl</kbd><kbd>Z</kbd><kbd>Y</kbd></span></div>
         <div class="shortcut-row"><span>맞춤법 핵심 비법</span><span class="shortcut-keys"><kbd>T</kbd></span></div>
         <div class="shortcut-row"><span>정화 퀴즈 · 받아쓰기</span><span class="shortcut-keys"><kbd>Q</kbd></span></div>
-        <div class="shortcut-row"><span>객관식 답안 선택 / 다음</span><span class="shortcut-keys"><kbd>1</kbd>~<kbd>4</kbd><kbd>Enter</kbd></span></div>
+        <div class="shortcut-row"><span>객관식 답안 / 힌트 / 비법 만화 / 다음</span><span class="shortcut-keys"><kbd>1</kbd>~<kbd>4</kbd><kbd>H</kbd><kbd>V</kbd><kbd>Enter</kbd></span></div>
+        <div class="shortcut-row"><span>받아쓰기 문장 다시 듣기</span><span class="shortcut-keys"><kbd>Alt</kbd><kbd>R</kbd></span></div>
         <div class="shortcut-row"><span>뒤집기 암기 카드</span><span class="shortcut-keys"><kbd>K</kbd></span></div>
         <div class="shortcut-row"><span>오타 몬스터 11종 도감</span><span class="shortcut-keys"><kbd>C</kbd></span></div>
         <div class="shortcut-row"><span>전체 100컷 목록</span><span class="shortcut-keys"><kbd>G</kbd></span></div>

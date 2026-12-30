@@ -5502,7 +5502,7 @@ body.app-fullscreen .webtoon-view {
   padding: 9px 11px;
   border-radius: 13px;
   background: var(--primary-soft);
-  border: 1px solid rgba(37, 99, 235, 0.22);
+  border: 1px solid var(--border-strong);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.45;
@@ -5868,6 +5868,17 @@ body.ui-font-large .flash-rule {
 
 .quiz-post-actions .quiz-tip-jump-btn {
   display: none;
+}
+
+.draw-canvas.eraser-cursor {
+  cursor: cell;
+}
+
+#btnOfflineCacheClear.armed {
+  border-color: var(--rose) !important;
+  background: var(--rose-soft) !important;
+  color: var(--rose-ink) !important;
+  font-weight: 800;
 }
 
 /* Print Styles for Certificate & Multi-Page A4 Study Sheet (no clipping, hides overlays, exact colors) */

@@ -5527,7 +5527,7 @@ body.app-fullscreen .webtoon-view {
   padding: 9px 11px;
   border-radius: 13px;
   background: var(--primary-soft);
-  border: 1px solid rgba(37, 99, 235, 0.22);
+  border: 1px solid var(--border-strong);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.45;
@@ -5893,6 +5893,17 @@ body.ui-font-large .flash-rule {
 
 .quiz-post-actions .quiz-tip-jump-btn {
   display: none;
+}
+
+.draw-canvas.eraser-cursor {
+  cursor: cell;
+}
+
+#btnOfflineCacheClear.armed {
+  border-color: var(--rose) !important;
+  background: var(--rose-soft) !important;
+  color: var(--rose-ink) !important;
+  font-weight: 800;
 }
 
 /* Print Styles for Certificate & Multi-Page A4 Study Sheet (no clipping, hides overlays, exact colors) */
@@ -6508,6 +6519,8 @@ body.ui-font-large .flash-rule {
               <button class="pen-swatch" data-pen="blue" type="button" title="파랑 펜" aria-label="파랑 펜" style="background:#2563EB;"></button>
               <button class="pen-swatch" data-pen="green" type="button" title="초록 펜" aria-label="초록 펜" style="background:#10B981;"></button>
               <button class="icon-btn compact" id="btnDrawWidth" type="button" title="펜 굵기 전환 (가늘게 / 보통 / 굵게)">굵기: 보통</button>
+              <button class="icon-btn compact" id="btnDrawLineMode" type="button" title="반듯한 직선·밑줄 그리기 (PC에서는 Shift+드래그)" aria-pressed="false">━ 직선</button>
+              <button class="icon-btn compact" id="btnDrawEraser" type="button" title="획 지우개 (터치·드래그로 닿은 판서 선만 골라 지우기)" aria-pressed="false">🧹 지우개</button>
               <span class="draw-sep"></span>
               <button class="icon-btn compact" id="btnDrawMaskTool" type="button" title="드래그해 말풍선 가림막 만들기 (클릭해 공개)" aria-pressed="false">■ 가림막</button>
               <button class="icon-btn compact" id="btnDrawMaskToggleAll" type="button" title="이 컷의 가림막을 한 번에 모두 공개하거나 다시 가립니다" style="display:none;">👁 모두 공개</button>
@@ -6687,10 +6700,12 @@ body.ui-font-large .flash-rule {
         <div class="shortcut-row"><span>제목·주제 가리기</span><span class="shortcut-keys"><kbd>H</kbd></span></div>
         <div class="shortcut-row"><span>수업(발표) 모드</span><span class="shortcut-keys"><kbd>P</kbd></span></div>
         <div class="shortcut-row"><span>판서 · 가림막 · 조명</span><span class="shortcut-keys"><kbd>D</kbd></span></div>
+        <div class="shortcut-row"><span>판서 직선·밑줄 그리기</span><span class="shortcut-keys"><kbd>Shift</kbd>+드래그</span></div>
         <div class="shortcut-row"><span>판서 실행 취소 / 다시 실행</span><span class="shortcut-keys"><kbd>Ctrl</kbd><kbd>Z</kbd><kbd>Y</kbd></span></div>
         <div class="shortcut-row"><span>맞춤법 핵심 비법</span><span class="shortcut-keys"><kbd>T</kbd></span></div>
         <div class="shortcut-row"><span>정화 퀴즈 · 받아쓰기</span><span class="shortcut-keys"><kbd>Q</kbd></span></div>
-        <div class="shortcut-row"><span>객관식 답안 선택 / 다음</span><span class="shortcut-keys"><kbd>1</kbd>~<kbd>4</kbd><kbd>Enter</kbd></span></div>
+        <div class="shortcut-row"><span>객관식 답안 / 힌트 / 비법 만화 / 다음</span><span class="shortcut-keys"><kbd>1</kbd>~<kbd>4</kbd><kbd>H</kbd><kbd>V</kbd><kbd>Enter</kbd></span></div>
+        <div class="shortcut-row"><span>받아쓰기 문장 다시 듣기</span><span class="shortcut-keys"><kbd>Alt</kbd><kbd>R</kbd></span></div>
         <div class="shortcut-row"><span>뒤집기 암기 카드</span><span class="shortcut-keys"><kbd>K</kbd></span></div>
         <div class="shortcut-row"><span>오타 몬스터 11종 도감</span><span class="shortcut-keys"><kbd>C</kbd></span></div>
         <div class="shortcut-row"><span>전체 100컷 목록</span><span class="shortcut-keys"><kbd>G</kbd></span></div>
@@ -7772,7 +7787,8 @@ const state = {
   drawActive: false,
   drawPen: "highlighter",
   drawWidthScale: 1,
-  drawTool: "pen", // "pen" | "mask" | "spotlight"
+  drawStraight: false,
+  drawTool: "pen", // "pen" | "eraser" | "mask" | "spotlight"
   drawPersistPerCut: true,
   drawStrokes: [],
   drawByCut: {}, // { [annotationKey]: Stroke[] }
@@ -8167,6 +8183,8 @@ const el = {
   spotlightOverlay: document.getElementById("spotlightOverlay"),
   drawToolbar: document.getElementById("drawToolbar"),
   btnDrawWidth: document.getElementById("btnDrawWidth"),
+  btnDrawLineMode: document.getElementById("btnDrawLineMode"),
+  btnDrawEraser: document.getElementById("btnDrawEraser"),
   btnDrawMaskTool: document.getElementById("btnDrawMaskTool"),
   btnDrawMaskToggleAll: document.getElementById("btnDrawMaskToggleAll"),
   btnDrawSpotlight: document.getElementById("btnDrawSpotlight"),
@@ -8393,33 +8411,64 @@ function closeAllModals() {
 // --------------------------------------------------------------------------
 // Popovers (More Menu & Reading Settings)
 // --------------------------------------------------------------------------
-function setMoreMenuOpen(open) {
+function setMoreMenuOpen(open, opts = {}) {
   if (open) closeReadSettings();
   el.morePopover.classList.toggle("show", open);
   el.btnMoreMenu.setAttribute("aria-expanded", String(open));
+  if (open) {
+    requestAnimationFrame(() => {
+      if (!el.morePopover.classList.contains("show")) return;
+      const firstItem = Array.from(el.morePopover.querySelectorAll('[role="menuitem"]:not(:disabled)'))
+        .find(node => node.offsetParent !== null);
+      if (firstItem) firstItem.focus();
+    });
+  } else if (opts.restoreFocus && el.btnMoreMenu && typeof el.btnMoreMenu.focus === "function") {
+    el.btnMoreMenu.focus();
+  }
 }
 
-function closeMoreMenu() {
+function closeMoreMenu(opts = {}) {
+  const wasOpen = el.morePopover.classList.contains("show");
   el.morePopover.classList.remove("show");
   el.btnMoreMenu.setAttribute("aria-expanded", "false");
+  if (wasOpen && opts.restoreFocus && el.btnMoreMenu && typeof el.btnMoreMenu.focus === "function") {
+    el.btnMoreMenu.focus();
+  }
 }
 
-function setReadSettingsOpen(open) {
+function setReadSettingsOpen(open, opts = {}) {
   if (open) {
     closeMoreMenu();
     if (window.otaHooks && window.otaHooks.refreshOfflineCacheStatus) {
       window.otaHooks.refreshOfflineCacheStatus();
     }
+  } else if (el.btnOfflineCacheClear) {
+    disarmResetButton(el.btnOfflineCacheClear);
   }
   el.readSettingsPopover.classList.toggle("show", open);
   el.btnReadSettings.setAttribute("aria-expanded", String(open));
   el.btnReadSettings.classList.toggle("active", open);
+  if (open) {
+    requestAnimationFrame(() => {
+      if (!el.readSettingsPopover.classList.contains("show")) return;
+      if (el.btnCloseReadSettings && typeof el.btnCloseReadSettings.focus === "function") {
+        el.btnCloseReadSettings.focus();
+      }
+    });
+  } else if (opts.restoreFocus && el.btnReadSettings && typeof el.btnReadSettings.focus === "function") {
+    el.btnReadSettings.focus();
+  }
 }
 
-function closeReadSettings() {
+function closeReadSettings(opts = {}) {
+  const wasOpen = el.readSettingsPopover.classList.contains("show");
+  if (el.btnOfflineCacheClear) disarmResetButton(el.btnOfflineCacheClear);
   el.readSettingsPopover.classList.remove("show");
   el.btnReadSettings.setAttribute("aria-expanded", "false");
   el.btnReadSettings.classList.remove("active");
+  if (wasOpen && opts.restoreFocus && el.btnReadSettings && typeof el.btnReadSettings.focus === "function") {
+    el.btnReadSettings.focus();
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -10381,7 +10430,7 @@ function startQuizSession(modeKey) {
     recordKey = "wrong";
     questions = (state.wrongQuizzes.choice || []).map(wid => {
       const [epStr, idxStr] = wid.split(":");
-      const ep = EPISODES.find(e => e.id === parseInt(epStr, 10));
+      const ep = EP_MAP.get(parseInt(epStr, 10));
       const qIdx = parseInt(idxStr, 10);
       if (!ep || !ep.quizzes[qIdx]) return null;
       return { ...ep.quizzes[qIdx], epLabel: `${ep.label} · ${ep.shortTopic}`, epId: ep.id, wrongId: wid };
@@ -10863,9 +10912,89 @@ const DRAW_WIDTH_PRESETS = [
   { scale: 1, label: "보통" },
   { scale: 1.5, label: "굵게" }
 ];
+const drawUndoByCut = {};
 const drawRedoByCut = {};
 let drawingNow = false;
 let currentStroke = null;
+
+function cloneDrawStrokes(strokes) {
+  return (strokes || []).map(s => ({
+    pen: s.pen,
+    scale: typeof s.scale === "number" ? s.scale : 1,
+    points: (s.points || []).map(p => ({ x: p.x, y: p.y }))
+  }));
+}
+
+function pushDrawUndoSnapshot(key, snapshot) {
+  if (!drawUndoByCut[key]) drawUndoByCut[key] = [];
+  drawUndoByCut[key].push(snapshot);
+  if (drawUndoByCut[key].length > 30) drawUndoByCut[key].shift();
+}
+
+function distancePointToSegment(px, py, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq <= 1e-6) return Math.hypot(px - ax, py - ay);
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+function hitTestStroke(stroke, pt, width, height) {
+  if (!stroke || !Array.isArray(stroke.points) || stroke.points.length < 1) return false;
+  const w = Math.max(1, width || 1);
+  const h = Math.max(1, height || 1);
+  const style = PEN_STYLES[stroke.pen] || PEN_STYLES.red;
+  const hitRadius = Math.max(14, (style.width * (stroke.scale || 1)) / 2 + 8);
+  const px = pt.x * w;
+  const py = pt.y * h;
+  if (stroke.points.length === 1) {
+    return Math.hypot(px - stroke.points[0].x * w, py - stroke.points[0].y * h) <= hitRadius;
+  }
+  for (let i = 1; i < stroke.points.length; i++) {
+    const a = stroke.points[i - 1];
+    const b = stroke.points[i];
+    if (distancePointToSegment(px, py, a.x * w, a.y * h, b.x * w, b.y * h) <= hitRadius) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function eraseStrokesAtPoint(strokes, pt, width, height) {
+  const list = Array.isArray(strokes) ? strokes : [];
+  const remaining = [];
+  let removedCount = 0;
+  for (const s of list) {
+    if (hitTestStroke(s, pt, width, height)) {
+      removedCount++;
+    } else {
+      remaining.push(s);
+    }
+  }
+  return { remaining, removedCount };
+}
+
+function drawStrokesToCtx(ctx, strokes, width, height) {
+  const w = Math.max(1, width || 1);
+  const h = Math.max(1, height || 1);
+  (strokes || []).forEach(s => {
+    if (!s || !Array.isArray(s.points) || s.points.length < 2) return;
+    const style = PEN_STYLES[s.pen] || PEN_STYLES.red;
+    ctx.save();
+    ctx.strokeStyle = style.color;
+    ctx.lineWidth = style.width * (s.scale || 1);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(s.points[0].x * w, s.points[0].y * h);
+    for (let i = 1; i < s.points.length; i++) {
+      ctx.lineTo(s.points[i].x * w, s.points[i].y * h);
+    }
+    ctx.stroke();
+    ctx.restore();
+  });
+}
 
 function updateDrawWidthBtn() {
   if (!el.btnDrawWidth) return;
@@ -10894,22 +11023,7 @@ function redrawStrokes() {
   const rect = el.imgFrame.getBoundingClientRect();
   const ctx = el.drawCanvas.getContext("2d");
   ctx.clearRect(0, 0, rect.width, rect.height);
-  state.drawStrokes.forEach(s => {
-    if (s.points.length < 2) return;
-    const style = PEN_STYLES[s.pen] || PEN_STYLES.red;
-    ctx.save();
-    ctx.strokeStyle = style.color;
-    ctx.lineWidth = style.width * (s.scale || 1);
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.beginPath();
-    ctx.moveTo(s.points[0].x * rect.width, s.points[0].y * rect.height);
-    for (let i = 1; i < s.points.length; i++) {
-      ctx.lineTo(s.points[i].x * rect.width, s.points[i].y * rect.height);
-    }
-    ctx.stroke();
-    ctx.restore();
-  });
+  drawStrokesToCtx(ctx, state.drawStrokes, rect.width, rect.height);
 }
 
 function syncCurrentCutStrokes() {
@@ -10927,6 +11041,7 @@ function clearDrawCanvas(includeMasks = false) {
   const key = getAnnotationKey();
   state.drawStrokes = [];
   delete state.drawByCut[key];
+  delete drawUndoByCut[key];
   delete drawRedoByCut[key];
   updateDrawRedoBtn();
   redrawStrokes();
@@ -10961,7 +11076,7 @@ function setDrawMode(on) {
   updateEpEndChip();
   if (state.drawActive) {
     resizeDrawCanvas(true);
-    showToast("판서·가림막 모드를 켰어요. 형광펜이나 ■ 가림막을 사용해 보세요!");
+    showToast("판서·가림막 모드를 켰어요. 형광펜·직선·지우개·■ 가림막을 사용해 보세요!");
   }
 }
 
@@ -11308,7 +11423,8 @@ function disarmAllResetButtons() {
     el.btnResetQuizzesOnly,
     el.btnResetClassroomOnly,
     el.btnResetEverything,
-    el.btnIntroSwitchStudent
+    el.btnIntroSwitchStudent,
+    el.btnOfflineCacheClear
   ].forEach(disarmResetButton);
 }
 
@@ -11415,6 +11531,7 @@ function switchToNextStudent() {
   state.drawByCut = {};
   state.masksByCut = {};
   state.drawStrokes = [];
+  Object.keys(drawUndoByCut).forEach(k => delete drawUndoByCut[k]);
   Object.keys(drawRedoByCut).forEach(k => delete drawRedoByCut[k]);
   state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true, pickerMax: 28 };
   state.studentName = "";
@@ -11429,6 +11546,17 @@ function switchToNextStudent() {
   state.gridEpFilter = "all";
   state.gridStatusFilter = "all";
   state.gridSort = "num-asc";
+  state.theme = "light";
+  state.uiFontSize = "normal";
+  state.ttsRate = 0.96;
+  state.brightness = 100;
+  state.blueLight = false;
+  state.sfxEnabled = false;
+  state.spreadMode = false;
+  state.wtSeamless = false;
+  state.wtWidth = "normal";
+  state.wtAutoAppend = true;
+  state.drawStraight = false;
 
   // Clear persisted browser storage so reload / back-navigation never leaks previous student data
   try {
@@ -11465,6 +11593,7 @@ function switchToNextStudent() {
     setMode("slide", { skipGoTo: true });
   }
 
+  syncReadingSettingControls();
   redrawStrokes();
   updateDrawRedoBtn();
   if (window.otaHooks && window.otaHooks.onClassroomReset) window.otaHooks.onClassroomReset();
@@ -11475,7 +11604,7 @@ function switchToNextStudent() {
   state.introPendingFirstCut = true;
   goToCut(1, { preserveLastCut: true, skipReadMark: true, skipSave: true, skipHash: true });
   openIntroScreen();
-  showToast("👤 다음 학생을 위해 이전 기록을 모두 비웠어요! 새로 시작할 수 있어요.", { duration: 3600 });
+  showToast("👤 다음 학생을 위해 이전 기록과 화면 설정을 모두 비웠어요! 새로 시작할 수 있어요.", { duration: 3600 });
 }
 
 // --------------------------------------------------------------------------
@@ -11600,7 +11729,7 @@ function bindEvents() {
     e.stopPropagation();
     setReadSettingsOpen(!el.readSettingsPopover.classList.contains("show"));
   });
-  el.btnCloseReadSettings.addEventListener("click", () => closeReadSettings());
+  el.btnCloseReadSettings.addEventListener("click", () => closeReadSettings({ restoreFocus: true }));
   el.readSettingsPopover.addEventListener("click", e => e.stopPropagation());
 
   el.rsThemeGroup.addEventListener("click", e => {
@@ -11697,6 +11826,27 @@ function bindEvents() {
   el.btnMoreMenu.addEventListener("click", e => {
     e.stopPropagation();
     setMoreMenuOpen(!el.morePopover.classList.contains("show"));
+  });
+  el.morePopover.addEventListener("keydown", e => {
+    const items = Array.from(el.morePopover.querySelectorAll('[role="menuitem"]:not(:disabled)'))
+      .filter(node => node.offsetParent !== null);
+    if (!items.length) return;
+    const idx = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      items[(idx + 1) % items.length].focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      items[(idx - 1 + items.length) % items.length].focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      items[0].focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      items[items.length - 1].focus();
+    } else if (e.key === "Tab") {
+      closeMoreMenu();
+    }
   });
   document.addEventListener("click", e => {
     if (e.target && e.target.closest && e.target.closest("[data-qr], [data-ys-install]")) {
@@ -11813,6 +11963,21 @@ function bindEvents() {
       showToast(`펜 굵기: ${next.label}`);
     });
   }
+  if (el.btnDrawLineMode) {
+    el.btnDrawLineMode.addEventListener("click", () => {
+      state.drawStraight = !state.drawStraight;
+      state.drawTool = "pen";
+      if (window.otaHooks && window.otaHooks.syncDrawToolUI) window.otaHooks.syncDrawToolUI();
+      showToast(state.drawStraight ? "직선·밑줄 모드를 켰어요 (드래그해 반듯하게 긋기) ━" : "자유 곡선 펜으로 전환했어요");
+    });
+  }
+  if (el.btnDrawEraser) {
+    el.btnDrawEraser.addEventListener("click", () => {
+      state.drawTool = state.drawTool === "eraser" ? "pen" : "eraser";
+      if (window.otaHooks && window.otaHooks.syncDrawToolUI) window.otaHooks.syncDrawToolUI();
+      showToast(state.drawTool === "eraser" ? "획 지우개를 켰어요. 지울 판서 선을 문질러 보세요 🧹" : "펜 도구로 돌아왔어요");
+    });
+  }
   el.btnDrawPersist.addEventListener("click", () => {
     state.drawPersistPerCut = !state.drawPersistPerCut;
     el.btnDrawPersist.classList.toggle("active", state.drawPersistPerCut);
@@ -11824,11 +11989,24 @@ function bindEvents() {
     if (state.drawTool === "mask" && window.otaHooks && window.otaHooks.undoMask && window.otaHooks.undoMask()) {
       return true;
     }
-    if (state.drawStrokes.length > 0) {
-      const popped = state.drawStrokes.pop();
-      const key = getAnnotationKey();
+    const key = getAnnotationKey();
+    const undoStack = drawUndoByCut[key];
+    if (Array.isArray(undoStack) && undoStack.length > 0) {
       if (!drawRedoByCut[key]) drawRedoByCut[key] = [];
-      drawRedoByCut[key].push(popped);
+      drawRedoByCut[key].push(cloneDrawStrokes(state.drawStrokes));
+      if (drawRedoByCut[key].length > 30) drawRedoByCut[key].shift();
+      state.drawStrokes = undoStack.pop();
+      if (!undoStack.length) delete drawUndoByCut[key];
+      syncCurrentCutStrokes();
+      redrawStrokes();
+      updateDrawRedoBtn();
+      return true;
+    }
+    if (state.drawStrokes.length > 0) {
+      if (!drawRedoByCut[key]) drawRedoByCut[key] = [];
+      drawRedoByCut[key].push(cloneDrawStrokes(state.drawStrokes));
+      if (drawRedoByCut[key].length > 30) drawRedoByCut[key].shift();
+      state.drawStrokes.pop();
       syncCurrentCutStrokes();
       redrawStrokes();
       updateDrawRedoBtn();
@@ -11844,9 +12022,10 @@ function bindEvents() {
     const key = getAnnotationKey();
     const stack = drawRedoByCut[key];
     if (!Array.isArray(stack) || !stack.length) return false;
+    pushDrawUndoSnapshot(key, cloneDrawStrokes(state.drawStrokes));
     const restored = stack.pop();
     if (!stack.length) delete drawRedoByCut[key];
-    state.drawStrokes.push(restored);
+    state.drawStrokes = Array.isArray(restored) ? restored : state.drawStrokes.concat([restored]);
     syncCurrentCutStrokes();
     redrawStrokes();
     updateDrawRedoBtn();
@@ -12437,6 +12616,7 @@ function bindEvents() {
       state.drawByCut = {};
       state.masksByCut = {};
       state.drawStrokes = [];
+      Object.keys(drawUndoByCut).forEach(k => delete drawUndoByCut[k]);
       Object.keys(drawRedoByCut).forEach(k => delete drawRedoByCut[k]);
       state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true, pickerMax: 28 };
       redrawStrokes();
@@ -12465,6 +12645,7 @@ function bindEvents() {
       state.drawByCut = {};
       state.masksByCut = {};
       state.drawStrokes = [];
+      Object.keys(drawUndoByCut).forEach(k => delete drawUndoByCut[k]);
       Object.keys(drawRedoByCut).forEach(k => delete drawRedoByCut[k]);
       state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true, pickerMax: 28 };
       state.studentName = "";
@@ -12531,10 +12712,16 @@ function bindEvents() {
       return;
     }
 
+    // Read Settings Popover Focus Trap on Tab
+    if (!openM && el.readSettingsPopover.classList.contains("show") && e.key === "Tab") {
+      trapFocusInContainer(el.readSettingsPopover, e);
+      return;
+    }
+
     // Layered Escape closing (1 layer per press!)
     if (e.key === "Escape") {
-      if (el.readSettingsPopover.classList.contains("show")) { closeReadSettings(); return; }
-      if (el.morePopover.classList.contains("show")) { closeMoreMenu(); return; }
+      if (el.readSettingsPopover.classList.contains("show")) { closeReadSettings({ restoreFocus: true }); return; }
+      if (el.morePopover.classList.contains("show")) { closeMoreMenu({ restoreFocus: true }); return; }
       if (openM) { closeModal(openM); return; }
       if (state.loupeActive && window.otaHooks && window.otaHooks.setLoupeMode) { window.otaHooks.setLoupeMode(false); return; }
       if (state.drawActive) { setDrawMode(false); return; }
@@ -12544,6 +12731,16 @@ function bindEvents() {
       if (state.immersive) { setImmersive(false); return; }
       if (state.autoplayActive) { stopAutoplay(); showToast("자동 넘김을 중지했어요"); return; }
       if (state.presenter) { setPresenter(false); showToast("수업 모드를 종료했어요"); return; }
+      return;
+    }
+
+    // Dictation TTS replay shortcut (Alt+R) inside open quiz modal (works even while focus is in/out of input)
+    if (openM === el.quizModal && state.quizType === "dictation" && e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "r") {
+      const speakBtn = document.getElementById("btnDictSpeak");
+      if (speakBtn) {
+        e.preventDefault();
+        speakBtn.click();
+      }
       return;
     }
 
@@ -12570,30 +12767,66 @@ function bindEvents() {
     // Do NOT trigger shortcuts while typing in inputs/selects/textareas
     if (isEditingField) return;
 
-    // Pause shortcuts while a modal is open (except ? toggling shortcuts modal & quiz 1-4 / Enter)
+    // Pause shortcuts while a modal is open (except ? toggling shortcuts modal & quiz shortcuts)
     if (openM) {
       if (e.key === "?" && openM === el.shortcutsModal) {
         e.preventDefault();
         closeModal(el.shortcutsModal);
         return;
       }
-      if (openM === el.quizModal && state.quizType !== "dictation" && state.quizSession) {
-        const s = state.quizSession;
-        if (!s.answered && /^[1-4]$/.test(e.key)) {
-          const btn = el.quizBody.querySelector(`.quiz-choice-btn[data-choice="${parseInt(e.key, 10) - 1}"]:not(:disabled)`);
-          if (btn) {
-            e.preventDefault();
-            btn.click();
+      if (openM === el.quizModal) {
+        const qKey = e.key.toLowerCase();
+        if (state.quizType !== "dictation" && state.quizSession) {
+          const s = state.quizSession;
+          if (!s.answered && /^[1-4]$/.test(e.key)) {
+            const btn = el.quizBody.querySelector(`.quiz-choice-btn[data-choice="${parseInt(e.key, 10) - 1}"]:not(:disabled)`);
+            if (btn) {
+              e.preventDefault();
+              btn.click();
+            }
+            return;
           }
-          return;
-        }
-        if (s.answered && (e.key === "Enter" || e.key === " ")) {
-          const nextBtn = document.getElementById("btnQuizNext");
-          if (nextBtn && nextBtn.style.display !== "none") {
-            e.preventDefault();
-            nextBtn.click();
+          if (!s.answered && qKey === "h") {
+            const hintBtn = document.getElementById("btnQuizHint");
+            if (hintBtn && !hintBtn.disabled) {
+              e.preventDefault();
+              hintBtn.click();
+            }
+            return;
           }
-          return;
+          if (s.answered && qKey === "v") {
+            const jumpBtn = document.getElementById("btnQuizTipJump");
+            if (jumpBtn && jumpBtn.style.display !== "none") {
+              e.preventDefault();
+              jumpBtn.click();
+            }
+            return;
+          }
+          if (s.answered && (e.key === "Enter" || e.key === " ")) {
+            const nextBtn = document.getElementById("btnQuizNext");
+            if (nextBtn && nextBtn.style.display !== "none") {
+              e.preventDefault();
+              nextBtn.click();
+            }
+            return;
+          }
+        } else if (state.quizType === "dictation") {
+          if (qKey === "v") {
+            const jumpBtn = document.getElementById("btnDictTipJump");
+            if (jumpBtn && jumpBtn.style.display !== "none") {
+              e.preventDefault();
+              jumpBtn.click();
+            }
+            return;
+          }
+          if (qKey === "r") {
+            const speakBtn = document.getElementById("btnDictSpeak");
+            if (speakBtn) {
+              e.preventDefault();
+              speakBtn.click();
+            }
+            return;
+          }
         }
       }
       if (openM === el.flashModal && window.otaHooks && window.otaHooks.handleFlashKey) {
@@ -12665,7 +12898,7 @@ function bindEvents() {
     }
   });
 
-  // Classroom Drawing Pointer Events
+  // Classroom Drawing Pointer Events (Pen, Straight Line / Shift+Drag, Stroke Eraser)
   function getNormPoint(e) {
     const rect = el.drawCanvas.getBoundingClientRect();
     return {
@@ -12674,28 +12907,85 @@ function bindEvents() {
     };
   }
 
+  let erasingNow = false;
+  let eraserGestureSnapshot = null;
+  let eraserDidRemove = false;
+  let currentStrokeStraight = false;
+  let currentStrokeStartPt = null;
+
+  function applyEraserAtEvent(e) {
+    const rect = el.drawCanvas.getBoundingClientRect();
+    const pt = getNormPoint(e);
+    const { remaining, removedCount } = eraseStrokesAtPoint(state.drawStrokes, pt, rect.width, rect.height);
+    if (removedCount > 0) {
+      if (!eraserDidRemove && eraserGestureSnapshot) {
+        pushDrawUndoSnapshot(getAnnotationKey(), eraserGestureSnapshot);
+        delete drawRedoByCut[getAnnotationKey()];
+        updateDrawRedoBtn();
+      }
+      eraserDidRemove = true;
+      state.drawStrokes = remaining;
+      redrawStrokes();
+    }
+  }
+
   el.drawCanvas.addEventListener("pointerdown", e => {
-    if (!state.drawActive || state.drawTool !== "pen") return;
+    if (!state.drawActive) return;
+    if (state.drawTool === "eraser") {
+      e.preventDefault();
+      el.drawCanvas.setPointerCapture(e.pointerId);
+      erasingNow = true;
+      eraserDidRemove = false;
+      eraserGestureSnapshot = cloneDrawStrokes(state.drawStrokes);
+      applyEraserAtEvent(e);
+      return;
+    }
+    if (state.drawTool !== "pen") return;
     e.preventDefault();
     el.drawCanvas.setPointerCapture(e.pointerId);
-    drawingNow = true;
-    delete drawRedoByCut[getAnnotationKey()];
+    const key = getAnnotationKey();
+    pushDrawUndoSnapshot(key, cloneDrawStrokes(state.drawStrokes));
+    delete drawRedoByCut[key];
     updateDrawRedoBtn();
-    currentStroke = { pen: state.drawPen, scale: state.drawWidthScale, points: [getNormPoint(e)] };
+    drawingNow = true;
+    currentStrokeStartPt = getNormPoint(e);
+    currentStrokeStraight = Boolean(state.drawStraight || e.shiftKey);
+    currentStroke = { pen: state.drawPen, scale: state.drawWidthScale, points: [currentStrokeStartPt] };
     state.drawStrokes.push(currentStroke);
   });
 
   el.drawCanvas.addEventListener("pointermove", e => {
+    if (erasingNow) {
+      e.preventDefault();
+      applyEraserAtEvent(e);
+      return;
+    }
     if (!drawingNow || !currentStroke) return;
     e.preventDefault();
-    currentStroke.points.push(getNormPoint(e));
+    const pt = getNormPoint(e);
+    if (currentStrokeStraight || e.shiftKey) {
+      currentStroke.points = [currentStrokeStartPt || currentStroke.points[0], pt];
+    } else {
+      currentStroke.points.push(pt);
+    }
     redrawStrokes();
   });
 
   const finishStroke = () => {
+    if (erasingNow) {
+      erasingNow = false;
+      eraserGestureSnapshot = null;
+      if (eraserDidRemove) {
+        syncCurrentCutStrokes();
+      }
+      eraserDidRemove = false;
+      return;
+    }
     if (!drawingNow) return;
     drawingNow = false;
     currentStroke = null;
+    currentStrokeStraight = false;
+    currentStrokeStartPt = null;
     syncCurrentCutStrokes();
   };
   el.drawCanvas.addEventListener("pointerup", finishStroke);
@@ -13342,25 +13632,27 @@ init();
   }
 
   if (el.btnOfflineCacheClear) {
-    el.btnOfflineCacheClear.addEventListener("click", async () => {
+    el.btnOfflineCacheClear.addEventListener("click", () => {
       if (!canUseOfflineCache()) return;
       if (offlineBulkRunning) {
         offlineBulkAbort = true;
         return;
       }
-      try {
-        const cache = await openMediaCache();
-        const reqs = await cache.keys();
-        let removed = 0;
-        for (const r of reqs) {
-          await cache.delete(r);
-          removed++;
+      handleTwoStepConfirm(el.btnOfflineCacheClear, "⚠️ 한 번 더 눌러 오프라인 캐시 비우기 확인", async () => {
+        try {
+          const cache = await openMediaCache();
+          const reqs = await cache.keys();
+          let removed = 0;
+          for (const r of reqs) {
+            await cache.delete(r);
+            removed++;
+          }
+          await refreshOfflineCacheStatus();
+          showToast(removed > 0 ? "오프라인 컷 캐시를 깨끗하게 비웠어요 🗑" : "비울 오프라인 컷 캐시가 없어요");
+        } catch (e) {
+          showToast("캐시를 비우지 못했어요");
         }
-        await refreshOfflineCacheStatus();
-        showToast(removed > 0 ? "오프라인 컷 캐시를 깨끗하게 비웠어요 🗑" : "비울 오프라인 컷 캐시가 없어요");
-      } catch (e) {
-        showToast("캐시를 비우지 못했어요");
-      }
+      });
     });
   }
 
@@ -13834,7 +14126,7 @@ init();
       recordKey = "wrong";
       items = (state.wrongQuizzes.dictation || []).map(wid => {
         const [epStr, idxStr] = wid.split(":");
-        const ep = EPISODES.find(e => e.id === parseInt(epStr, 10));
+        const ep = EP_MAP.get(parseInt(epStr, 10));
         const dIdx = parseInt(idxStr, 10);
         if (!ep || !ep.dictations || !ep.dictations[dIdx]) return null;
         return { ...ep.dictations[dIdx], epLabel: `${ep.label} · ${ep.shortTopic}`, epId: ep.id, wrongId: wid };
@@ -14074,11 +14366,19 @@ init();
         : `❌ 정답은 ‘${primaryAnswer}’이에요! ${item.explain}`;
       if (tipJumpBtn) tipJumpBtn.style.display = "inline-flex";
       nextBtn.style.display = "inline-flex";
-      nextBtn.focus();
+      requestAnimationFrame(() => {
+        if (document.contains(nextBtn)) nextBtn.focus();
+      });
     };
 
     submitBtn.addEventListener("click", submitAnswer);
     inputEl.addEventListener("keydown", e => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.altKey && e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        speakKorean(spokenSentence, null, dictSpeakBtn);
+        return;
+      }
       if (e.key === "Enter") {
         e.preventDefault();
         submitAnswer();
@@ -14146,14 +14446,14 @@ init();
     if (sheetScope === "wrong") {
       const choiceItems = (state.wrongQuizzes.choice || []).map(wid => {
         const [epStr, idxStr] = wid.split(":");
-        const ep = EPISODES.find(e => e.id === parseInt(epStr, 10));
+        const ep = EP_MAP.get(parseInt(epStr, 10));
         const q = ep && ep.quizzes && ep.quizzes[parseInt(idxStr, 10)];
         return q ? { ep, q } : null;
       }).filter(Boolean);
 
       const dictItems = (state.wrongQuizzes.dictation || []).map(wid => {
         const [epStr, idxStr] = wid.split(":");
-        const ep = EPISODES.find(e => e.id === parseInt(epStr, 10));
+        const ep = EP_MAP.get(parseInt(epStr, 10));
         const d = ep && ep.dictations && ep.dictations[parseInt(idxStr, 10)];
         return d ? { ep, d } : null;
       }).filter(Boolean);
@@ -14449,6 +14749,22 @@ init();
       n: state.studentName,
       t: state.theme
     };
+    if (state.studyStreak && (state.studyStreak.count > 0 || state.studyStreak.lastDate || state.studyStreak.dailyDoneDate)) {
+      compact.s = {
+        c: Math.max(0, Math.floor(state.studyStreak.count || 0)),
+        l: String(state.studyStreak.lastDate || "").slice(0, 16),
+        d: String(state.studyStreak.dailyDoneDate || "").slice(0, 16)
+      };
+    }
+    if (Array.isArray(state.flashMastered) && state.flashMastered.length > 0) {
+      compact.f = state.flashMastered.slice();
+    }
+    if (state.uiFontSize && state.uiFontSize !== "normal") {
+      compact.u = state.uiFontSize;
+    }
+    if (typeof state.ttsRate === "number" && Math.abs(state.ttsRate - 0.96) > 0.02) {
+      compact.v = Number(state.ttsRate.toFixed(2));
+    }
     return "OTA2-" + utf8ToBase64Url(JSON.stringify(compact));
   }
 
@@ -14468,7 +14784,7 @@ init();
 
     const recognizedKeys = isFullJson
       ? ["version", "lastCut", "read", "bookmarks", "notes", "quizPassed", "wrongQuizzes", "studyStreak", "flashMastered", "masksByCut", "drawByCut", "classGame", "studentName", "theme", "uiFontSize", "ttsRate", "brightness", "blueLight", "sfxEnabled", "spreadMode", "wtSeamless", "wtWidth", "wtAutoAppend", "skipIntro"]
-      : ["c", "r", "b", "q", "w", "n", "t"];
+      : ["c", "r", "b", "q", "w", "n", "t", "s", "f", "u", "v"];
     const hasRecognized = recognizedKeys.some(k => Object.prototype.hasOwnProperty.call(data, k));
     if (!hasRecognized) {
       throw new Error("오타 몬스터 학습만화 백업 데이터가 아니에요.");
@@ -14481,6 +14797,10 @@ init();
     const nameStr = isFullJson ? data.studentName : data.n;
     const themeStr = isFullJson ? data.theme : data.t;
     const lastCut = isFullJson ? data.lastCut : data.c;
+    const streakObj = isFullJson ? data.studyStreak : data.s;
+    const flashArr = isFullJson ? data.flashMastered : data.f;
+    const uiFontStr = isFullJson ? data.uiFontSize : data.u;
+    const ttsRateVal = isFullJson ? data.ttsRate : data.v;
 
     const patch = {};
 
@@ -14537,6 +14857,26 @@ init();
       patch.lastCut = Math.floor(lastCut);
     }
 
+    if (streakObj !== undefined) {
+      if (!isPlainObject(streakObj)) throw new Error("학습 연속 기록 형식이 손상되었어요.");
+      const rawCount = isFullJson ? streakObj.count : (streakObj.count !== undefined ? streakObj.count : streakObj.c);
+      const rawLast = isFullJson ? streakObj.lastDate : (streakObj.lastDate !== undefined ? streakObj.lastDate : streakObj.l);
+      const rawDaily = isFullJson ? streakObj.dailyDoneDate : (streakObj.dailyDoneDate !== undefined ? streakObj.dailyDoneDate : streakObj.d);
+      patch.studyStreak = {
+        count: typeof rawCount === "number" && Number.isFinite(rawCount) && rawCount >= 0 ? Math.floor(rawCount) : 0,
+        lastDate: typeof rawLast === "string" ? rawLast.slice(0, 16) : "",
+        dailyDoneDate: typeof rawDaily === "string" ? rawDaily.slice(0, 16) : ""
+      };
+    }
+
+    if (flashArr !== undefined) {
+      if (!Array.isArray(flashArr)) throw new Error("암기 카드 기록 형식이 손상되었어요.");
+      patch.flashMastered = Array.from(new Set(flashArr.filter(x => typeof x === "string" && x.length <= 20)));
+    }
+
+    if (uiFontStr === "normal" || uiFontStr === "large") patch.uiFontSize = uiFontStr;
+    if (typeof ttsRateVal === "number" && Number.isFinite(ttsRateVal)) patch.ttsRate = Math.max(0.6, Math.min(1.4, ttsRateVal));
+
     if (isFullJson) {
       if (data.notes !== undefined) {
         if (!isPlainObject(data.notes)) throw new Error("컷 메모(notes) 형식이 손상되었어요.");
@@ -14549,20 +14889,6 @@ init();
           }
         });
         patch.notes = cleanNotes;
-      }
-
-      if (data.studyStreak !== undefined) {
-        if (!isPlainObject(data.studyStreak)) throw new Error("학습 연속 기록 형식이 손상되었어요.");
-        patch.studyStreak = {
-          count: typeof data.studyStreak.count === "number" && data.studyStreak.count >= 0 ? Math.floor(data.studyStreak.count) : 0,
-          lastDate: typeof data.studyStreak.lastDate === "string" ? data.studyStreak.lastDate.slice(0, 16) : "",
-          dailyDoneDate: typeof data.studyStreak.dailyDoneDate === "string" ? data.studyStreak.dailyDoneDate.slice(0, 16) : ""
-        };
-      }
-
-      if (data.flashMastered !== undefined) {
-        if (!Array.isArray(data.flashMastered)) throw new Error("암기 카드 기록 형식이 손상되었어요.");
-        patch.flashMastered = Array.from(new Set(data.flashMastered.filter(x => typeof x === "string" && x.length <= 20)));
       }
 
       if (data.masksByCut !== undefined) {
@@ -14588,8 +14914,6 @@ init();
         patch.classGame = cg;
       }
 
-      if (data.uiFontSize === "normal" || data.uiFontSize === "large") patch.uiFontSize = data.uiFontSize;
-      if (typeof data.ttsRate === "number" && Number.isFinite(data.ttsRate)) patch.ttsRate = Math.max(0.6, Math.min(1.4, data.ttsRate));
       if (typeof data.brightness === "number" && Number.isFinite(data.brightness)) patch.brightness = Math.max(55, Math.min(100, data.brightness));
       if (typeof data.blueLight === "boolean") patch.blueLight = data.blueLight;
       if (typeof data.sfxEnabled === "boolean") patch.sfxEnabled = data.sfxEnabled;
@@ -14613,11 +14937,13 @@ init();
     if (patch.wrongQuizzes !== undefined) state.wrongQuizzes = patch.wrongQuizzes;
     if (patch.studentName !== undefined) state.studentName = patch.studentName;
     if (patch.theme !== undefined) state.theme = patch.theme;
+    if (patch.studyStreak !== undefined) state.studyStreak = patch.studyStreak;
+    if (patch.flashMastered !== undefined) state.flashMastered = patch.flashMastered;
+    if (patch.uiFontSize !== undefined) state.uiFontSize = patch.uiFontSize;
+    if (patch.ttsRate !== undefined) state.ttsRate = patch.ttsRate;
 
     if (isFullJson) {
       if (patch.notes !== undefined) state.notes = patch.notes;
-      if (patch.studyStreak !== undefined) state.studyStreak = patch.studyStreak;
-      if (patch.flashMastered !== undefined) state.flashMastered = patch.flashMastered;
       if (patch.masksByCut !== undefined) {
         state.masksByCut = patch.masksByCut;
         syncMaskIdSeq();
@@ -14627,8 +14953,6 @@ init();
         state.classGame = patch.classGame;
         syncClassGameUI();
       }
-      if (patch.uiFontSize !== undefined) state.uiFontSize = patch.uiFontSize;
-      if (patch.ttsRate !== undefined) state.ttsRate = patch.ttsRate;
       if (patch.brightness !== undefined) state.brightness = patch.brightness;
       if (patch.blueLight !== undefined) state.blueLight = patch.blueLight;
       if (patch.sfxEnabled !== undefined) state.sfxEnabled = patch.sfxEnabled;
@@ -14825,10 +15149,21 @@ init();
   function syncDrawToolUI() {
     const isMaskTool = state.drawActive && state.drawTool === "mask";
     const isSpotTool = state.drawActive && state.drawTool === "spotlight";
+    const isEraserTool = state.drawActive && state.drawTool === "eraser";
     const isPenTool = state.drawActive && state.drawTool === "pen";
+    const isCanvasTool = isPenTool || isEraserTool;
 
     el.btnDrawMaskTool.classList.toggle("active", isMaskTool);
     el.btnDrawMaskTool.setAttribute("aria-pressed", String(isMaskTool));
+    if (el.btnDrawEraser) {
+      el.btnDrawEraser.classList.toggle("active", isEraserTool);
+      el.btnDrawEraser.setAttribute("aria-pressed", String(isEraserTool));
+    }
+    if (el.btnDrawLineMode) {
+      const lineOn = Boolean(isPenTool && state.drawStraight);
+      el.btnDrawLineMode.classList.toggle("active", lineOn);
+      el.btnDrawLineMode.setAttribute("aria-pressed", String(lineOn));
+    }
     if (el.btnDrawSpotlight) {
       el.btnDrawSpotlight.classList.toggle("active", isSpotTool);
       el.btnDrawSpotlight.setAttribute("aria-pressed", String(isSpotTool));
@@ -14840,7 +15175,8 @@ init();
     if (el.spotlightOverlay) {
       el.spotlightOverlay.classList.toggle("active", isSpotTool);
     }
-    el.drawCanvas.style.pointerEvents = isPenTool ? "auto" : "none";
+    el.drawCanvas.style.pointerEvents = isCanvasTool ? "auto" : "none";
+    el.drawCanvas.classList.toggle("eraser-cursor", isEraserTool);
     el.drawToolbar.querySelectorAll(".pen-swatch").forEach(s => {
       s.classList.toggle("active", isPenTool && s.dataset.pen === state.drawPen);
     });
@@ -15043,22 +15379,7 @@ init();
   // 10. Drawing + Mask PNG Snapshot Export (#btnDrawExport)
   // ------------------------------------------------------------------------
   function renderStrokesAndMasksToCtx(ctx, w, h) {
-    state.drawStrokes.forEach(s => {
-      if (!s.points || s.points.length < 2) return;
-      const style = PEN_STYLES[s.pen] || PEN_STYLES.red;
-      ctx.save();
-      ctx.strokeStyle = style.color;
-      ctx.lineWidth = style.width * (s.scale || 1);
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.beginPath();
-      ctx.moveTo(s.points[0].x * w, s.points[0].y * h);
-      for (let i = 1; i < s.points.length; i++) {
-        ctx.lineTo(s.points[i].x * w, s.points[i].y * h);
-      }
-      ctx.stroke();
-      ctx.restore();
-    });
+    drawStrokesToCtx(ctx, state.drawStrokes, w, h);
 
     const masks = state.masksByCut[getAnnotationKey()] || [];
     masks.forEach((m, idx) => {
