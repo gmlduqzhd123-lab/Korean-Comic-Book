@@ -4076,11 +4076,10 @@ function bindEvents() {
 
   el.brandHome.addEventListener("click", e => {
     blurIfMouseClick(e);
-    if (window.otaHooks && window.otaHooks.toggleHomeView) {
-      window.otaHooks.toggleHomeView();
-      return;
-    }
-    goToCut(1, { closeMobileSidebar: true });
+    if (state.autoplayActive) stopAutoplay();
+    if (window.otaHooks && window.otaHooks.stopSpeech) window.otaHooks.stopSpeech();
+    if (isMobile() && !el.sidebar.classList.contains("collapsed")) setSidebarOpen(false);
+    openIntroScreen();
   });
 
   el.epSelect.addEventListener("change", () => {

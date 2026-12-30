@@ -6228,7 +6228,7 @@ body.ui-font-large .flash-rule {
       <button class="icon-btn icon-only" id="btnToggleSidebar" type="button" title="목차 열기/닫기" aria-label="목차 열기/닫기" aria-expanded="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
-      <button class="brand-btn" id="brandHome" type="button" title="표지 · 책장 홈 보기">
+      <button class="brand-btn" id="brandHome" type="button" title="첫 소개 메인화면으로 돌아가기">
         <span class="brand-badge" aria-hidden="true">오</span>
         <h1 class="brand-title">오타 몬스터</h1>
         <span class="brand-sub" id="totalCutsBadge">100컷</span>
@@ -11866,11 +11866,10 @@ function bindEvents() {
 
   el.brandHome.addEventListener("click", e => {
     blurIfMouseClick(e);
-    if (window.otaHooks && window.otaHooks.toggleHomeView) {
-      window.otaHooks.toggleHomeView();
-      return;
-    }
-    goToCut(1, { closeMobileSidebar: true });
+    if (state.autoplayActive) stopAutoplay();
+    if (window.otaHooks && window.otaHooks.stopSpeech) window.otaHooks.stopSpeech();
+    if (isMobile() && !el.sidebar.classList.contains("collapsed")) setSidebarOpen(false);
+    openIntroScreen();
   });
 
   el.epSelect.addEventListener("change", () => {
