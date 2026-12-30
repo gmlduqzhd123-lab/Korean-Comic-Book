@@ -27,6 +27,8 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<a class="skip-link" href="#mainStage">만화 본문으로 바로가기</a>
+<div class="sr-only" id="srCutStatus" role="status" aria-live="polite"></div>
 <div class="dim-overlay" id="dimOverlay" aria-hidden="true"></div>
 <div class="blue-light-overlay" id="blueLightOverlay" aria-hidden="true"></div>
 <div class="immersive-hud" id="immersiveHud">
@@ -106,6 +108,20 @@
               <button class="rs-seg-btn active" data-theme-pick="light" type="button">☀ 라이트</button>
               <button class="rs-seg-btn" data-theme-pick="sepia" type="button">📜 세피아</button>
               <button class="rs-seg-btn" data-theme-pick="dark" type="button">🌙 다크</button>
+            </div>
+          </div>
+
+          <div class="rs-section">
+            <div class="rs-label"><span>화면 글자 크기</span><span id="rsFontSizeVal">보통</span></div>
+            <div class="rs-seg cols-2" id="rsFontSizeGroup">
+              <button class="rs-seg-btn active" data-font-size="normal" type="button">보통</button>
+              <button class="rs-seg-btn" data-font-size="large" type="button">🔍 크게 (저학년·TV)</button>
+            </div>
+            <div class="rs-label" style="margin-top:8px;"><span>음성 읽기 속도 (TTS)</span><span id="rsTtsRateVal">보통 (1.0×)</span></div>
+            <div class="rs-seg" id="rsTtsRateGroup">
+              <button class="rs-seg-btn" data-tts-rate="0.78" type="button">🐢 느리게</button>
+              <button class="rs-seg-btn active" data-tts-rate="0.96" type="button">보통</button>
+              <button class="rs-seg-btn" data-tts-rate="1.15" type="button">⚡ 빠르게</button>
             </div>
           </div>
 
@@ -272,6 +288,9 @@
             <span class="kbd-hint">?</span>
           </button>
           <div class="popover-sep"></div>
+          <button class="popover-item" id="menuSwitchStudent" type="button" role="menuitem">
+            <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M17 11h6m-3-3v6"/></svg>다음 학생으로 전환 (공용 기기)</span>
+          </button>
           <button class="popover-item danger-item" id="menuResetOpen" type="button" role="menuitem">
             <span class="popover-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>학습 진도 초기화</span>
           </button>
@@ -287,7 +306,7 @@
       <div class="sidebar-header">
         <div class="search-box">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input type="text" class="search-input" id="searchInput" placeholder="컷 번호, 주제, 몬스터, 비법, 메모 검색...">
+          <input type="text" class="search-input" id="searchInput" aria-label="컷 번호, 주제, 몬스터, 비법, 메모 검색" placeholder="컷 번호, 주제, 몬스터, 비법, 메모 검색...">
           <button class="search-clear" id="searchClear" type="button" aria-label="검색 지우기">×</button>
         </div>
         <div class="sidebar-tabs" role="tablist">
@@ -315,7 +334,7 @@
       </div>
     </aside>
 
-    <section class="stage" aria-label="만화 뷰어 영역">
+    <section class="stage" id="mainStage" role="main" tabindex="-1" aria-label="만화 뷰어 영역">
       <div class="banner-bar resume-banner" id="resumeBanner">
         <span id="resumeText">지난번 001컷까지 읽었어요!</span>
         <div class="banner-actions">
@@ -423,7 +442,7 @@
         <div class="note-drawer" id="noteDrawer">
           <div class="note-inner">
             <span class="note-label">✎ 컷 메모</span>
-            <input type="text" class="note-input" id="noteInput" maxlength="140" placeholder="이 컷에서 기억할 맞춤법이나 수업 메모를 적어 보세요 (자동 저장)">
+            <input type="text" class="note-input" id="noteInput" maxlength="140" aria-label="이 컷 한 줄 메모" placeholder="이 컷에서 기억할 맞춤법이나 수업 메모를 적어 보세요 (자동 저장)">
             <button class="icon-btn compact" id="btnNoteClear" type="button" title="메모 지우기">지우기</button>
           </div>
         </div>
@@ -440,7 +459,7 @@
                   <div class="spinner"></div>
                   <span id="loadingText">만화를 불러오는 중...</span>
                 </div>
-                <img class="comic-img hidden" id="comicImg" alt="오타 몬스터 학습만화 컷" draggable="false">
+                <img class="comic-img hidden" id="comicImg" alt="오타 몬스터 학습만화 컷" fetchpriority="high" decoding="async" draggable="false">
                 <div class="spread-pane-bar">
                   <span id="spreadBadge1">001컷</span>
                   <button class="spread-pane-btn" id="btnSpreadBm1" type="button" title="왼쪽 컷 즐겨찾기">☆</button>
@@ -604,7 +623,7 @@
       <div class="filter-row">
         <div class="search-box" style="flex:1;min-width:160px;max-width:260px;">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input type="text" class="search-input" id="gridSearchInput" placeholder="컷 제목·번호 검색..." style="height:32px;font-size:12.5px;">
+          <input type="text" class="search-input" id="gridSearchInput" aria-label="100컷 목록 검색" placeholder="컷 제목·번호 검색..." style="height:32px;font-size:12.5px;">
         </div>
         <div class="filter-row" id="gridStatusFilters">
           <button class="pill-btn active" data-status="all" type="button">전체</button>
@@ -615,6 +634,17 @@
         </div>
       </div>
       <div class="filter-pills-scroll" id="gridEpFilters" aria-label="에피소드 필터"></div>
+      <div class="grid-meta-bar">
+        <span class="grid-result-count" id="gridResultCount" aria-live="polite">표시 중 100 / 100컷</span>
+        <div class="grid-meta-actions">
+          <select class="autoplay-select" id="gridSortSelect" aria-label="컷 정렬 기준">
+            <option value="num-asc">컷 번호순 (1 → 100)</option>
+            <option value="num-desc">최신 컷 역순 (100 → 1)</option>
+            <option value="unread-first">안 읽은 컷 우선</option>
+          </select>
+          <button class="icon-btn compact" id="btnGridResetFilters" type="button" style="display:none;">↺ 조건 초기화</button>
+        </div>
+      </div>
     </div>
     <div class="modal-body" id="gridBody"></div>
   </div>
@@ -705,14 +735,18 @@
 <div class="modal-overlay" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
   <div class="modal modal-sm">
     <div class="modal-head">
-      <h3 id="resetModalTitle">학습 진도 초기화</h3>
+      <h3 id="resetModalTitle">학습 진도 초기화 · 학생 전환</h3>
       <button class="icon-btn compact" id="btnResetClose" type="button">닫기</button>
     </div>
     <div class="modal-body">
-      <p style="margin:0 0 12px;font-size:13px;color:var(--ink-muted);font-weight:600;line-height:1.5;">
-        다른 학급 수업을 시작하거나 처음부터 다시 읽고 싶을 때 원하는 항목만 깔끔하게 초기화할 수 있어요.
+      <p style="margin:0 0 12px;font-size:13px;color:var(--ink-muted);font-weight:600;line-height:1.55;">
+        실수로 지워지지 않도록 <strong>같은 버튼을 한 번 더 눌러 확인</strong>한 뒤 적용돼요. 초기화 직후 <strong>되돌리기</strong>로 복구할 수도 있어요.
       </p>
       <div class="reset-options">
+        <button class="reset-card-btn switch-student" id="btnSwitchStudentReset" type="button">
+          <div class="reset-card-title">👤 다음 학생으로 전환 (공용 태블릿)</div>
+          <div class="reset-card-desc">이전 학생의 이름·메모·퀴즈·읽음 기록과 주소 기록을 완전히 비우고 새 첫 화면으로 돌려놓아요.</div>
+        </button>
         <button class="reset-card-btn" id="btnResetReadOnly" type="button">
           <div class="reset-card-title">읽음 기록만 초기화</div>
           <div class="reset-card-desc">100컷 읽음 표시와 이어보기 위치를 초기화해요. (즐겨찾기·메모·퀴즈 기록 유지)</div>
@@ -782,7 +816,7 @@
         </div>
       </div>
 
-      <div class="backup-section" style="margin-bottom:0;">
+      <div class="backup-section">
         <h4>2. JSON 파일로 전체 백업 / 복원 (메모·판서·가림막 포함)</h4>
         <p>컷별 메모, 수업 판서·말풍선 가림막, 팀 점수, 임명장 이름, 읽기 설정까지 모두 파일로 저장해 안전하게 보관할 수 있어요.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -792,6 +826,11 @@
             <input type="file" id="inputImportJson" accept=".json,application/json" style="display:none;">
           </label>
         </div>
+      </div>
+
+      <div class="backup-privacy-note" role="note" aria-label="저장 범위 및 개인정보 안내">
+        <strong>🔒 저장 범위 · 개인정보 안내</strong>
+        <p>임명장 이름, 메모, 퀴즈 기록 등 모든 학습 정보는 <strong>이 기기의 현재 브라우저에만 저장</strong>되며 외부 서버로 전송되지 않아요. 다른 브라우저·기기에서는 기록이 공유되지 않으며, 시크릿(사생활 보호) 창에서는 창을 닫으면 지워집니다. 공용 태블릿에서는 <strong>‘다음 학생으로 전환’</strong>으로 기록을 깔끔하게 비워 주세요.</p>
       </div>
     </div>
   </div>
@@ -861,7 +900,7 @@
 
     <div class="intro-hero">
       <div class="intro-visual">
-        <img id="introCoverImg" src="cuts/001.webp" alt="오타 몬스터 우리말 학습만화 대표 장면" onerror="this.onerror=null;this.src='og-image.jpg'">
+        <img id="introCoverImg" src="cuts/001.webp" alt="오타 몬스터 우리말 학습만화 대표 장면" fetchpriority="high" decoding="async" onerror="this.onerror=null;this.src='og-image.jpg'">
         <span class="intro-visual-badge">✨ 11가지 맞춤법 · 100컷 학습만화</span>
       </div>
       <div class="intro-copy">
@@ -878,6 +917,12 @@
         </div>
       </div>
     </div>
+
+    <ol class="intro-steps" aria-label="3단계 학습 방법 안내">
+      <li class="intro-step-pill"><span class="intro-step-num">1</span><span><strong>만화 읽기</strong> · 100컷을 슬라이드·웹툰·전체화면으로 감상</span></li>
+      <li class="intro-step-pill"><span class="intro-step-num">2</span><span><strong>비법·카드</strong> · 1줄 비법과 음성 듣기·암기 카드로 복습</span></li>
+      <li class="intro-step-pill"><span class="intro-step-num">3</span><span><strong>퀴즈·임명장</strong> · 정화 퀴즈·받아쓰기 풀고 임명장 받기</span></li>
+    </ol>
 
     <div class="intro-features" aria-label="앱 주요 기능 소개">
       <div class="intro-feat-card">
@@ -907,7 +952,10 @@
         <input type="checkbox" id="chkIntroSkip">
         <span>다음 실행부터 이 소개 화면 건너뛰기</span>
       </label>
-      <span>© 2026 엽쌤 · 언제든 메뉴(⋯)에서 다시 볼 수 있어요</span>
+      <div class="intro-footer-right">
+        <button class="icon-btn compact intro-switch-btn" id="btnIntroSwitchStudent" type="button" style="display:none;">👤 다른 학생으로 새로 시작</button>
+        <span>© 2026 엽쌤 · 언제든 메뉴(⋯)에서 다시 볼 수 있어요</span>
+      </div>
     </div>
   </div>
 </div>

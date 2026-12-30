@@ -86,7 +86,7 @@
     } catch (e) {}
   }
 
-  function speakKorean(text, rate = 1.0, btnEl = null) {
+  function speakKorean(text, rate = null, btnEl = null) {
     if (!text) return;
     if (btnEl && activeTtsBtn === btnEl) {
       stopSpeech();
@@ -99,9 +99,12 @@
     try {
       stopSpeech();
       const token = activeTtsToken;
+      const effectiveRate = typeof rate === "number" && Number.isFinite(rate)
+        ? rate
+        : (typeof state.ttsRate === "number" ? state.ttsRate : 0.96);
       const utter = new SpeechSynthesisUtterance(String(text));
       utter.lang = "ko-KR";
-      utter.rate = Math.max(0.6, Math.min(1.4, rate));
+      utter.rate = Math.max(0.6, Math.min(1.4, effectiveRate));
       const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
       const koVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("ko"));
       if (koVoice) utter.voice = koVoice;
@@ -444,6 +447,7 @@
               <button class="nav-btn-mobile mint" id="btnHomeOpenBestiary" type="button">👾 몬스터 도감</button>
               <button class="nav-btn-mobile secondary" id="btnHomeOpenFlash" type="button">🃏 암기 카드</button>
               <button class="nav-btn-mobile secondary" id="btnHomeOpenSheet" type="button">📄 요약 학습지</button>
+              <button class="nav-btn-mobile secondary" id="btnHomeCopyReport" type="button">📋 학습 요약 복사</button>
             </div>
           </div>
         </section>
@@ -504,6 +508,12 @@
     document.getElementById("btnHomeOpenBestiary").addEventListener("click", openBestiary);
     document.getElementById("btnHomeOpenFlash").addEventListener("click", () => openFlashcards("all"));
     document.getElementById("btnHomeOpenSheet").addEventListener("click", openStudySheet);
+    const homeReportBtn = document.getElementById("btnHomeCopyReport");
+    if (homeReportBtn) {
+      homeReportBtn.addEventListener("click", () => {
+        if (typeof copyLearningSummaryReport === "function") copyLearningSummaryReport();
+      });
+    }
     document.getElementById("btnHomeCloseBack").addEventListener("click", () => setHomeOpen(false));
     document.getElementById("btnHomeDailyWarmup").addEventListener("click", () => {
       state.quizType = "choice";
@@ -873,6 +883,7 @@
     }
 
     const item = s.items[s.index];
+    const epObj = getEpById(item.epId || parseInt(String(item.wrongId || "1").split(":")[0], 10) || 1);
     const pct = Math.round((s.index / s.items.length) * 100);
     const primaryAnswer = item.answers[0];
     const spokenSentence = `${item.before}${primaryAnswer}${item.after}`.trim();
@@ -905,7 +916,7 @@
         </div>
       </div>
       <div class="dictation-input-row">
-        <input type="text" class="dictation-input" id="dictationInput" autocomplete="off" spellcheck="false" placeholder="바른 표현을 직접 입력하고 Enter...">
+        <input type="text" class="dictation-input" id="dictationInput" aria-label="바른 우리말 표현 입력" autocomplete="off" spellcheck="false" placeholder="바른 표현을 직접 입력하고 Enter...">
         <button class="nav-btn-mobile" id="btnDictationSubmit" type="button" style="height:44px;padding:0 18px;">정화!</button>
       </div>
       <div class="dictation-hint-row">
@@ -913,8 +924,11 @@
         <button class="icon-btn compact" id="btnDictationHint" type="button">💡 초성 힌트</button>
       </div>
       <div class="quiz-feedback" id="dictationFeedback"></div>
-      <div style="display:flex;justify-content:flex-end;">
-        <button class="nav-btn-mobile" id="btnDictationNext" type="button" style="display:none;">
+      <div class="quiz-post-actions">
+        <button class="nav-btn-mobile secondary quiz-tip-jump-btn" id="btnDictTipJump" type="button">
+          📖 비법 만화 ${pad3(epObj.tipCut)}컷 보기
+        </button>
+        <button class="nav-btn-mobile" id="btnDictationNext" type="button" style="display:none;margin-left:auto;">
           ${s.index + 1 === s.items.length ? "결과 보기 →" : "다음 문제 →"}
         </button>
       </div>
@@ -926,15 +940,28 @@
 
     const dictSpeakBtn = document.getElementById("btnDictSpeak");
     const dictSpeakSlowBtn = document.getElementById("btnDictSpeakSlow");
-    dictSpeakBtn.addEventListener("click", () => speakKorean(spokenSentence, 0.98, dictSpeakBtn));
-    dictSpeakSlowBtn.addEventListener("click", () => speakKorean(spokenSentence, 0.78, dictSpeakSlowBtn));
+    dictSpeakBtn.addEventListener("click", () => speakKorean(spokenSentence, null, dictSpeakBtn));
+    dictSpeakSlowBtn.addEventListener("click", () => {
+      const slowRate = Math.max(0.62, (typeof state.ttsRate === "number" ? state.ttsRate : 0.96) * 0.78);
+      speakKorean(spokenSentence, slowRate, dictSpeakSlowBtn);
+    });
 
     const inputEl = document.getElementById("dictationInput");
     const submitBtn = document.getElementById("btnDictationSubmit");
     const hintBtn = document.getElementById("btnDictationHint");
     const hintTextEl = document.getElementById("dictationHintText");
     const feedbackEl = document.getElementById("dictationFeedback");
+    const tipJumpBtn = document.getElementById("btnDictTipJump");
     const nextBtn = document.getElementById("btnDictationNext");
+    s.advancing = false;
+
+    if (tipJumpBtn) {
+      tipJumpBtn.addEventListener("click", () => {
+        closeModal(el.quizModal);
+        goToCut(epObj.tipCut);
+        showToast(`${epObj.label} 비법 만화 ${pad3(epObj.tipCut)}컷으로 이동했어요 📖`);
+      });
+    }
 
     setTimeout(() => inputEl.focus(), 30);
 
@@ -947,7 +974,7 @@
 
     const submitAnswer = () => {
       if (s.answered) {
-        nextBtn.click();
+        if (!s.advancing) nextBtn.click();
         return;
       }
       const userVal = normalizeKoreanAnswer(inputEl.value);
@@ -970,6 +997,7 @@
       feedbackEl.textContent = isCorrect
         ? `⭕ 정답 (‘${primaryAnswer}’)! ${item.explain}`
         : `❌ 정답은 ‘${primaryAnswer}’이에요! ${item.explain}`;
+      if (tipJumpBtn) tipJumpBtn.style.display = "inline-flex";
       nextBtn.style.display = "inline-flex";
       nextBtn.focus();
     };
@@ -983,6 +1011,10 @@
     });
 
     nextBtn.addEventListener("click", () => {
+      if (s.advancing) return;
+      s.advancing = true;
+      nextBtn.disabled = true;
+      if (typeof suppressModalBackdropClose === "function") suppressModalBackdropClose(480);
       s.index++;
       s.answered = false;
       s.hintShown = false;
@@ -1345,8 +1377,27 @@
     return "OTA2-" + utf8ToBase64Url(JSON.stringify(compact));
   }
 
-  function applyImportedData(data, isFullJson = false) {
-    if (!data || typeof data !== "object") throw new Error("invalid");
+  function isPlainObject(v) {
+    return Boolean(v) && typeof v === "object" && !Array.isArray(v);
+  }
+
+  function validateImportPayload(data, isFullJson = false) {
+    if (!isPlainObject(data)) {
+      throw new Error("백업 데이터 형식이 올바르지 않아요.");
+    }
+    if (isFullJson && data.version !== undefined) {
+      if (typeof data.version !== "number" || !Number.isFinite(data.version) || data.version < 1 || data.version > 2) {
+        throw new Error("지원하지 않는 백업 버전이에요. (지원 버전: v1~v2)");
+      }
+    }
+
+    const recognizedKeys = isFullJson
+      ? ["version", "lastCut", "read", "bookmarks", "notes", "quizPassed", "wrongQuizzes", "studyStreak", "flashMastered", "masksByCut", "drawByCut", "classGame", "studentName", "theme", "uiFontSize", "ttsRate", "brightness", "blueLight", "sfxEnabled", "spreadMode", "wtSeamless", "wtWidth", "wtAutoAppend", "skipIntro"]
+      : ["c", "r", "b", "q", "w", "n", "t"];
+    const hasRecognized = recognizedKeys.some(k => Object.prototype.hasOwnProperty.call(data, k));
+    if (!hasRecognized) {
+      throw new Error("오타 몬스터 학습만화 백업 데이터가 아니에요.");
+    }
 
     const readArr = isFullJson ? data.read : data.r;
     const bmArr = isFullJson ? data.bookmarks : data.b;
@@ -1356,70 +1407,167 @@
     const themeStr = isFullJson ? data.theme : data.t;
     const lastCut = isFullJson ? data.lastCut : data.c;
 
-    if (Array.isArray(readArr)) {
-      state.readSet.clear();
+    const patch = {};
+
+    if (readArr !== undefined) {
+      if (!Array.isArray(readArr)) throw new Error("읽음 기록(read) 형식이 손상되었어요.");
+      const cleanRead = new Set();
       readArr.forEach(n => {
-        if (typeof n === "number" && n >= 1 && n <= TOTAL_CUTS) state.readSet.add(n);
+        const num = typeof n === "number" ? Math.floor(n) : NaN;
+        if (Number.isInteger(num) && num >= 1 && num <= TOTAL_CUTS) cleanRead.add(num);
       });
+      patch.read = Array.from(cleanRead).sort((a, b) => a - b);
     }
-    if (Array.isArray(bmArr)) {
-      state.bookmarks.clear();
+
+    if (bmArr !== undefined) {
+      if (!Array.isArray(bmArr)) throw new Error("즐겨찾기(bookmarks) 형식이 손상되었어요.");
+      const cleanBm = new Set();
       bmArr.forEach(n => {
-        if (typeof n === "number" && n >= 1 && n <= TOTAL_CUTS) state.bookmarks.add(n);
+        const num = typeof n === "number" ? Math.floor(n) : NaN;
+        if (Number.isInteger(num) && num >= 1 && num <= TOTAL_CUTS) cleanBm.add(num);
       });
+      patch.bookmarks = Array.from(cleanBm).sort((a, b) => a - b);
     }
-    if (quizObj && typeof quizObj === "object") {
-      state.quizPassed = quizObj;
+
+    if (quizObj !== undefined) {
+      if (!isPlainObject(quizObj)) throw new Error("퀴즈 기록(quizPassed) 형식이 손상되었어요.");
+      const cleanQuiz = {};
+      Object.entries(quizObj).forEach(([k, v]) => {
+        if (!isPlainObject(v)) return;
+        const total = typeof v.total === "number" && v.total > 0 ? Math.min(100, Math.floor(v.total)) : 0;
+        const best = typeof v.best === "number" && v.best >= 0 ? Math.min(total || 100, Math.floor(v.best)) : 0;
+        if (total > 0) cleanQuiz[k] = { best, total };
+      });
+      patch.quizPassed = cleanQuiz;
     }
-    if (wrongObj && typeof wrongObj === "object") {
-      state.wrongQuizzes = {
-        choice: Array.isArray(wrongObj.choice) ? wrongObj.choice.filter(x => typeof x === "string") : [],
-        dictation: Array.isArray(wrongObj.dictation) ? wrongObj.dictation.filter(x => typeof x === "string") : []
+
+    if (wrongObj !== undefined) {
+      if (!isPlainObject(wrongObj)) throw new Error("오답 기록(wrongQuizzes) 형식이 손상되었어요.");
+      patch.wrongQuizzes = {
+        choice: Array.isArray(wrongObj.choice) ? Array.from(new Set(wrongObj.choice.filter(x => typeof x === "string" && x.length <= 20))) : [],
+        dictation: Array.isArray(wrongObj.dictation) ? Array.from(new Set(wrongObj.dictation.filter(x => typeof x === "string" && x.length <= 20))) : []
       };
     }
-    if (typeof nameStr === "string") state.studentName = nameStr;
-    if (themeStr === "light" || themeStr === "sepia" || themeStr === "dark") state.theme = themeStr;
+
+    if (nameStr !== undefined) {
+      if (typeof nameStr !== "string") throw new Error("학생 이름(studentName) 형식이 손상되었어요.");
+      patch.studentName = nameStr.replace(/\s+/g, " ").trim().slice(0, 24);
+    }
+
+    if (themeStr !== undefined && (themeStr === "light" || themeStr === "sepia" || themeStr === "dark")) {
+      patch.theme = themeStr;
+    }
+
+    if (typeof lastCut === "number" && Number.isFinite(lastCut) && lastCut >= 1 && lastCut <= TOTAL_CUTS) {
+      patch.lastCut = Math.floor(lastCut);
+    }
 
     if (isFullJson) {
-      if (data.notes && typeof data.notes === "object") state.notes = data.notes;
-      if (data.studyStreak && typeof data.studyStreak === "object") {
-        state.studyStreak = {
+      if (data.notes !== undefined) {
+        if (!isPlainObject(data.notes)) throw new Error("컷 메모(notes) 형식이 손상되었어요.");
+        const cleanNotes = {};
+        Object.entries(data.notes).forEach(([k, v]) => {
+          const cutNum = parseInt(k, 10);
+          if (cutNum >= 1 && cutNum <= TOTAL_CUTS && typeof v === "string") {
+            const trimmed = v.trim().slice(0, 200);
+            if (trimmed) cleanNotes[cutNum] = trimmed;
+          }
+        });
+        patch.notes = cleanNotes;
+      }
+
+      if (data.studyStreak !== undefined) {
+        if (!isPlainObject(data.studyStreak)) throw new Error("학습 연속 기록 형식이 손상되었어요.");
+        patch.studyStreak = {
           count: typeof data.studyStreak.count === "number" && data.studyStreak.count >= 0 ? Math.floor(data.studyStreak.count) : 0,
-          lastDate: typeof data.studyStreak.lastDate === "string" ? data.studyStreak.lastDate : "",
-          dailyDoneDate: typeof data.studyStreak.dailyDoneDate === "string" ? data.studyStreak.dailyDoneDate : ""
+          lastDate: typeof data.studyStreak.lastDate === "string" ? data.studyStreak.lastDate.slice(0, 16) : "",
+          dailyDoneDate: typeof data.studyStreak.dailyDoneDate === "string" ? data.studyStreak.dailyDoneDate.slice(0, 16) : ""
         };
       }
-      if (Array.isArray(data.flashMastered)) {
-        state.flashMastered = Array.from(new Set(data.flashMastered.filter(x => typeof x === "string")));
+
+      if (data.flashMastered !== undefined) {
+        if (!Array.isArray(data.flashMastered)) throw new Error("암기 카드 기록 형식이 손상되었어요.");
+        patch.flashMastered = Array.from(new Set(data.flashMastered.filter(x => typeof x === "string" && x.length <= 20)));
       }
-      if (data.masksByCut && typeof data.masksByCut === "object") {
-        state.masksByCut = data.masksByCut;
+
+      if (data.masksByCut !== undefined) {
+        if (!isPlainObject(data.masksByCut)) throw new Error("가림막 기록 형식이 손상되었어요.");
+        patch.masksByCut = data.masksByCut;
+      }
+
+      if (data.drawByCut !== undefined) {
+        if (!isPlainObject(data.drawByCut)) throw new Error("판서 기록 형식이 손상되었어요.");
+        patch.drawByCut = data.drawByCut;
+      }
+
+      if (data.classGame !== undefined) {
+        if (!isPlainObject(data.classGame)) throw new Error("학급 점수판 형식이 손상되었어요.");
+        const cg = { ...state.classGame };
+        if (typeof data.classGame.teamAName === "string") cg.teamAName = data.classGame.teamAName.replace(/\s+/g, " ").trim().slice(0, 10) || "청팀";
+        if (typeof data.classGame.teamBName === "string") cg.teamBName = data.classGame.teamBName.replace(/\s+/g, " ").trim().slice(0, 10) || "백팀";
+        if (typeof data.classGame.scoreA === "number" && Number.isFinite(data.classGame.scoreA)) cg.scoreA = Math.max(0, Math.floor(data.classGame.scoreA));
+        if (typeof data.classGame.scoreB === "number" && Number.isFinite(data.classGame.scoreB)) cg.scoreB = Math.max(0, Math.floor(data.classGame.scoreB));
+        if (typeof data.classGame.timerPreset === "number" && Number.isFinite(data.classGame.timerPreset)) cg.timerPreset = Math.max(5, Math.min(300, Math.round(data.classGame.timerPreset)));
+        if (typeof data.classGame.bigTimer === "boolean") cg.bigTimer = data.classGame.bigTimer;
+        if (typeof data.classGame.pickerMax === "number" && Number.isFinite(data.classGame.pickerMax)) cg.pickerMax = Math.max(2, Math.min(60, Math.round(data.classGame.pickerMax)));
+        patch.classGame = cg;
+      }
+
+      if (data.uiFontSize === "normal" || data.uiFontSize === "large") patch.uiFontSize = data.uiFontSize;
+      if (typeof data.ttsRate === "number" && Number.isFinite(data.ttsRate)) patch.ttsRate = Math.max(0.6, Math.min(1.4, data.ttsRate));
+      if (typeof data.brightness === "number" && Number.isFinite(data.brightness)) patch.brightness = Math.max(55, Math.min(100, data.brightness));
+      if (typeof data.blueLight === "boolean") patch.blueLight = data.blueLight;
+      if (typeof data.sfxEnabled === "boolean") patch.sfxEnabled = data.sfxEnabled;
+      if (typeof data.spreadMode === "boolean") patch.spreadMode = data.spreadMode;
+      if (typeof data.wtSeamless === "boolean") patch.wtSeamless = data.wtSeamless;
+      if (["narrow", "normal", "wide", "full"].includes(data.wtWidth)) patch.wtWidth = data.wtWidth;
+      if (typeof data.wtAutoAppend === "boolean") patch.wtAutoAppend = data.wtAutoAppend;
+      if (typeof data.skipIntro === "boolean") patch.skipIntro = data.skipIntro;
+    }
+
+    return patch;
+  }
+
+  function applyImportedData(data, isFullJson = false) {
+    // Validate and sanitize completely BEFORE mutating any state (atomic rollback guarantee)
+    const patch = validateImportPayload(data, isFullJson);
+
+    if (patch.read !== undefined) state.readSet = new Set(patch.read);
+    if (patch.bookmarks !== undefined) state.bookmarks = new Set(patch.bookmarks);
+    if (patch.quizPassed !== undefined) state.quizPassed = patch.quizPassed;
+    if (patch.wrongQuizzes !== undefined) state.wrongQuizzes = patch.wrongQuizzes;
+    if (patch.studentName !== undefined) state.studentName = patch.studentName;
+    if (patch.theme !== undefined) state.theme = patch.theme;
+
+    if (isFullJson) {
+      if (patch.notes !== undefined) state.notes = patch.notes;
+      if (patch.studyStreak !== undefined) state.studyStreak = patch.studyStreak;
+      if (patch.flashMastered !== undefined) state.flashMastered = patch.flashMastered;
+      if (patch.masksByCut !== undefined) {
+        state.masksByCut = patch.masksByCut;
         syncMaskIdSeq();
       }
-      if (data.drawByCut && typeof data.drawByCut === "object") {
-        state.drawByCut = data.drawByCut;
-      }
-      if (data.classGame && typeof data.classGame === "object") {
-        Object.assign(state.classGame, data.classGame);
-        if (typeof state.classGame.pickerMax === "number") {
-          state.classGame.pickerMax = Math.max(2, Math.min(60, Math.round(state.classGame.pickerMax)));
-        }
+      if (patch.drawByCut !== undefined) state.drawByCut = patch.drawByCut;
+      if (patch.classGame !== undefined) {
+        state.classGame = patch.classGame;
         syncClassGameUI();
       }
-      if (typeof data.brightness === "number") state.brightness = Math.max(55, Math.min(100, data.brightness));
-      if (typeof data.blueLight === "boolean") state.blueLight = data.blueLight;
-      if (typeof data.sfxEnabled === "boolean") state.sfxEnabled = data.sfxEnabled;
-      if (typeof data.spreadMode === "boolean") state.spreadMode = data.spreadMode;
-      if (typeof data.wtSeamless === "boolean") state.wtSeamless = data.wtSeamless;
-      if (["narrow", "normal", "wide", "full"].includes(data.wtWidth)) state.wtWidth = data.wtWidth;
-      if (typeof data.wtAutoAppend === "boolean") state.wtAutoAppend = data.wtAutoAppend;
-      if (typeof data.skipIntro === "boolean") state.skipIntro = data.skipIntro;
+      if (patch.uiFontSize !== undefined) state.uiFontSize = patch.uiFontSize;
+      if (patch.ttsRate !== undefined) state.ttsRate = patch.ttsRate;
+      if (patch.brightness !== undefined) state.brightness = patch.brightness;
+      if (patch.blueLight !== undefined) state.blueLight = patch.blueLight;
+      if (patch.sfxEnabled !== undefined) state.sfxEnabled = patch.sfxEnabled;
+      if (patch.spreadMode !== undefined) state.spreadMode = patch.spreadMode;
+      if (patch.wtSeamless !== undefined) state.wtSeamless = patch.wtSeamless;
+      if (patch.wtWidth !== undefined) state.wtWidth = patch.wtWidth;
+      if (patch.wtAutoAppend !== undefined) state.wtAutoAppend = patch.wtAutoAppend;
+      if (patch.skipIntro !== undefined) state.skipIntro = patch.skipIntro;
     }
 
     syncReadingSettingControls();
     updateQuizModeOptions();
     saveState();
-    const targetCut = typeof lastCut === "number" && lastCut >= 1 && lastCut <= TOTAL_CUTS ? lastCut : state.currentNum;
+    const targetCut = typeof patch.lastCut === "number" ? patch.lastCut : state.currentNum;
     if (state.mode === "webtoon" && typeof invalidateWebtoonView === "function") {
       invalidateWebtoonView();
     }
@@ -1448,20 +1596,19 @@
   el.btnCopySyncCode.addEventListener("click", () => {
     const code = generateSyncCode();
     el.syncCodeArea.value = code;
-    const msg = "진도 동기화 코드를 복사했어요! 다른 기기에 붙여 넣어 보세요 📋";
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(() => showToast(msg)).catch(() => fallbackCopy(code, msg));
-    } else {
-      fallbackCopy(code, msg);
-    }
+    copyTextToClipboard(code, "진도 동기화 코드를 복사했어요! 다른 기기에 붙여 넣어 보세요 📋");
   });
 
+  let syncApplying = false;
   el.btnApplySyncCode.addEventListener("click", () => {
+    if (syncApplying) return;
     const raw = el.syncCodeArea.value.trim();
     if (!raw.startsWith("OTA2-")) {
       showToast("올바른 동기화 코드(OTA2-로 시작)가 아니에요!");
       return;
     }
+    syncApplying = true;
+    el.btnApplySyncCode.disabled = true;
     try {
       const jsonStr = base64UrlToUtf8(raw.slice(5));
       const parsed = JSON.parse(jsonStr);
@@ -1469,7 +1616,14 @@
       closeModal(el.backupModal);
       showToast(`동기화 코드를 적용했어요! (읽음 ${state.readSet.size}컷 · 즐겨찾기 ${state.bookmarks.size}컷) ✨`);
     } catch (e) {
-      showToast("코드 형식이 손상되었어요. 전체 코드를 다시 복사해 붙여 넣어 주세요.");
+      showToast(e && e.message && /[가-힣]/.test(e.message)
+        ? `${e.message} 기존 기록은 그대로 유지했어요.`
+        : "코드 형식이 손상되었어요. 기존 기록은 그대로 유지했어요.");
+    } finally {
+      setTimeout(() => {
+        syncApplying = false;
+        el.btnApplySyncCode.disabled = false;
+      }, 300);
     }
   });
 
@@ -1490,6 +1644,8 @@
       classGame: state.classGame,
       studentName: state.studentName,
       theme: state.theme,
+      uiFontSize: state.uiFontSize,
+      ttsRate: state.ttsRate,
       brightness: state.brightness,
       blueLight: state.blueLight,
       sfxEnabled: state.sfxEnabled,
@@ -1514,16 +1670,28 @@
   el.inputImportJson.addEventListener("change", e => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      showToast("파일 크기가 너무 커요(2MB 이하). 기존 기록은 그대로 유지했어요.");
+      el.inputImportJson.value = "";
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result || "{}"));
+        const parsed = JSON.parse(String(reader.result || ""));
         applyImportedData(parsed, true);
         closeModal(el.backupModal);
         showToast(`백업 파일을 복원했어요! (읽음 ${state.readSet.size}컷 · 메모 ${Object.keys(state.notes).length}개)`);
       } catch (err) {
-        showToast("백업 JSON 파일을 읽을 수 없어요. 올바른 백업 파일인지 확인해 주세요.");
+        const reason = err && err.message && /[가-힣]/.test(err.message)
+          ? `${err.message} 기존 기록은 안전하게 보존했어요.`
+          : "백업 JSON 파일을 읽을 수 없어요. 기존 기록은 안전하게 보존했어요.";
+        showToast(reason, { duration: 3600 });
       }
+      el.inputImportJson.value = "";
+    };
+    reader.onerror = () => {
+      showToast("파일을 읽는 중 오류가 발생했어요. 기존 기록은 그대로 유지했어요.");
       el.inputImportJson.value = "";
     };
     reader.readAsText(file);
@@ -1981,11 +2149,23 @@
   btnGameClose.addEventListener("click", () => toggleClassGameBar(false));
 
   teamANameEl.addEventListener("input", () => {
-    state.classGame.teamAName = teamANameEl.value;
+    state.classGame.teamAName = teamANameEl.value.slice(0, 10);
+    saveState({ preserveLastCut: state.resumePending });
+  });
+  teamANameEl.addEventListener("blur", () => {
+    const cleaned = teamANameEl.value.replace(/\s+/g, " ").trim().slice(0, 10) || "청팀";
+    teamANameEl.value = cleaned;
+    state.classGame.teamAName = cleaned;
     saveState({ preserveLastCut: state.resumePending });
   });
   teamBNameEl.addEventListener("input", () => {
-    state.classGame.teamBName = teamBNameEl.value;
+    state.classGame.teamBName = teamBNameEl.value.slice(0, 10);
+    saveState({ preserveLastCut: state.resumePending });
+  });
+  teamBNameEl.addEventListener("blur", () => {
+    const cleaned = teamBNameEl.value.replace(/\s+/g, " ").trim().slice(0, 10) || "백팀";
+    teamBNameEl.value = cleaned;
+    state.classGame.teamBName = cleaned;
     saveState({ preserveLastCut: state.resumePending });
   });
 
@@ -2618,7 +2798,7 @@
       speakBtn.addEventListener("click", e => {
         e.stopPropagation();
         const cleanGood = card.good.replace(/\([^)]*\)/g, "").trim();
-        speakKorean(cleanGood, 0.96, speakBtn);
+        speakKorean(cleanGood, null, speakBtn);
       });
     }
 
@@ -2646,6 +2826,7 @@
     }
 
     document.getElementById("btnFlashRetry").addEventListener("click", () => {
+      if (typeof suppressModalBackdropClose === "function") suppressModalBackdropClose(480);
       setCardMastered(card.key, false);
       s.retryCards.push(card);
       s.index++;
@@ -2654,6 +2835,7 @@
     });
 
     document.getElementById("btnFlashKnown").addEventListener("click", () => {
+      if (typeof suppressModalBackdropClose === "function") suppressModalBackdropClose(480);
       setCardMastered(card.key, true);
       s.knownCount++;
       playSfx("correct");
@@ -2740,6 +2922,8 @@
     handleFlashKey,
     openStudySheet,
     openBackupModal,
+    validateImportPayload,
+    applyImportedData,
     getQuizTypeTabsHtml,
     bindQuizTypeTabs,
     startDictationSession,
@@ -2749,6 +2933,11 @@
     clearMasksForCurrentCut,
     setLoupeMode,
     wasLongPressLoupe: () => Date.now() - longPressConsumedAt < 400,
+    onStateRestored: () => {
+      syncMaskIdSeq();
+      syncClassGameUI();
+      renderMasksForCurrentCut();
+    },
     onClassroomReset: () => {
       stopClassTimer(true);
       resetPickerState();

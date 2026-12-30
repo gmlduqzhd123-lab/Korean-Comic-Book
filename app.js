@@ -40,13 +40,69 @@ function highlightMatch(text, query) {
   }
 }
 
+const EP_MAP = new Map(EPISODES.map(e => [e.id, e]));
+const CUT_BY_ID_MAP = new Map(CUTS.map(c => [c.id, c]));
+const CUT_SEARCH_INDEX = new Map(CUTS.map(c => {
+  const ep = EP_MAP.get(c.ep) || EPISODES[0];
+  const base = `${c.num} ${pad3(c.num)} ${c.title} ${c.file} ${ep.label} ${ep.topic} ${ep.monster} ${ep.ruleBadge} ${ep.summary}`.toLowerCase();
+  return [c.num, base];
+}));
+
 function getEpById(epId) {
-  return EPISODES.find(e => e.id === epId) || EPISODES[0];
+  return EP_MAP.get(epId) || EPISODES[0];
 }
 
 function getCutByNum(num) {
   const idx = Math.max(0, Math.min(TOTAL_CUTS - 1, (parseInt(num, 10) || 1) - 1));
   return CUTS[idx];
+}
+
+function cutMatchesQuery(c, qLower, notesMap) {
+  if (!qLower) return true;
+  const indexed = CUT_SEARCH_INDEX.get(c.num);
+  if (indexed && indexed.includes(qLower)) return true;
+  if (!indexed) {
+    const ep = getEpById(c.ep);
+    const hay = `${c.num} ${pad3(c.num)} ${c.title} ${c.file || ""} ${ep.label} ${ep.topic} ${ep.monster} ${ep.ruleBadge} ${ep.summary}`.toLowerCase();
+    if (hay.includes(qLower)) return true;
+  }
+  const note = notesMap ? notesMap[c.num] : "";
+  return Boolean(note && String(note).toLowerCase().includes(qLower));
+}
+
+function filterAndSortCuts(cutsList, opts = {}) {
+  const qLower = String(opts.query || "").trim().toLowerCase();
+  const epFilter = opts.epFilter != null ? String(opts.epFilter) : "all";
+  const statusFilter = opts.statusFilter || "all";
+  const sortMode = opts.sort || "num-asc";
+  const readSet = opts.readSet || state.readSet;
+  const bookmarks = opts.bookmarks || state.bookmarks;
+  const notes = opts.notes || state.notes;
+
+  const filtered = [];
+  for (let i = 0; i < cutsList.length; i++) {
+    const c = cutsList[i];
+    if (epFilter !== "all" && String(c.ep) !== epFilter) continue;
+    if (statusFilter === "read" && !readSet.has(c.num)) continue;
+    if (statusFilter === "unread" && readSet.has(c.num)) continue;
+    if (statusFilter === "bookmarked" && !bookmarks.has(c.num)) continue;
+    if (statusFilter === "noted" && !notes[c.num]) continue;
+    if (qLower && !cutMatchesQuery(c, qLower, notes)) continue;
+    filtered.push(c);
+  }
+
+  if (sortMode === "num-desc") {
+    filtered.sort((a, b) => b.num - a.num);
+  } else if (sortMode === "unread-first") {
+    filtered.sort((a, b) => {
+      const aRead = readSet.has(a.num) ? 1 : 0;
+      const bRead = readSet.has(b.num) ? 1 : 0;
+      return aRead !== bRead ? aRead - bRead : a.num - b.num;
+    });
+  } else {
+    filtered.sort((a, b) => a.num - b.num);
+  }
+  return filtered;
 }
 
 function getDriveViewUrl(fileId) {
@@ -57,7 +113,7 @@ function getDriveViewUrl(fileId) {
 function getOrderedImageCandidates(fileId, width = 1600, bustCache = false) {
   const w = width || 1600;
   const cb = bustCache ? Date.now() : "";
-  const cut = CUTS.find(c => c.id === fileId);
+  const cut = CUT_BY_ID_MAP.get(fileId);
   const useSmall = w <= 480;
   return [
     ...(cut ? [{ url: `cuts/${useSmall ? "small/" : ""}${pad3(cut.num)}.webp${cb ? `?t=${cb}` : ""}` }] : []),
@@ -86,6 +142,8 @@ const state = {
   peekCutNum: null,
   presenter: false,
   theme: "light", // "light" | "sepia" | "dark"
+  uiFontSize: "normal", // "normal" | "large"
+  ttsRate: 0.96, // 0.78 | 0.96 | 1.15
   brightness: 100, // 55..100
   blueLight: false,
   sfxEnabled: false,
@@ -122,6 +180,7 @@ const state = {
   gridEpFilter: "all",
   gridStatusFilter: "all",
   gridSearch: "",
+  gridSort: "num-asc",
   gridShowThumbs: false,
 
   // Classroom Draw / Annotation, Speech-Bubble Masks, Spotlight & Scoreboard
@@ -278,6 +337,8 @@ function loadState() {
         }
       }
       if (data.theme === "dark" || data.theme === "light" || data.theme === "sepia") state.theme = data.theme;
+      if (data.uiFontSize === "normal" || data.uiFontSize === "large") state.uiFontSize = data.uiFontSize;
+      if (typeof data.ttsRate === "number" && data.ttsRate >= 0.6 && data.ttsRate <= 1.4) state.ttsRate = data.ttsRate;
       if (typeof data.brightness === "number" && data.brightness >= 55 && data.brightness <= 100) state.brightness = data.brightness;
       if (typeof data.blueLight === "boolean") state.blueLight = data.blueLight;
       if (typeof data.sfxEnabled === "boolean") state.sfxEnabled = data.sfxEnabled;
@@ -309,6 +370,8 @@ function saveState(opts = {}) {
     masksByCut: state.masksByCut,
     classGame: state.classGame,
     theme: state.theme,
+    uiFontSize: state.uiFontSize,
+    ttsRate: state.ttsRate,
     brightness: state.brightness,
     blueLight: state.blueLight,
     sfxEnabled: state.sfxEnabled,
@@ -343,6 +406,7 @@ function saveState(opts = {}) {
 // DOM References
 // --------------------------------------------------------------------------
 const el = {
+  srCutStatus: document.getElementById("srCutStatus"),
   metaThemeColor: document.getElementById("metaThemeColor"),
   dimOverlay: document.getElementById("dimOverlay"),
   blueLightOverlay: document.getElementById("blueLightOverlay"),
@@ -383,6 +447,10 @@ const el = {
   btnCloseReadSettings: document.getElementById("btnCloseReadSettings"),
   rsThemeName: document.getElementById("rsThemeName"),
   rsThemeGroup: document.getElementById("rsThemeGroup"),
+  rsFontSizeVal: document.getElementById("rsFontSizeVal"),
+  rsFontSizeGroup: document.getElementById("rsFontSizeGroup"),
+  rsTtsRateVal: document.getElementById("rsTtsRateVal"),
+  rsTtsRateGroup: document.getElementById("rsTtsRateGroup"),
   rsBrightnessVal: document.getElementById("rsBrightnessVal"),
   rsBrightnessSlider: document.getElementById("rsBrightnessSlider"),
   chkBlueLight: document.getElementById("chkBlueLight"),
@@ -431,6 +499,7 @@ const el = {
   menuCopyLink: document.getElementById("menuCopyLink"),
   menuBackupOpen: document.getElementById("menuBackupOpen"),
   menuShortcuts: document.getElementById("menuShortcuts"),
+  menuSwitchStudent: document.getElementById("menuSwitchStudent"),
   menuResetOpen: document.getElementById("menuResetOpen"),
 
   // Sidebar
@@ -568,6 +637,9 @@ const el = {
   gridSearchInput: document.getElementById("gridSearchInput"),
   gridStatusFilters: document.getElementById("gridStatusFilters"),
   gridEpFilters: document.getElementById("gridEpFilters"),
+  gridResultCount: document.getElementById("gridResultCount"),
+  gridSortSelect: document.getElementById("gridSortSelect"),
+  btnGridResetFilters: document.getElementById("btnGridResetFilters"),
   btnGridThumbToggle: document.getElementById("btnGridThumbToggle"),
   btnGridClose: document.getElementById("btnGridClose"),
 
@@ -592,6 +664,7 @@ const el = {
 
   resetModal: document.getElementById("resetModal"),
   btnResetClose: document.getElementById("btnResetClose"),
+  btnSwitchStudentReset: document.getElementById("btnSwitchStudentReset"),
   btnResetReadOnly: document.getElementById("btnResetReadOnly"),
   btnResetQuizzesOnly: document.getElementById("btnResetQuizzesOnly"),
   btnResetClassroomOnly: document.getElementById("btnResetClassroomOnly"),
@@ -640,6 +713,7 @@ const el = {
   btnIntroFullscreen: document.getElementById("btnIntroFullscreen"),
   btnIntroBookcase: document.getElementById("btnIntroBookcase"),
   btnIntroClose: document.getElementById("btnIntroClose"),
+  btnIntroSwitchStudent: document.getElementById("btnIntroSwitchStudent"),
   chkIntroSkip: document.getElementById("chkIntroSkip"),
 
   // Toast
@@ -707,9 +781,18 @@ function openModal(modalEl) {
   if (focusable) setTimeout(() => focusable.focus(), 20);
 }
 
+let suppressModalBackdropUntil = 0;
+
+function suppressModalBackdropClose(ms = 480) {
+  suppressModalBackdropUntil = Math.max(suppressModalBackdropUntil, Date.now() + ms);
+}
+
 function closeModal(modalEl) {
   if (!modalEl) return;
   modalEl.classList.remove("show");
+  if (modalEl === el.resetModal && typeof disarmAllResetButtons === "function") {
+    disarmAllResetButtons();
+  }
   if (window.otaHooks && window.otaHooks.stopSpeech) window.otaHooks.stopSpeech();
   if (!getOpenModal() && lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === "function") {
     lastFocusedBeforeModal.focus();
@@ -964,8 +1047,77 @@ function applyWebtoonComfortUI() {
   if (autoBtn) autoBtn.classList.toggle("active", state.wtAutoAppend);
 }
 
+function applyUiFontSize() {
+  const isLarge = state.uiFontSize === "large";
+  document.body.classList.toggle("ui-font-large", isLarge);
+  if (el.rsFontSizeVal) el.rsFontSizeVal.textContent = isLarge ? "크게 (저학년·TV)" : "보통";
+  if (el.rsFontSizeGroup) {
+    el.rsFontSizeGroup.querySelectorAll("[data-font-size]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.fontSize === state.uiFontSize);
+    });
+  }
+}
+
+function applyTtsRate() {
+  const rate = typeof state.ttsRate === "number" ? state.ttsRate : 0.96;
+  const label = rate <= 0.85 ? "느리게 (0.8×)" : (rate >= 1.1 ? "빠르게 (1.2×)" : "보통 (1.0×)");
+  if (el.rsTtsRateVal) el.rsTtsRateVal.textContent = label;
+  if (el.rsTtsRateGroup) {
+    el.rsTtsRateGroup.querySelectorAll("[data-tts-rate]").forEach(btn => {
+      const btnVal = parseFloat(btn.dataset.ttsRate);
+      btn.classList.toggle("active", Math.abs(btnVal - rate) < 0.05);
+    });
+  }
+}
+
+function buildLearningSummaryReport() {
+  const readCount = state.readSet.size;
+  const pct = Math.round((readCount / TOTAL_CUTS) * 100);
+  const clearedEps = EPISODES.filter(ep => {
+    const rec = state.quizPassed[ep.id];
+    return rec && rec.best >= rec.total;
+  });
+  const totalFlash = EPISODES.reduce((acc, ep) => acc + (ep.comparisons ? ep.comparisons.length : 0), 0);
+  const masteredFlash = Array.isArray(state.flashMastered) ? state.flashMastered.length : 0;
+  const choiceWrong = (state.wrongQuizzes && Array.isArray(state.wrongQuizzes.choice)) ? state.wrongQuizzes.choice.length : 0;
+  const dictWrong = (state.wrongQuizzes && Array.isArray(state.wrongQuizzes.dictation)) ? state.wrongQuizzes.dictation.length : 0;
+  const today = getLocalDateKey(0);
+  const yesterday = getLocalDateKey(-1);
+  const st = state.studyStreak || {};
+  const streakDays = (st.lastDate === today || st.lastDate === yesterday) ? Math.max(0, st.count || 0) : 0;
+  const todayStr = new Date().toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
+  const name = String(state.studentName || "").trim();
+
+  const weakEps = EPISODES.filter(ep => {
+    const rec = state.quizPassed[ep.id];
+    return !rec || rec.best < rec.total;
+  }).slice(0, 3).map(ep => `${ep.label}(${ep.shortTopic})`);
+
+  const lines = [
+    `[오타 몬스터 우리말 학습만화 · 학습 요약 리포트]`,
+    `날짜: ${todayStr}${name ? ` · 학생: ${name}` : ""}`,
+    `- 만화 읽기: ${readCount} / ${TOTAL_CUTS}컷 (${pct}%)`,
+    `- 오타 몬스터 정화: ${clearedEps.length} / ${EPISODES.length}화${clearedEps.length ? ` (${clearedEps.map(e => e.label).join(", ")})` : ""}`,
+    `- 암기 카드 완료: ${masteredFlash} / ${totalFlash}장 · 연속 학습: ${streakDays}일`,
+    `- 남은 오답 복습: 객관식 ${choiceWrong}문항 / 받아쓰기 ${dictWrong}문항`
+  ];
+  if (weakEps.length) {
+    lines.push(`- 다음 추천 단원: ${weakEps.join(", ")}`);
+  } else {
+    lines.push(`- 🎉 전 단원(11화) 오타 몬스터 정화 완료!`);
+  }
+  return lines.join("\n");
+}
+
+function copyLearningSummaryReport() {
+  const report = buildLearningSummaryReport();
+  copyTextToClipboard(report, "학습 결과 요약을 클립보드에 복사했어요! 알림장·과제방에 붙여 넣어 보세요 📋");
+}
+
 function syncReadingSettingControls() {
   applyTheme();
+  applyUiFontSize();
+  applyTtsRate();
   applyBrightness();
   applyBlueLight();
   applyWebtoonComfortUI();
@@ -1016,14 +1168,27 @@ function syncQuizBigFontUI() {
   }
 }
 
+let wasSidebarOpenBeforePresenter = null;
+
 function setPresenter(on) {
-  state.presenter = Boolean(on);
+  const next = Boolean(on);
+  if (next && !state.presenter && !isMobile()) {
+    wasSidebarOpenBeforePresenter = !el.sidebar.classList.contains("collapsed");
+    if (wasSidebarOpenBeforePresenter) setSidebarOpen(false);
+  }
+  state.presenter = next;
   state.quizBigFont = state.presenter;
   syncQuizBigFontUI();
   document.body.classList.toggle("presenter", state.presenter);
   el.btnPresenter.classList.toggle("active", state.presenter);
   el.btnPresenter.setAttribute("aria-pressed", String(state.presenter));
   el.menuPresenter.classList.toggle("active-item", state.presenter);
+  if (!state.presenter && !isMobile() && wasSidebarOpenBeforePresenter === true) {
+    setSidebarOpen(true);
+    wasSidebarOpenBeforePresenter = null;
+  } else if (!state.presenter) {
+    wasSidebarOpenBeforePresenter = null;
+  }
   syncWakeLock();
   requestAnimationFrame(() => {
     clampPan();
@@ -1168,11 +1333,7 @@ function copyAllNotes() {
   if (!nums.length) { showToast("복사할 메모가 없어요"); return; }
   const text = buildNotesExportText();
   const msg = `컷 메모 ${nums.length}개를 클립보드에 복사했어요! 📋`;
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
-  } else {
-    fallbackCopy(text, msg);
-  }
+  copyTextToClipboard(text, msg);
 }
 
 function exportNotesTxt() {
@@ -1235,17 +1396,19 @@ function renderSidebar() {
   el.searchClear.style.display = q ? "block" : "none";
 
   if (q) {
-    const matches = CUTS.filter(c => {
-      const ep = getEpById(c.ep);
-      const note = state.notes[c.num] || "";
-      const hay = `${c.num} ${pad3(c.num)} ${c.title} ${c.file} ${ep.label} ${ep.topic} ${ep.monster} ${ep.ruleBadge} ${ep.summary} ${note}`.toLowerCase();
-      return hay.includes(q);
-    });
+    const matches = CUTS.filter(c => cutMatchesQuery(c, q, state.notes));
     if (!matches.length) {
-      el.sidebarList.innerHTML = `<div class="sidebar-empty">"${escapeHtml(state.searchQuery)}" 검색 결과가 없어요.</div>`;
+      el.sidebarList.innerHTML = `<div class="sidebar-empty">
+        <div>"${escapeHtml(state.searchQuery)}" 검색 결과가 없어요.</div>
+        <button class="icon-btn compact sidebar-empty-btn" id="btnSidebarClearSearch" type="button">↺ 검색어 지우기</button>
+      </div>`;
       return;
     }
-    el.sidebarList.innerHTML = matches.map(c => {
+    const metaHtml = `<div class="sidebar-search-meta">
+      <span>검색 결과 ${matches.length}건</span>
+      <button class="sidebar-link-btn" id="btnSidebarClearSearch" type="button">지우기</button>
+    </div>`;
+    el.sidebarList.innerHTML = metaHtml + matches.map(c => {
       const ep = getEpById(c.ep);
       const active = c.num === state.currentNum ? "active" : "";
       const star = state.bookmarks.has(c.num) ? " ★" : "";
@@ -1578,10 +1741,10 @@ function parseHash() {
   const res = {};
   if (params.has("cut")) {
     const n = parseInt(params.get("cut"), 10);
-    if (!Number.isNaN(n) && n >= 1 && n <= TOTAL_CUTS) res.cut = n;
+    if (!Number.isNaN(n)) res.cut = Math.max(1, Math.min(TOTAL_CUTS, n));
   } else if (params.has("ep")) {
     const epId = parseInt(params.get("ep"), 10);
-    const ep = EPISODES.find(e => e.id === epId);
+    const ep = EP_MAP.get(epId);
     if (ep) {
       res.ep = ep.id;
       res.cut = ep.start;
@@ -1623,15 +1786,19 @@ function syncHash(immediate = false) {
   }
 }
 
+function copyTextToClipboard(text, msg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+  } else {
+    fallbackCopy(text, msg);
+  }
+}
+
 function copyUrlWithHash(hashStr, msg) {
   const base = window.location.href.split("#")[0];
   const normalizedHash = hashStr.startsWith("#") ? hashStr : `#${hashStr}`;
   const url = `${base}${normalizedHash}`;
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(() => showToast(msg)).catch(() => fallbackCopy(url, msg));
-  } else {
-    fallbackCopy(url, msg);
-  }
+  copyTextToClipboard(url, msg);
 }
 
 function copyCurrentCutLink() {
@@ -1816,6 +1983,11 @@ function goToCut(num, opts = {}) {
   el.epSelect.value = String(ep.id);
   updateMaskingUI();
   updateImmersiveHud();
+  if (el.srCutStatus) {
+    const titlePart = state.hideMode >= 1 ? "제목 숨김" : cut.title;
+    const rangePart = rightCut ? `${pad3(cut.num)}~${pad3(rightCut.num)}컷` : `${pad3(cut.num)}컷`;
+    el.srCutStatus.textContent = `${ep.label} ${rangePart}, ${titlePart}`;
+  }
 
   const driveUrl = getDriveViewUrl(cut.id);
   el.btnOpenOriginal.href = driveUrl;
@@ -2356,28 +2528,102 @@ function renderGridEpFilterPills() {
   el.gridEpFilters.innerHTML = pills.join("");
 }
 
+function hasActiveGridFilters() {
+  return Boolean(
+    state.gridSearch.trim()
+    || state.gridEpFilter !== "all"
+    || state.gridStatusFilter !== "all"
+    || state.gridSort !== "num-asc"
+  );
+}
+
+function resetGridFilters() {
+  state.gridSearch = "";
+  state.gridEpFilter = "all";
+  state.gridStatusFilter = "all";
+  state.gridSort = "num-asc";
+  if (el.gridSearchInput) el.gridSearchInput.value = "";
+  if (el.gridSortSelect) el.gridSortSelect.value = "num-asc";
+  if (el.gridStatusFilters) {
+    el.gridStatusFilters.querySelectorAll(".pill-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.status === "all");
+    });
+  }
+  renderGridEpFilterPills();
+  renderGridModalBody();
+}
+
+function renderGridCardHtml(c, rawQ) {
+  const active = c.num === state.currentNum ? "active" : "";
+  const bm = state.bookmarks.has(c.num) ? `<span class="grid-card-bm" title="즐겨찾기">★</span>` : "";
+  const memo = state.notes[c.num] ? `<span class="grid-card-memo" title="메모 있음">✎</span>` : "";
+  const isRead = state.readSet.has(c.num);
+  const thumbCands = state.gridShowThumbs ? getOrderedImageCandidates(c.id, 320, false) : null;
+  const thumbHtml = thumbCands
+    ? `<div class="grid-thumb-box"><img src="${thumbCands[0].url}" alt="${pad3(c.num)}컷" loading="lazy" onerror="this.onerror=function(){this.style.display='none'};this.src='${thumbCands[1] ? thumbCands[1].url : ""}'"></div>`
+    : "";
+  return `<button class="grid-card ${active}" type="button" data-grid-cut="${c.num}">
+    ${thumbHtml}
+    <div class="grid-card-top">
+      <span class="grid-card-num">${pad3(c.num)}컷</span>
+      <span class="grid-card-icons">${memo}${bm}</span>
+    </div>
+    <div class="grid-card-title">${highlightMatch(c.title, rawQ)}</div>
+    <div class="grid-card-foot">
+      <span class="${isRead ? "grid-card-read" : "grid-card-unread"}">${isRead ? "✓ 읽음" : "안 읽음"}</span>
+    </div>
+  </button>`;
+}
+
 function renderGridModalBody() {
   const rawQ = state.gridSearch.trim();
-  const q = rawQ.toLowerCase();
-  const targetEps = state.gridEpFilter === "all"
-    ? EPISODES
-    : EPISODES.filter(ep => String(ep.id) === String(state.gridEpFilter));
+  const matchedCuts = filterAndSortCuts(CUTS, {
+    query: rawQ,
+    epFilter: state.gridEpFilter,
+    statusFilter: state.gridStatusFilter,
+    sort: state.gridSort
+  });
+
+  if (el.gridResultCount) {
+    el.gridResultCount.textContent = `표시 중 ${matchedCuts.length} / ${TOTAL_CUTS}컷`;
+  }
+  if (el.btnGridResetFilters) {
+    el.btnGridResetFilters.style.display = hasActiveGridFilters() ? "inline-flex" : "none";
+  }
+
+  if (!matchedCuts.length) {
+    el.gridBody.innerHTML = `<div class="sidebar-empty">
+      <div>조건에 맞는 컷이 없어요. 필터나 검색어를 바꿔 보세요!</div>
+      <button class="icon-btn compact active sidebar-empty-btn" id="btnGridEmptyReset" type="button">↺ 필터 · 검색 조건 초기화</button>
+    </div>`;
+    return;
+  }
+
+  if (state.gridSort === "unread-first") {
+    const unreadCnt = matchedCuts.filter(c => !state.readSet.has(c.num)).length;
+    el.gridBody.innerHTML = `<section class="grid-ep-section">
+      <div class="grid-ep-heading">
+        <h4>안 읽은 컷 우선 보기</h4>
+        <span class="grid-ep-stats">안 읽음 ${unreadCnt}컷 · 총 ${matchedCuts.length}컷</span>
+      </div>
+      <div class="grid-cards">${matchedCuts.map(c => renderGridCardHtml(c, rawQ)).join("")}</div>
+    </section>`;
+    return;
+  }
+
+  const cutsByEp = new Map();
+  matchedCuts.forEach(c => {
+    if (!cutsByEp.has(c.ep)) cutsByEp.set(c.ep, []);
+    cutsByEp.get(c.ep).push(c);
+  });
+
+  const targetEps = (state.gridEpFilter === "all"
+    ? (state.gridSort === "num-desc" ? [...EPISODES].reverse() : EPISODES)
+    : EPISODES.filter(ep => String(ep.id) === String(state.gridEpFilter)));
 
   const sectionsHtml = targetEps.map(ep => {
-    const epCuts = CUTS.filter(c => c.ep === ep.id).filter(c => {
-      if (state.gridStatusFilter === "read" && !state.readSet.has(c.num)) return false;
-      if (state.gridStatusFilter === "unread" && state.readSet.has(c.num)) return false;
-      if (state.gridStatusFilter === "bookmarked" && !state.bookmarks.has(c.num)) return false;
-      if (state.gridStatusFilter === "noted" && !state.notes[c.num]) return false;
-      if (q) {
-        const note = state.notes[c.num] || "";
-        const hay = `${c.num} ${pad3(c.num)} ${c.title} ${c.file} ${ep.label} ${ep.topic} ${ep.monster} ${ep.ruleBadge} ${ep.summary} ${note}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-
-    if (!epCuts.length) return "";
+    const epCuts = cutsByEp.get(ep.id);
+    if (!epCuts || !epCuts.length) return "";
 
     const totalInEp = ep.end - ep.start + 1;
     let readInEp = 0;
@@ -2385,41 +2631,20 @@ function renderGridModalBody() {
     const qRec = state.quizPassed[ep.id];
     const quizClear = qRec && qRec.best >= qRec.total;
 
-    const cardsHtml = epCuts.map(c => {
-      const active = c.num === state.currentNum ? "active" : "";
-      const bm = state.bookmarks.has(c.num) ? `<span class="grid-card-bm" title="즐겨찾기">★</span>` : "";
-      const memo = state.notes[c.num] ? `<span class="grid-card-memo" title="메모 있음">✎</span>` : "";
-      const isRead = state.readSet.has(c.num);
-      const thumbCands = state.gridShowThumbs ? getOrderedImageCandidates(c.id, 320, false) : null;
-      const thumbHtml = thumbCands
-        ? `<div class="grid-thumb-box"><img src="${thumbCands[0].url}" alt="${pad3(c.num)}컷" loading="lazy" onerror="this.onerror=function(){this.style.display='none'};this.src='${thumbCands[1] ? thumbCands[1].url : ""}'"></div>`
-        : "";
-      return `<button class="grid-card ${active}" type="button" data-grid-cut="${c.num}">
-        ${thumbHtml}
-        <div class="grid-card-top">
-          <span class="grid-card-num">${pad3(c.num)}컷</span>
-          <span class="grid-card-icons">${memo}${bm}</span>
-        </div>
-        <div class="grid-card-title">${highlightMatch(c.title, rawQ)}</div>
-        <div class="grid-card-foot">
-          <span class="${isRead ? "grid-card-read" : "grid-card-unread"}">${isRead ? "✓ 읽음" : "안 읽음"}</span>
-        </div>
-      </button>`;
-    }).join("");
-
     return `<section class="grid-ep-section">
       <div class="grid-ep-heading">
         <h4>${ep.label} · ${highlightMatch(ep.topic, rawQ)} ${quizClear ? `<span class="ep-quiz-badge">★ 정화 완료</span>` : ""}</h4>
         <span class="grid-ep-stats">${readInEp}/${totalInEp} 읽음</span>
       </div>
-      <div class="grid-cards">${cardsHtml}</div>
+      <div class="grid-cards">${epCuts.map(c => renderGridCardHtml(c, rawQ)).join("")}</div>
     </section>`;
   }).filter(Boolean).join("");
 
-  el.gridBody.innerHTML = sectionsHtml || `<div class="sidebar-empty">조건에 맞는 컷이 없어요. 필터나 검색어를 바꿔 보세요!</div>`;
+  el.gridBody.innerHTML = sectionsHtml;
 }
 
 function openGridModal() {
+  if (el.gridSortSelect) el.gridSortSelect.value = state.gridSort;
   renderGridEpFilterPills();
   renderGridModalBody();
   openModal(el.gridModal);
@@ -2475,7 +2700,7 @@ function renderStudyTip(epId) {
       const item = ep.comparisons[parseInt(btn.dataset.tipTts, 10)];
       if (item && window.otaHooks && window.otaHooks.speakKorean) {
         const cleanGood = item.good.replace(/\([^)]*\)/g, "").trim();
-        window.otaHooks.speakKorean(cleanGood, 0.96, btn);
+        window.otaHooks.speakKorean(cleanGood, null, btn);
       }
     });
   });
@@ -2527,6 +2752,21 @@ function recordQuizWrongState(type, wrongId, isCorrect) {
   }
 }
 
+function shuffleQuizQuestion(q) {
+  if (!q || !Array.isArray(q.choices) || q.choices.length < 2) return q;
+  const order = q.choices.map((text, idx) => ({ text, isAnswer: idx === q.answer }));
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const newAnswer = order.findIndex(item => item.isAnswer);
+  return {
+    ...q,
+    choices: order.map(item => item.text),
+    answer: newAnswer >= 0 ? newAnswer : 0
+  };
+}
+
 function startQuizSession(modeKey) {
   updateQuizModeOptions();
   el.quizModeSelect.value = modeKey;
@@ -2575,6 +2815,8 @@ function startQuizSession(modeKey) {
     title = `${ep.label} · ${ep.monster} 정화 퀴즈`;
     questions = ep.quizzes.map((q, idx) => ({ ...q, epLabel: `${ep.label} · ${ep.topic}`, epId: ep.id, wrongId: `${ep.id}:${idx}` }));
   }
+
+  questions = questions.map(shuffleQuizQuestion);
 
   state.quizSession = {
     modeKey,
@@ -2685,6 +2927,7 @@ function renderQuizStep() {
   }
 
   const q = s.questions[s.index];
+  const epHint = getEpById(q.epId);
   const pct = Math.round((s.index / s.questions.length) * 100);
   const wrongCnt = (state.wrongQuizzes.choice || []).length;
   const wrongBannerHtml = s.modeKey !== "wrong" && wrongCnt > 0
@@ -2703,13 +2946,24 @@ function renderQuizStep() {
     <div class="quiz-question-card">
       <span class="quiz-ep-chip">${escapeHtml(q.epLabel)}</span>
       <p class="quiz-q-text">${escapeHtml(q.q)}</p>
+      <div class="quiz-hint-bar">
+        <span style="font-size:12px;color:var(--ink-muted);font-weight:700;">헷갈리면 만화 속 비법 힌트를 먼저 볼 수 있어요.</span>
+        <button class="icon-btn compact" id="btnQuizHint" type="button" aria-expanded="false">💡 비법 힌트 보기</button>
+      </div>
+      <div class="quiz-hint-box" id="quizHintBox" role="note">
+        <strong>💡 ${epHint.label} 핵심 비법:</strong> ${escapeHtml(epHint.ruleBadge)}<br>
+        <span style="font-weight:600;">${escapeHtml(epHint.summary)}</span>
+      </div>
     </div>
     <div class="quiz-choices" id="quizChoices">
       ${q.choices.map((ch, idx) => `<button class="quiz-choice-btn" type="button" data-choice="${idx}"><span class="quiz-key-badge">${idx + 1}</span>${escapeHtml(ch)}</button>`).join("")}
     </div>
     <div class="quiz-feedback" id="quizFeedback"></div>
-    <div style="display:flex;justify-content:flex-end;">
-      <button class="nav-btn-mobile" id="btnQuizNext" type="button" style="display:none;">
+    <div class="quiz-post-actions">
+      <button class="nav-btn-mobile secondary quiz-tip-jump-btn" id="btnQuizTipJump" type="button">
+        📖 비법 만화 ${pad3(epHint.tipCut)}컷 보기
+      </button>
+      <button class="nav-btn-mobile" id="btnQuizNext" type="button" style="display:none;margin-left:auto;">
         ${s.index + 1 === s.questions.length ? "결과 보기 →" : "다음 문제 →"}
       </button>
     </div>
@@ -2721,9 +2975,31 @@ function renderQuizStep() {
   const quickWrong = document.getElementById("btnQuizQuickWrong");
   if (quickWrong) quickWrong.addEventListener("click", () => startQuizSession("wrong"));
 
+  const hintBtn = document.getElementById("btnQuizHint");
+  const hintBox = document.getElementById("quizHintBox");
+  if (hintBtn && hintBox) {
+    hintBtn.addEventListener("click", () => {
+      suppressModalBackdropClose(480);
+      const open = !hintBox.classList.contains("show");
+      hintBox.classList.toggle("show", open);
+      hintBtn.setAttribute("aria-expanded", String(open));
+      hintBtn.textContent = open ? "💡 비법 힌트 숨기기" : "💡 비법 힌트 보기";
+    });
+  }
+
   const choicesWrap = document.getElementById("quizChoices");
   const feedbackEl = document.getElementById("quizFeedback");
+  const tipJumpBtn = document.getElementById("btnQuizTipJump");
   const nextBtn = document.getElementById("btnQuizNext");
+  s.advancing = false;
+
+  if (tipJumpBtn) {
+    tipJumpBtn.addEventListener("click", () => {
+      closeModal(el.quizModal);
+      goToCut(epHint.tipCut);
+      showToast(`${epHint.label} 비법 만화 ${pad3(epHint.tipCut)}컷으로 이동했어요 📖`);
+    });
+  }
 
   choicesWrap.addEventListener("click", e => {
     const btn = e.target.closest("[data-choice]");
@@ -2745,11 +3021,16 @@ function renderQuizStep() {
 
     feedbackEl.className = `quiz-feedback show ${isCorrect ? "is-good" : "is-bad"}`;
     feedbackEl.textContent = (isCorrect ? "⭕ 정답! " : "❌ 아쉬워요! ") + q.explain;
+    if (tipJumpBtn) tipJumpBtn.style.display = "inline-flex";
     nextBtn.style.display = "inline-flex";
     nextBtn.focus();
   });
 
   nextBtn.addEventListener("click", () => {
+    if (s.advancing) return;
+    s.advancing = true;
+    nextBtn.disabled = true;
+    suppressModalBackdropClose(480);
     s.index++;
     s.answered = false;
     renderQuizStep();
@@ -2824,7 +3105,8 @@ function renderCertModal() {
     </div>
 
     <div class="cert-controls">
-      <input type="text" class="cert-name-input" id="certNameInput" maxlength="24" placeholder="임명장에 넣을 이름 입력 (예: 김하늘)" value="${escapeHtml(state.studentName)}">
+      <input type="text" class="cert-name-input" id="certNameInput" aria-label="임명장에 넣을 학생 이름" maxlength="24" placeholder="임명장에 넣을 이름 입력 (예: 김하늘)" value="${escapeHtml(state.studentName)}">
+      <button class="nav-btn-mobile secondary" type="button" id="btnCertCopyReport">📋 학습 요약 복사</button>
       <button class="nav-btn-mobile secondary" type="button" id="btnCertPrint">🖨 인쇄하기</button>
       <button class="nav-btn-mobile mint" type="button" id="btnCertDownload">⬇ 이미지 저장 (PNG)</button>
     </div>
@@ -2841,11 +3123,20 @@ function renderCertModal() {
   const nameInput = document.getElementById("certNameInput");
   const namePreview = document.getElementById("certNamePreview");
   nameInput.addEventListener("input", () => {
-    state.studentName = nameInput.value;
+    state.studentName = nameInput.value.slice(0, 24);
     namePreview.textContent = state.studentName.trim() || "우리말 지킴이";
     saveState({ preserveLastCut: state.resumePending });
   });
+  nameInput.addEventListener("blur", () => {
+    const cleaned = nameInput.value.replace(/\s+/g, " ").trim().slice(0, 24);
+    nameInput.value = cleaned;
+    state.studentName = cleaned;
+    namePreview.textContent = cleaned || "우리말 지킴이";
+    saveState({ preserveLastCut: state.resumePending });
+  });
 
+  const copyReportBtn = document.getElementById("btnCertCopyReport");
+  if (copyReportBtn) copyReportBtn.addEventListener("click", copyLearningSummaryReport);
   document.getElementById("btnCertPrint").addEventListener("click", () => window.print());
   document.getElementById("btnCertDownload").addEventListener("click", () => downloadCertificatePng(readCount, clearedEps, todayStr));
 }
@@ -3303,10 +3594,15 @@ function handleNativeFullscreenChange() {
 // --------------------------------------------------------------------------
 // First-Launch App Introduction / Welcome Screen (#appIntroScreen)
 // --------------------------------------------------------------------------
+let lastFocusedBeforeIntro = null;
+
 function openIntroScreen() {
   if (!el.appIntroScreen) return;
   closeMoreMenu();
   closeReadSettings();
+  if (!state.introOpen && document.activeElement && document.activeElement !== document.body && !el.appIntroScreen.contains(document.activeElement)) {
+    lastFocusedBeforeIntro = document.activeElement;
+  }
 
   const targetCut = state.savedLastCut > 1 ? state.savedLastCut : state.currentNum;
   const cutObj = getCutByNum(targetCut);
@@ -3317,6 +3613,13 @@ function openIntroScreen() {
     return rec && rec.best >= rec.total;
   }).length;
   const hasProgress = readCount > 0 || state.savedLastCut > 1 || clearedEps > 0;
+  const hasAnyStudentData = hasProgress
+    || state.bookmarks.size > 0
+    || Object.keys(state.notes || {}).length > 0
+    || Boolean(String(state.studentName || "").trim())
+    || (state.flashMastered && state.flashMastered.length > 0)
+    || Object.keys(state.drawByCut || {}).length > 0
+    || Object.keys(state.masksByCut || {}).length > 0;
 
   if (el.introCoverImg) {
     const cands = getOrderedImageCandidates(CUTS[0].id, 600, false);
@@ -3352,6 +3655,11 @@ function openIntroScreen() {
     }
   }
 
+  if (el.btnIntroSwitchStudent) {
+    el.btnIntroSwitchStudent.style.display = hasAnyStudentData ? "inline-flex" : "none";
+    disarmResetButton(el.btnIntroSwitchStudent);
+  }
+
   if (el.chkIntroSkip) {
     el.chkIntroSkip.checked = Boolean(state.skipIntro);
   }
@@ -3370,6 +3678,7 @@ function closeIntroScreen(opts = {}) {
   state.introOpen = false;
   state.introPendingFirstCut = false;
   el.appIntroScreen.classList.remove("show");
+  if (el.btnIntroSwitchStudent) disarmResetButton(el.btnIntroSwitchStudent);
 
   if (!opts.skipStartCut && (wasPending || typeof opts.targetCut === "number")) {
     const target = typeof opts.targetCut === "number"
@@ -3377,6 +3686,211 @@ function closeIntroScreen(opts = {}) {
       : (state.savedLastCut > 1 ? state.savedLastCut : state.currentNum);
     goToCut(target);
   }
+  if (lastFocusedBeforeIntro && typeof lastFocusedBeforeIntro.focus === "function" && document.contains(lastFocusedBeforeIntro)) {
+    lastFocusedBeforeIntro.focus();
+  }
+  lastFocusedBeforeIntro = null;
+}
+
+// --------------------------------------------------------------------------
+// Safe 2-Step Reset Confirmation, Undo Snapshot & Shared-Tablet Student Switch
+// --------------------------------------------------------------------------
+const armedResetTimers = new WeakMap();
+
+function disarmResetButton(btn) {
+  if (!btn) return;
+  const timer = armedResetTimers.get(btn);
+  if (timer) {
+    clearTimeout(timer);
+    armedResetTimers.delete(btn);
+  }
+  if (btn.dataset.armed === "true") {
+    btn.dataset.armed = "";
+    btn.classList.remove("armed");
+    const titleEl = btn.querySelector(".reset-card-title");
+    if (titleEl && btn.dataset.origTitle) {
+      titleEl.textContent = btn.dataset.origTitle;
+    } else if (!titleEl && btn.dataset.origLabel) {
+      btn.textContent = btn.dataset.origLabel;
+    }
+  }
+}
+
+function disarmAllResetButtons() {
+  [
+    el.btnSwitchStudentReset,
+    el.btnResetReadOnly,
+    el.btnResetQuizzesOnly,
+    el.btnResetClassroomOnly,
+    el.btnResetEverything,
+    el.btnIntroSwitchStudent
+  ].forEach(disarmResetButton);
+}
+
+function handleTwoStepConfirm(btn, confirmLabel, onConfirmed) {
+  if (!btn) return;
+  if (btn.dataset.armed === "true") {
+    disarmResetButton(btn);
+    onConfirmed();
+    return;
+  }
+  disarmAllResetButtons();
+  btn.dataset.armed = "true";
+  btn.classList.add("armed");
+  const titleEl = btn.querySelector(".reset-card-title");
+  if (titleEl) {
+    if (!btn.dataset.origTitle) btn.dataset.origTitle = titleEl.textContent;
+    titleEl.textContent = confirmLabel;
+  } else {
+    if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.textContent;
+    btn.textContent = confirmLabel;
+  }
+  showToast("실수 방지를 위해 같은 버튼을 한 번 더 눌러 확인해 주세요", { duration: 3200 });
+  const timer = setTimeout(() => disarmResetButton(btn), 5000);
+  armedResetTimers.set(btn, timer);
+}
+
+function captureResetSnapshot() {
+  return {
+    currentNum: state.currentNum,
+    savedLastCut: state.savedLastCut,
+    read: Array.from(state.readSet),
+    bookmarks: Array.from(state.bookmarks),
+    notes: JSON.parse(JSON.stringify(state.notes || {})),
+    quizPassed: JSON.parse(JSON.stringify(state.quizPassed || {})),
+    wrongQuizzes: JSON.parse(JSON.stringify(state.wrongQuizzes || { choice: [], dictation: [] })),
+    studyStreak: JSON.parse(JSON.stringify(state.studyStreak || { count: 0, lastDate: "", dailyDoneDate: "" })),
+    flashMastered: Array.isArray(state.flashMastered) ? state.flashMastered.slice() : [],
+    drawByCut: JSON.parse(JSON.stringify(state.drawByCut || {})),
+    masksByCut: JSON.parse(JSON.stringify(state.masksByCut || {})),
+    classGame: JSON.parse(JSON.stringify(state.classGame || {})),
+    studentName: state.studentName || "",
+    celebratedAllRead: Boolean(state.celebratedAllRead),
+    reviewMode: Boolean(state.reviewMode),
+    skipIntro: Boolean(state.skipIntro)
+  };
+}
+
+function restoreResetSnapshot(snap) {
+  if (!snap) return;
+  state.readSet = new Set(snap.read || []);
+  state.bookmarks = new Set(snap.bookmarks || []);
+  state.notes = snap.notes || {};
+  state.quizPassed = snap.quizPassed || {};
+  state.wrongQuizzes = snap.wrongQuizzes || { choice: [], dictation: [] };
+  state.studyStreak = snap.studyStreak || { count: 0, lastDate: "", dailyDoneDate: "" };
+  state.flashMastered = Array.isArray(snap.flashMastered) ? snap.flashMastered.slice() : [];
+  state.drawByCut = snap.drawByCut || {};
+  state.masksByCut = snap.masksByCut || {};
+  state.classGame = snap.classGame || { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true, pickerMax: 28 };
+  state.studentName = snap.studentName || "";
+  state.savedLastCut = snap.savedLastCut || 1;
+  state.celebratedAllRead = Boolean(snap.celebratedAllRead);
+  state.reviewMode = Boolean(snap.reviewMode);
+  state.skipIntro = Boolean(snap.skipIntro);
+
+  const annKey = getAnnotationKey(snap.currentNum || 1, Boolean(state.spreadRightCutNum));
+  state.drawStrokes = (state.drawByCut[annKey] || []).slice();
+  redrawStrokes();
+  updateDrawRedoBtn();
+  if (window.otaHooks && window.otaHooks.onStateRestored) {
+    window.otaHooks.onStateRestored();
+  }
+  updateQuizModeOptions();
+  updateProgressUI();
+  goToCut(snap.currentNum || 1);
+  if (state.homeOpen && window.otaHooks && window.otaHooks.renderHomeView) window.otaHooks.renderHomeView();
+  showToast("초기화하기 전 학습 기록을 안전하게 되돌렸어요 ↩");
+}
+
+function switchToNextStudent() {
+  disarmAllResetButtons();
+  closeMoreMenu();
+  closeReadSettings();
+  ALL_MODALS.forEach(m => m.classList.remove("show"));
+  lastFocusedBeforeModal = null;
+
+  if (state.autoplayActive) stopAutoplay();
+  if (state.drawActive) setDrawMode(false);
+  if (state.isFullscreen) setFullscreen(false, { silent: true });
+  if (state.immersive) setImmersive(false);
+  if (state.homeOpen && window.otaHooks && window.otaHooks.setHomeOpen) {
+    window.otaHooks.setHomeOpen(false, { silent: true });
+  }
+  if (window.otaHooks && window.otaHooks.stopSpeech) window.otaHooks.stopSpeech();
+
+  // Clear all personal / student learning state completely
+  state.readSet.clear();
+  state.bookmarks.clear();
+  state.notes = {};
+  state.quizPassed = {};
+  state.wrongQuizzes = { choice: [], dictation: [] };
+  state.studyStreak = { count: 0, lastDate: "", dailyDoneDate: "" };
+  state.flashMastered = [];
+  state.drawByCut = {};
+  state.masksByCut = {};
+  state.drawStrokes = [];
+  Object.keys(drawRedoByCut).forEach(k => delete drawRedoByCut[k]);
+  state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true, pickerMax: 28 };
+  state.studentName = "";
+  state.savedLastCut = 1;
+  state.currentNum = 1;
+  state.celebratedAllRead = false;
+  state.resumePending = false;
+  state.reviewMode = false;
+  state.skipIntro = false;
+  state.searchQuery = "";
+  state.gridSearch = "";
+  state.gridEpFilter = "all";
+  state.gridStatusFilter = "all";
+  state.gridSort = "num-asc";
+
+  // Clear persisted browser storage so reload / back-navigation never leaks previous student data
+  try {
+    localStorage.removeItem(STORAGE_KEY_V2);
+    localStorage.removeItem(STORAGE_KEY_V1);
+  } catch (e) {}
+  try {
+    sessionStorage.clear();
+  } catch (e) {}
+
+  // Clear URL hash so reload/back-navigation doesn't restore previous student's cut or quiz
+  try {
+    if (window.location.hash && window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  } catch (e) {}
+
+  // Clear visible inputs & note drawer
+  if (el.searchInput) el.searchInput.value = "";
+  if (el.noteInput) el.noteInput.value = "";
+  if (el.noteDrawer) el.noteDrawer.classList.remove("show");
+  if (el.btnNoteToggle) {
+    el.btnNoteToggle.classList.remove("active", "has-dot");
+    el.btnNoteToggle.setAttribute("aria-pressed", "false");
+  }
+  if (el.gridSearchInput) el.gridSearchInput.value = "";
+  if (el.gridSortSelect) el.gridSortSelect.value = "num-asc";
+  if (el.syncCodeArea) el.syncCodeArea.value = "";
+  if (el.resumeBanner) el.resumeBanner.classList.remove("show");
+  if (el.reviewBanner) el.reviewBanner.classList.remove("show");
+
+  if (state.mode === "webtoon") {
+    if (typeof invalidateWebtoonView === "function") invalidateWebtoonView();
+    setMode("slide", { skipGoTo: true });
+  }
+
+  redrawStrokes();
+  updateDrawRedoBtn();
+  if (window.otaHooks && window.otaHooks.onClassroomReset) window.otaHooks.onClassroomReset();
+  updateQuizModeOptions();
+  updateProgressUI();
+
+  // Preload Cut 1 cleanly behind the intro screen without auto-marking Cut 1 as read or saving state
+  state.introPendingFirstCut = true;
+  goToCut(1, { preserveLastCut: true, skipReadMark: true, skipSave: true, skipHash: true });
+  openIntroScreen();
+  showToast("👤 다음 학생을 위해 이전 기록을 모두 비웠어요! 새로 시작할 수 있어요.", { duration: 3600 });
 }
 
 // --------------------------------------------------------------------------
@@ -3468,6 +3982,15 @@ function bindEvents() {
       closeIntroScreen({ targetCut: target });
     });
   }
+  if (el.btnIntroSwitchStudent) {
+    el.btnIntroSwitchStudent.addEventListener("click", () => {
+      handleTwoStepConfirm(
+        el.btnIntroSwitchStudent,
+        "⚠️ 한 번 더 눌러 기록 비우고 전환",
+        () => switchToNextStudent()
+      );
+    });
+  }
   if (el.chkIntroSkip) {
     el.chkIntroSkip.addEventListener("change", () => {
       state.skipIntro = el.chkIntroSkip.checked;
@@ -3500,6 +4023,29 @@ function bindEvents() {
     if (!btn) return;
     setTheme(btn.dataset.themePick);
   });
+  if (el.rsFontSizeGroup) {
+    el.rsFontSizeGroup.addEventListener("click", e => {
+      const btn = e.target.closest("[data-font-size]");
+      if (!btn) return;
+      state.uiFontSize = btn.dataset.fontSize === "large" ? "large" : "normal";
+      applyUiFontSize();
+      saveState({ preserveLastCut: state.resumePending });
+      showToast(state.uiFontSize === "large" ? "🔍 전체 화면 글자를 크게 키웠어요" : "기본 글자 크기로 돌아왔어요");
+    });
+  }
+  if (el.rsTtsRateGroup) {
+    el.rsTtsRateGroup.addEventListener("click", e => {
+      const btn = e.target.closest("[data-tts-rate]");
+      if (!btn) return;
+      const val = parseFloat(btn.dataset.ttsRate);
+      if (!Number.isFinite(val)) return;
+      state.ttsRate = Math.max(0.6, Math.min(1.4, val));
+      applyTtsRate();
+      saveState({ preserveLastCut: state.resumePending });
+      const label = state.ttsRate <= 0.85 ? "느리게 (0.8×)" : (state.ttsRate >= 1.1 ? "빠르게 (1.2×)" : "보통 (1.0×)");
+      showToast(`🔊 음성 읽기 속도: ${label}`);
+    });
+  }
   el.rsBrightnessSlider.addEventListener("input", () => {
     state.brightness = parseInt(el.rsBrightnessSlider.value, 10) || 100;
     applyBrightness();
@@ -3600,6 +4146,13 @@ function bindEvents() {
   el.menuAutoplay.addEventListener("click", () => { closeMoreMenu(); toggleAutoplay(); });
   el.menuCopyLink.addEventListener("click", () => { closeMoreMenu(); copyCurrentCutLink(); });
   el.menuShortcuts.addEventListener("click", () => { closeMoreMenu(); openModal(el.shortcutsModal); });
+  if (el.menuSwitchStudent) {
+    el.menuSwitchStudent.addEventListener("click", () => {
+      closeMoreMenu();
+      openModal(el.resetModal);
+      if (el.btnSwitchStudentReset) setTimeout(() => el.btnSwitchStudentReset.focus(), 30);
+    });
+  }
   el.menuResetOpen.addEventListener("click", () => { closeMoreMenu(); openModal(el.resetModal); });
 
   // Sidebar footer actions
@@ -3790,9 +4343,26 @@ function bindEvents() {
   el.btnPrev.addEventListener("click", e => { blurIfMouseClick(e); stepCut(-1); });
   el.btnNext.addEventListener("click", e => { blurIfMouseClick(e); stepCut(1); });
 
-  el.jumpInput.addEventListener("change", () => goToCut(el.jumpInput.value));
+  function handleJumpInput() {
+    const raw = String(el.jumpInput.value || "").trim();
+    const parsed = parseInt(raw, 10);
+    if (!raw || Number.isNaN(parsed)) {
+      el.jumpInput.value = String(state.currentNum);
+      showToast(`1~${TOTAL_CUTS} 사이의 컷 번호를 입력해 주세요`);
+      return;
+    }
+    if (parsed < 1 || parsed > TOTAL_CUTS) {
+      const clamped = Math.max(1, Math.min(TOTAL_CUTS, parsed));
+      goToCut(clamped);
+      showToast(`컷 번호는 1~${TOTAL_CUTS}까지 있어요. ${pad3(clamped)}컷으로 이동했어요`);
+      return;
+    }
+    goToCut(parsed);
+  }
+
+  el.jumpInput.addEventListener("change", handleJumpInput);
   el.jumpInput.addEventListener("keydown", e => {
-    if (e.key === "Enter") { goToCut(el.jumpInput.value); el.jumpInput.blur(); }
+    if (e.key === "Enter") { handleJumpInput(); el.jumpInput.blur(); }
   });
 
   let scrubberDragging = false;
@@ -3918,6 +4488,15 @@ function bindEvents() {
   if (el.tabNotes) el.tabNotes.addEventListener("click", () => setSideTab("notes"));
 
   el.sidebarList.addEventListener("click", e => {
+    if (e.target.closest("#btnSidebarClearSearch")) {
+      state.searchQuery = "";
+      if (el.searchInput) {
+        el.searchInput.value = "";
+        el.searchInput.focus();
+      }
+      renderSidebar();
+      return;
+    }
     if (e.target.closest("#btnToggleBmReview")) {
       setReviewMode(!state.reviewMode);
       return;
@@ -4122,10 +4701,16 @@ function bindEvents() {
   });
   el.btnExitReview.addEventListener("click", () => setReviewMode(false));
 
-  // Modals close & interactions
+  // Modals close & interactions (guard against drag-out & rapid double-click layout-shift click-through)
   ALL_MODALS.forEach(modal => {
+    let downOnBackdrop = false;
+    modal.addEventListener("pointerdown", e => {
+      downOnBackdrop = e.target === modal;
+    });
     modal.addEventListener("click", e => {
-      if (e.target === modal) closeModal(modal);
+      const ok = downOnBackdrop && e.target === modal && Date.now() >= suppressModalBackdropUntil;
+      downOnBackdrop = false;
+      if (ok) closeModal(modal);
     });
   });
 
@@ -4183,7 +4768,23 @@ function bindEvents() {
     el.btnGridThumbToggle.setAttribute("aria-pressed", String(state.gridShowThumbs));
     renderGridModalBody();
   });
+  if (el.gridSortSelect) {
+    el.gridSortSelect.addEventListener("change", () => {
+      state.gridSort = el.gridSortSelect.value || "num-asc";
+      renderGridModalBody();
+    });
+  }
+  if (el.btnGridResetFilters) {
+    el.btnGridResetFilters.addEventListener("click", () => {
+      resetGridFilters();
+      showToast("100컷 목록 검색·필터 조건을 초기화했어요");
+    });
+  }
   el.gridBody.addEventListener("click", e => {
+    if (e.target.closest("#btnGridEmptyReset")) {
+      resetGridFilters();
+      return;
+    }
     const btn = e.target.closest("[data-grid-cut]");
     if (!btn) return;
     closeModal(el.gridModal);
@@ -4198,78 +4799,142 @@ function bindEvents() {
     startQuizSession(el.quizModeSelect.value);
   });
 
-  // Reset Progress options
+  // Shared-Tablet Student Switch & 2-Step Safe Reset Progress options (with Undo recovery)
+  if (el.btnSwitchStudentReset) {
+    el.btnSwitchStudentReset.addEventListener("click", () => {
+      handleTwoStepConfirm(
+        el.btnSwitchStudentReset,
+        "⚠️ 한 번 더 눌러 기록 비우고 다음 학생으로 전환",
+        () => switchToNextStudent()
+      );
+    });
+  }
+
   el.btnResetReadOnly.addEventListener("click", () => {
-    state.readSet.clear();
-    state.savedLastCut = 1;
-    state.celebratedAllRead = false;
-    closeModal(el.resetModal);
-    goToCut(1);
-    showToast("읽음 기록과 이어보기 위치를 초기화했어요");
+    handleTwoStepConfirm(el.btnResetReadOnly, "⚠️ 한 번 더 눌러 읽음 기록 초기화 확인", () => {
+      const snap = captureResetSnapshot();
+      state.readSet.clear();
+      state.savedLastCut = 1;
+      state.celebratedAllRead = false;
+      closeModal(el.resetModal);
+      goToCut(1);
+      showToast("읽음 기록과 이어보기 위치를 초기화했어요", {
+        actionLabel: "되돌리기",
+        duration: 6000,
+        onAction: () => restoreResetSnapshot(snap)
+      });
+    });
   });
+
   el.btnResetQuizzesOnly.addEventListener("click", () => {
-    state.quizPassed = {};
-    state.wrongQuizzes = { choice: [], dictation: [] };
-    if (state.studyStreak) state.studyStreak.dailyDoneDate = "";
-    saveState({ preserveLastCut: state.resumePending });
-    updateQuizModeOptions();
-    updateProgressUI();
-    renderSidebar();
-    if (state.homeOpen && window.otaHooks && window.otaHooks.renderHomeView) window.otaHooks.renderHomeView();
-    closeModal(el.resetModal);
-    showToast("퀴즈 정화 및 오답 복습 기록을 초기화했어요");
+    handleTwoStepConfirm(el.btnResetQuizzesOnly, "⚠️ 한 번 더 눌러 퀴즈·오답 기록 초기화 확인", () => {
+      const snap = captureResetSnapshot();
+      state.quizPassed = {};
+      state.wrongQuizzes = { choice: [], dictation: [] };
+      if (state.studyStreak) state.studyStreak.dailyDoneDate = "";
+      saveState({ preserveLastCut: state.resumePending });
+      updateQuizModeOptions();
+      updateProgressUI();
+      renderSidebar();
+      if (state.homeOpen && window.otaHooks && window.otaHooks.renderHomeView) window.otaHooks.renderHomeView();
+      closeModal(el.resetModal);
+      showToast("퀴즈 정화 및 오답 복습 기록을 초기화했어요", {
+        actionLabel: "되돌리기",
+        duration: 6000,
+        onAction: () => restoreResetSnapshot(snap)
+      });
+    });
   });
+
   el.btnResetClassroomOnly.addEventListener("click", () => {
-    state.drawByCut = {};
-    state.masksByCut = {};
-    state.drawStrokes = [];
-    Object.keys(drawRedoByCut).forEach(k => delete drawRedoByCut[k]);
-    state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true, pickerMax: 28 };
-    redrawStrokes();
-    updateDrawRedoBtn();
-    if (window.otaHooks && window.otaHooks.onClassroomReset) window.otaHooks.onClassroomReset();
-    saveState({ preserveLastCut: state.resumePending });
-    closeModal(el.resetModal);
-    showToast("수업용 가림막·판서·점수판을 모두 초기화했어요");
+    handleTwoStepConfirm(el.btnResetClassroomOnly, "⚠️ 한 번 더 눌러 수업 도구 초기화 확인", () => {
+      const snap = captureResetSnapshot();
+      state.drawByCut = {};
+      state.masksByCut = {};
+      state.drawStrokes = [];
+      Object.keys(drawRedoByCut).forEach(k => delete drawRedoByCut[k]);
+      state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true, pickerMax: 28 };
+      redrawStrokes();
+      updateDrawRedoBtn();
+      if (window.otaHooks && window.otaHooks.onClassroomReset) window.otaHooks.onClassroomReset();
+      saveState({ preserveLastCut: state.resumePending });
+      closeModal(el.resetModal);
+      showToast("수업용 가림막·판서·점수판을 모두 초기화했어요", {
+        actionLabel: "되돌리기",
+        duration: 6000,
+        onAction: () => restoreResetSnapshot(snap)
+      });
+    });
   });
+
   el.btnResetEverything.addEventListener("click", () => {
-    state.readSet.clear();
-    state.bookmarks.clear();
-    state.notes = {};
-    state.quizPassed = {};
-    state.wrongQuizzes = { choice: [], dictation: [] };
-    state.studyStreak = { count: 0, lastDate: "", dailyDoneDate: "" };
-    state.flashMastered = [];
-    state.drawByCut = {};
-    state.masksByCut = {};
-    state.drawStrokes = [];
-    Object.keys(drawRedoByCut).forEach(k => delete drawRedoByCut[k]);
-    state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true, pickerMax: 28 };
-    state.studentName = "";
-    state.savedLastCut = 1;
-    state.celebratedAllRead = false;
-    state.reviewMode = false;
-    state.skipIntro = false;
-    redrawStrokes();
-    updateDrawRedoBtn();
-    if (window.otaHooks && window.otaHooks.onClassroomReset) window.otaHooks.onClassroomReset();
-    updateQuizModeOptions();
-    if (state.homeOpen && window.otaHooks && window.otaHooks.renderHomeView) window.otaHooks.renderHomeView();
-    closeModal(el.resetModal);
-    goToCut(1);
-    showToast("모든 학습 및 수업 기록을 깨끗하게 초기화했어요");
+    handleTwoStepConfirm(el.btnResetEverything, "⚠️ 정말 전체 기록을 지울까요? 한 번 더 클릭", () => {
+      const snap = captureResetSnapshot();
+      state.readSet.clear();
+      state.bookmarks.clear();
+      state.notes = {};
+      state.quizPassed = {};
+      state.wrongQuizzes = { choice: [], dictation: [] };
+      state.studyStreak = { count: 0, lastDate: "", dailyDoneDate: "" };
+      state.flashMastered = [];
+      state.drawByCut = {};
+      state.masksByCut = {};
+      state.drawStrokes = [];
+      Object.keys(drawRedoByCut).forEach(k => delete drawRedoByCut[k]);
+      state.classGame = { teamAName: "청팀", teamBName: "백팀", scoreA: 0, scoreB: 0, timerPreset: 15, bigTimer: true, pickerMax: 28 };
+      state.studentName = "";
+      state.savedLastCut = 1;
+      state.celebratedAllRead = false;
+      state.reviewMode = false;
+      state.skipIntro = false;
+      redrawStrokes();
+      updateDrawRedoBtn();
+      if (window.otaHooks && window.otaHooks.onClassroomReset) window.otaHooks.onClassroomReset();
+      updateQuizModeOptions();
+      if (state.homeOpen && window.otaHooks && window.otaHooks.renderHomeView) window.otaHooks.renderHomeView();
+      closeModal(el.resetModal);
+      goToCut(1);
+      showToast("모든 학습 및 수업 기록을 깨끗하게 초기화했어요", {
+        actionLabel: "되돌리기",
+        duration: 6500,
+        onAction: () => restoreResetSnapshot(snap)
+      });
+    });
   });
+
+  function trapFocusInContainer(containerEl, e) {
+    if (!containerEl) return;
+    const focusables = Array.from(containerEl.querySelectorAll('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'))
+      .filter(node => node.offsetParent !== null);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (!containerEl.contains(document.activeElement)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+      return;
+    }
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
 
   // Keyboard Shortcuts (Respects modifier keys, inputs, focused buttons, modal focus trap & layered Esc)
   document.addEventListener("keydown", e => {
     // 앱 설치·QR 창이 떠 있으면 만화 단축키를 쓰지 않는다
     if (document.querySelector(".yq-back, .ysi-back")) return;
 
-    // First-Launch App Introduction Screen keyboard handling
+    // First-Launch App Introduction Screen keyboard handling (Escape + Tab Focus Trap)
     if (state.introOpen) {
       if (e.key === "Escape") {
         e.preventDefault();
         closeIntroScreen({ targetCut: state.savedLastCut > 1 ? state.savedLastCut : 1 });
+      } else if (e.key === "Tab") {
+        trapFocusInContainer(el.appIntroScreen, e);
       }
       return;
     }
@@ -4277,19 +4942,7 @@ function bindEvents() {
     // Modal Focus Trap on Tab
     const openM = getOpenModal();
     if (openM && e.key === "Tab") {
-      const focusables = Array.from(openM.querySelectorAll('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'))
-        .filter(node => node.offsetParent !== null);
-      if (focusables.length) {
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
+      trapFocusInContainer(openM, e);
       return;
     }
 
@@ -4667,11 +5320,20 @@ function bindEvents() {
     else stepCut(-1);
   }, { passive: false });
 
-  // Window resize & Hashchange
+  // Window resize, tablet orientationchange & Hashchange
   let resizeRaf = null;
   window.addEventListener("resize", () => {
     cancelAnimationFrame(resizeRaf);
     resizeRaf = requestAnimationFrame(handleResize);
+  });
+
+  let orientationTimer = null;
+  window.addEventListener("orientationchange", () => {
+    clearTimeout(orientationTimer);
+    orientationTimer = setTimeout(() => {
+      cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(handleResize);
+    }, 120);
   });
 
   window.addEventListener("hashchange", () => {
@@ -4739,12 +5401,38 @@ function dispatchHashAction(parsed) {
 }
 
 // --------------------------------------------------------------------------
-// PWA Service Worker Registration (HTTP/HTTPS only — silent skip on file://)
+// PWA Service Worker Registration & Update Notification (HTTP/HTTPS only — silent skip on file://)
 // --------------------------------------------------------------------------
+let swUpdateNotified = false;
+function notifySwUpdateAvailable() {
+  if (swUpdateNotified) return;
+  swUpdateNotified = true;
+  showToast("✨ 새 버전이 준비됐어요! 새로고침하면 바로 적용돼요.", {
+    actionLabel: "새로고침",
+    duration: 9000,
+    onAction: () => window.location.reload()
+  });
+}
+
 function registerServiceWorker() {
   try {
     if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (hadController) notifySwUpdateAvailable();
+      });
+      navigator.serviceWorker.register("./sw.js").then(reg => {
+        if (!reg) return;
+        reg.addEventListener("updatefound", () => {
+          const installing = reg.installing;
+          if (!installing) return;
+          installing.addEventListener("statechange", () => {
+            if (installing.state === "installed" && navigator.serviceWorker.controller) {
+              notifySwUpdateAvailable();
+            }
+          });
+        });
+      }).catch(() => {});
     }
   } catch (e) {}
 }
