@@ -715,6 +715,7 @@ const el = {
   btnIntroStart: document.getElementById("btnIntroStart"),
   btnIntroFullscreen: document.getElementById("btnIntroFullscreen"),
   btnIntroBookcase: document.getElementById("btnIntroBookcase"),
+  btnIntroToggleFs: document.getElementById("btnIntroToggleFs"),
   btnIntroClose: document.getElementById("btnIntroClose"),
   btnIntroSwitchStudent: document.getElementById("btnIntroSwitchStudent"),
   chkIntroSkip: document.getElementById("chkIntroSkip"),
@@ -3591,6 +3592,11 @@ function updateFullscreenUI() {
   if (el.menuFullscreenText) {
     el.menuFullscreenText.textContent = isFs ? "전체화면 종료" : "전체화면 보기";
   }
+  if (el.btnIntroToggleFs) {
+    el.btnIntroToggleFs.classList.toggle("active", isFs);
+    el.btnIntroToggleFs.setAttribute("aria-pressed", String(isFs));
+    el.btnIntroToggleFs.textContent = isFs ? "⛶ 전체화면 종료" : "⛶ 전체화면";
+  }
   if (el.fsIcon) {
     el.fsIcon.innerHTML = isFs
       ? '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>'
@@ -3765,8 +3771,10 @@ function openIntroScreen() {
   }
 
   state.introOpen = true;
+  document.body.classList.add("intro-open");
   el.appIntroScreen.classList.add("show");
   el.appIntroScreen.scrollTop = 0;
+  updateFullscreenUI();
   setTimeout(() => {
     if (el.btnIntroStart) el.btnIntroStart.focus();
   }, 30);
@@ -3777,6 +3785,7 @@ function closeIntroScreen(opts = {}) {
   const wasPending = state.introPendingFirstCut;
   state.introOpen = false;
   state.introPendingFirstCut = false;
+  document.body.classList.remove("intro-open");
   el.appIntroScreen.classList.remove("show");
   if (el.btnIntroSwitchStudent) disarmResetButton(el.btnIntroSwitchStudent);
 
@@ -4090,6 +4099,12 @@ function bindEvents() {
       }
     });
   }
+  if (el.btnIntroToggleFs) {
+    el.btnIntroToggleFs.addEventListener("click", e => {
+      blurIfMouseClick(e);
+      toggleFullscreen();
+    });
+  }
   if (el.btnIntroClose) {
     el.btnIntroClose.addEventListener("click", () => {
       const target = state.savedLastCut > 1 ? state.savedLastCut : 1;
@@ -4110,14 +4125,6 @@ function bindEvents() {
       state.skipIntro = el.chkIntroSkip.checked;
       saveState({ preserveLastCut: state.resumePending || state.introPendingFirstCut });
       showToast(state.skipIntro ? "다음 실행부터 바로 만화 화면을 열어요" : "다음 실행에도 앱 소개 화면을 보여드려요");
-    });
-  }
-  if (el.appIntroScreen) {
-    el.appIntroScreen.addEventListener("click", e => {
-      if (e.target === el.appIntroScreen) {
-        const target = state.savedLastCut > 1 ? state.savedLastCut : 1;
-        closeIntroScreen({ targetCut: target });
-      }
     });
   }
 
@@ -5094,13 +5101,19 @@ function bindEvents() {
     // 앱 설치·QR 창이 떠 있으면 만화 단축키를 쓰지 않는다
     if (document.querySelector(".yq-back, .ysi-back")) return;
 
-    // First-Launch App Introduction Screen keyboard handling (Escape + Tab Focus Trap)
+    // First-Launch Full-Screen App Introduction keyboard handling (Escape + Tab Focus Trap + F Fullscreen)
     if (state.introOpen) {
       if (e.key === "Escape") {
         e.preventDefault();
         closeIntroScreen({ targetCut: state.savedLastCut > 1 ? state.savedLastCut : 1 });
       } else if (e.key === "Tab") {
         trapFocusInContainer(el.appIntroScreen, e);
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "f") {
+        const t = e.target && e.target.tagName;
+        if (t !== "INPUT" && t !== "TEXTAREA" && t !== "SELECT") {
+          e.preventDefault();
+          toggleFullscreen();
+        }
       }
       return;
     }

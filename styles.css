@@ -5198,20 +5198,35 @@ body.app-fullscreen .webtoon-view {
   }
 }
 
-/* First-Launch App Introduction / Welcome Screen */
+/* First-Launch Full-Screen App Introduction / Welcome Page */
+body.intro-open {
+  overflow: hidden;
+}
+
+body.intro-open .fullscreen-hud,
+body.intro-open .immersive-hud {
+  display: none !important;
+}
+
 .intro-screen {
   position: fixed;
   inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   z-index: 95;
   display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   background:
-    radial-gradient(circle at 12% 14%, rgba(37, 99, 235, 0.16), transparent 44%),
-    radial-gradient(circle at 88% 82%, rgba(16, 185, 129, 0.16), transparent 46%),
+    radial-gradient(circle at 10% 12%, rgba(37, 99, 235, 0.14), transparent 42%),
+    radial-gradient(circle at 90% 86%, rgba(16, 185, 129, 0.14), transparent 44%),
+    radial-gradient(circle at 52% 0%, rgba(245, 158, 11, 0.08), transparent 36%),
     var(--bg);
 }
 
@@ -5222,23 +5237,37 @@ body.app-fullscreen .webtoon-view {
 
 .intro-card {
   width: 100%;
-  max-width: 880px;
-  margin: auto;
-  background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: 26px;
-  box-shadow: var(--shadow-lg);
-  padding: 24px 26px 20px;
+  max-width: none;
+  min-height: 100%;
+  margin: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: max(18px, env(safe-area-inset-top)) clamp(20px, 4.5vw, 56px) max(18px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  justify-content: space-between;
+  gap: clamp(16px, 2.4vh, 26px);
 }
 
 .intro-top {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
+}
+
+.intro-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -5256,31 +5285,42 @@ body.app-fullscreen .webtoon-view {
 
 .intro-brand-name {
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 20px;
   color: var(--ink);
   line-height: 1.1;
 }
 
 .intro-brand-sub {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--primary);
 }
 
+.intro-main {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(18px, 2.6vh, 28px);
+}
+
 .intro-hero {
   display: grid;
-  grid-template-columns: 270px 1fr;
-  gap: 22px;
+  grid-template-columns: minmax(300px, 440px) minmax(0, 1fr);
+  gap: clamp(24px, 3.4vw, 48px);
   align-items: center;
 }
 
 .intro-visual {
   position: relative;
-  border-radius: 18px;
+  border-radius: 22px;
   overflow: hidden;
   border: 2px solid var(--border);
   background: var(--surface-canvas);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-lg);
   aspect-ratio: 4 / 3;
 }
 
@@ -5293,13 +5333,13 @@ body.app-fullscreen .webtoon-view {
 
 .intro-visual-badge {
   position: absolute;
-  left: 10px;
-  bottom: 10px;
-  padding: 5px 10px;
+  left: 12px;
+  bottom: 12px;
+  padding: 6px 12px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.84);
+  background: rgba(15, 23, 42, 0.86);
   color: #FFFFFF;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
   backdrop-filter: blur(6px);
 }
@@ -5307,7 +5347,7 @@ body.app-fullscreen .webtoon-view {
 .intro-copy {
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 13px;
 }
 
 .intro-eyebrow {
@@ -5315,28 +5355,29 @@ body.app-fullscreen .webtoon-view {
   align-items: center;
   gap: 6px;
   align-self: flex-start;
-  padding: 4px 11px;
+  padding: 5px 13px;
   border-radius: 999px;
   background: var(--primary-soft);
   color: var(--primary-ink);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 800;
 }
 
 .intro-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 29px;
+  font-size: clamp(28px, 3.2vw, 44px);
   font-weight: 400;
-  line-height: 1.28;
+  line-height: 1.24;
   color: var(--ink);
 }
 
 .intro-desc {
   margin: 0;
-  font-size: 14px;
+  max-width: 62ch;
+  font-size: clamp(14.5px, 1.2vw, 16.5px);
   font-weight: 600;
-  line-height: 1.6;
+  line-height: 1.65;
   color: var(--ink-muted);
 }
 
@@ -5353,67 +5394,71 @@ body.app-fullscreen .webtoon-view {
 .intro-cta-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 2px;
+  gap: 10px;
+  margin-top: 4px;
 }
 
 .intro-cta-primary {
-  height: 44px;
-  padding: 0 20px;
-  font-size: 14.5px;
+  height: 48px;
+  padding: 0 24px;
+  font-size: 15px;
   font-weight: 900;
   box-shadow: 0 8px 20px rgba(37, 99, 235, 0.24);
 }
 
 .intro-cta-row .nav-btn-mobile {
-  height: 44px;
-  padding: 0 15px;
-  font-size: 13.5px;
+  height: 48px;
+  padding: 0 18px;
+  font-size: 14px;
 }
 
 .intro-features {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .intro-feat-card {
-  background: var(--surface-soft);
+  background: var(--surface);
   border: 1.5px solid var(--border);
-  border-radius: 14px;
-  padding: 12px 12px;
+  border-radius: 16px;
+  padding: 15px 16px;
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .intro-feat-icon {
-  font-size: 20px;
+  font-size: 22px;
   line-height: 1;
 }
 
 .intro-feat-title {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 900;
   color: var(--ink);
 }
 
 .intro-feat-desc {
-  font-size: 11.8px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--ink-muted);
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .intro-footer {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  padding-top: 12px;
+  padding-top: 14px;
   border-top: 1px solid var(--border);
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--ink-muted);
   font-weight: 700;
 }
@@ -5435,40 +5480,55 @@ body.app-fullscreen .webtoon-view {
   cursor: pointer;
 }
 
+@media (max-width: 960px) {
+  .intro-hero {
+    grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+    gap: 22px;
+  }
+
+  .intro-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 780px) {
   .intro-screen {
-    padding: 10px;
-    align-items: flex-start;
+    padding: 0;
   }
 
   .intro-card {
-    padding: 16px 16px 14px;
-    border-radius: 20px;
+    padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    border-radius: 0;
+    gap: 16px;
+  }
+
+  .intro-main {
+    justify-content: flex-start;
     gap: 14px;
   }
 
   .intro-hero {
     grid-template-columns: 1fr;
-    gap: 14px;
+    gap: 16px;
   }
 
   .intro-visual {
-    max-width: 340px;
+    max-width: 380px;
     width: 100%;
     margin: 0 auto;
   }
 
   .intro-title {
-    font-size: 23px;
+    font-size: 25px;
   }
 
   .intro-desc {
-    font-size: 13px;
+    font-size: 13.5px;
   }
 
   .intro-features {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 10px;
   }
 
   .intro-cta-row {
@@ -5477,6 +5537,7 @@ body.app-fullscreen .webtoon-view {
 
   .intro-cta-row .nav-btn-mobile {
     width: 100%;
+    height: 44px;
     justify-content: center;
   }
 }
@@ -5491,19 +5552,20 @@ body.app-fullscreen .webtoon-view {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
 }
 
 .intro-step-pill {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
-  padding: 9px 11px;
-  border-radius: 13px;
-  background: var(--primary-soft);
-  border: 1px solid var(--border-strong);
-  font-size: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.45;
   color: var(--ink);
@@ -5515,12 +5577,12 @@ body.app-fullscreen .webtoon-view {
 
 .intro-step-num {
   flex: 0 0 auto;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 999px;
   background: var(--primary);
   color: #FFFFFF;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 900;
   display: inline-flex;
   align-items: center;
@@ -5530,12 +5592,12 @@ body.app-fullscreen .webtoon-view {
 @media (max-width: 780px) {
   .intro-steps {
     grid-template-columns: 1fr;
-    gap: 6px;
+    gap: 8px;
   }
 
   .intro-step-pill {
-    padding: 8px 10px;
-    font-size: 12px;
+    padding: 10px 12px;
+    font-size: 12.5px;
   }
 }
 
@@ -5762,12 +5824,12 @@ body.app-fullscreen .webtoon-view {
   }
 
   .intro-screen {
-    padding: 6px;
+    padding: 0;
   }
 
   .intro-card {
-    padding: 13px 12px 12px;
-    border-radius: 16px;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    border-radius: 0;
     gap: 11px;
   }
 

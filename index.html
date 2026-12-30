@@ -888,7 +888,7 @@
   </div>
 </div>
 
-<!-- 12. First-Launch App Introduction / Welcome Screen -->
+<!-- 12. First-Launch Full-Screen App Introduction / Welcome Page -->
 <div class="intro-screen" id="appIntroScreen" role="dialog" aria-modal="true" aria-labelledby="introTitle">
   <div class="intro-card">
     <div class="intro-top">
@@ -899,55 +899,60 @@
           <span class="intro-brand-sub">11화 완결 · 100컷 · 오프라인 PWA 지원</span>
         </div>
       </div>
-      <button class="icon-btn compact" id="btnIntroClose" type="button" aria-label="소개 화면 닫고 만화 보기">✕ 바로 보기</button>
+      <div class="intro-top-actions">
+        <button class="icon-btn compact" id="btnIntroToggleFs" type="button" title="브라우저 전체화면 전환 (F)" aria-pressed="false">⛶ 전체화면</button>
+        <button class="icon-btn compact" id="btnIntroClose" type="button" aria-label="소개 화면 닫고 만화 보기">✕ 바로 보기</button>
+      </div>
     </div>
 
-    <div class="intro-hero">
-      <div class="intro-visual">
-        <img id="introCoverImg" src="cuts/001.webp" alt="오타 몬스터 우리말 학습만화 대표 장면" fetchpriority="high" decoding="async" onerror="this.onerror=null;this.src='og-image.jpg'">
-        <span class="intro-visual-badge">✨ 11가지 맞춤법 · 100컷 학습만화</span>
-      </div>
-      <div class="intro-copy">
-        <span class="intro-eyebrow">📖 초등 · 중등 우리말 맞춤법 학습 앱</span>
-        <h2 class="intro-title" id="introTitle">오타 몬스터를 물리치고<br>우리말 수호대가 되어 보세요!</h2>
-        <p class="intro-desc">
-          ‘낫다 vs 낳다’, ‘금세 vs 금새’, ‘어떻게 vs 어떡해’처럼 자주 헷갈리는 우리말 맞춤법과 띄어쓰기 11가지를 100컷 만화와 퀴즈·받아쓰기로 쉽고 재미있게 익힐 수 있어요.
-        </p>
-        <div class="intro-progress-row" id="introProgressRow" aria-live="polite"></div>
-        <div class="intro-cta-row">
-          <button class="nav-btn-mobile intro-cta-primary" id="btnIntroStart" type="button">▶ 만화 읽기 시작하기</button>
-          <button class="nav-btn-mobile mint" id="btnIntroFullscreen" type="button">⛶ 전체화면으로 시작</button>
-          <button class="nav-btn-mobile secondary" id="btnIntroBookcase" type="button">📚 11화 책장 · 오늘의 3문제</button>
+    <div class="intro-main">
+      <div class="intro-hero">
+        <div class="intro-visual">
+          <img id="introCoverImg" src="cuts/001.webp" alt="오타 몬스터 우리말 학습만화 대표 장면" fetchpriority="high" decoding="async" onerror="this.onerror=null;this.src='og-image.jpg'">
+          <span class="intro-visual-badge">✨ 11가지 맞춤법 · 100컷 학습만화</span>
+        </div>
+        <div class="intro-copy">
+          <span class="intro-eyebrow">📖 초등 · 중등 우리말 맞춤법 학습 앱</span>
+          <h2 class="intro-title" id="introTitle">오타 몬스터를 물리치고<br>우리말 수호대가 되어 보세요!</h2>
+          <p class="intro-desc">
+            ‘낫다 vs 낳다’, ‘금세 vs 금새’, ‘어떻게 vs 어떡해’처럼 자주 헷갈리는 우리말 맞춤법과 띄어쓰기 11가지를 100컷 만화와 퀴즈·받아쓰기로 쉽고 재미있게 익힐 수 있어요.
+          </p>
+          <div class="intro-progress-row" id="introProgressRow" aria-live="polite"></div>
+          <div class="intro-cta-row">
+            <button class="nav-btn-mobile intro-cta-primary" id="btnIntroStart" type="button">▶ 만화 읽기 시작하기</button>
+            <button class="nav-btn-mobile mint" id="btnIntroFullscreen" type="button">⛶ 전체화면으로 시작</button>
+            <button class="nav-btn-mobile secondary" id="btnIntroBookcase" type="button">📚 11화 책장 · 오늘의 3문제</button>
+          </div>
         </div>
       </div>
-    </div>
 
-    <ol class="intro-steps" aria-label="3단계 학습 방법 안내">
-      <li class="intro-step-pill"><span class="intro-step-num">1</span><span><strong>만화 읽기</strong> · 100컷을 슬라이드·웹툰·전체화면으로 감상</span></li>
-      <li class="intro-step-pill"><span class="intro-step-num">2</span><span><strong>비법·카드</strong> · 1줄 비법과 음성 듣기·암기 카드로 복습</span></li>
-      <li class="intro-step-pill"><span class="intro-step-num">3</span><span><strong>퀴즈·임명장</strong> · 정화 퀴즈·받아쓰기 풀고 임명장 받기</span></li>
-    </ol>
+      <ol class="intro-steps" aria-label="3단계 학습 방법 안내">
+        <li class="intro-step-pill"><span class="intro-step-num">1</span><span><strong>만화 읽기</strong> · 100컷을 슬라이드·웹툰·전체화면으로 감상</span></li>
+        <li class="intro-step-pill"><span class="intro-step-num">2</span><span><strong>비법·카드</strong> · 1줄 비법과 음성 듣기·암기 카드로 복습</span></li>
+        <li class="intro-step-pill"><span class="intro-step-num">3</span><span><strong>퀴즈·임명장</strong> · 정화 퀴즈·받아쓰기 풀고 임명장 받기</span></li>
+      </ol>
 
-    <div class="intro-features" aria-label="앱 주요 기능 소개">
-      <div class="intro-feat-card">
-        <span class="intro-feat-icon" aria-hidden="true">📖</span>
-        <div class="intro-feat-title">편안한 만화 뷰어</div>
-        <div class="intro-feat-desc">슬라이드·양면(2컷)·웹툰·전체화면과 라이트·세피아·다크 눈 보호 테마</div>
-      </div>
-      <div class="intro-feat-card">
-        <span class="intro-feat-icon" aria-hidden="true">💡</span>
-        <div class="intro-feat-title">11화 비법 &amp; 암기 카드</div>
-        <div class="intro-feat-desc">1줄 핵심 규칙, O/X 비교 예문 우리말 음성 듣기(TTS), 스와이프 암기 카드</div>
-      </div>
-      <div class="intro-feat-card">
-        <span class="intro-feat-icon" aria-hidden="true">⚡</span>
-        <div class="intro-feat-title">정화 퀴즈 &amp; 받아쓰기</div>
-        <div class="intro-feat-desc">객관식 33문항·마법 연필 받아쓰기 22문항·오늘의 3문제·오답 집중 복습</div>
-      </div>
-      <div class="intro-feat-card">
-        <span class="intro-feat-icon" aria-hidden="true">🏫</span>
-        <div class="intro-feat-title">교실 수업 &amp; 임명장</div>
-        <div class="intro-feat-desc">판서·말풍선 가림막·조명·학급 점수판·A4 학습지·말끝 수호대 임명장</div>
+      <div class="intro-features" aria-label="앱 주요 기능 소개">
+        <div class="intro-feat-card">
+          <span class="intro-feat-icon" aria-hidden="true">📖</span>
+          <div class="intro-feat-title">편안한 만화 뷰어</div>
+          <div class="intro-feat-desc">슬라이드·양면(2컷)·웹툰·전체화면과 라이트·세피아·다크 눈 보호 테마</div>
+        </div>
+        <div class="intro-feat-card">
+          <span class="intro-feat-icon" aria-hidden="true">💡</span>
+          <div class="intro-feat-title">11화 비법 &amp; 암기 카드</div>
+          <div class="intro-feat-desc">1줄 핵심 규칙, O/X 비교 예문 우리말 음성 듣기(TTS), 스와이프 암기 카드</div>
+        </div>
+        <div class="intro-feat-card">
+          <span class="intro-feat-icon" aria-hidden="true">⚡</span>
+          <div class="intro-feat-title">정화 퀴즈 &amp; 받아쓰기</div>
+          <div class="intro-feat-desc">객관식 33문항·마법 연필 받아쓰기 22문항·오늘의 3문제·오답 집중 복습</div>
+        </div>
+        <div class="intro-feat-card">
+          <span class="intro-feat-icon" aria-hidden="true">🏫</span>
+          <div class="intro-feat-title">교실 수업 &amp; 임명장</div>
+          <div class="intro-feat-desc">판서·말풍선 가림막·조명·학급 점수판·A4 학습지·말끝 수호대 임명장</div>
+        </div>
       </div>
     </div>
 

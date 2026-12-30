@@ -141,6 +141,8 @@ test("접근성 검사: 모든 img alt, button type, input 접근성 라벨, ski
 test("핵심 UI 요소 마크업 및 CI 워크플로우 존재 확인 (3단계 안내, 정렬/카운트, 학생 전환, 판서 지우개·직선, 접근성·CI)", () => {
   for (const marker of [
     'class="intro-steps"',
+    'class="intro-main"',
+    'id="btnIntroToggleFs"',
     'id="btnIntroSwitchStudent"',
     'id="menuSwitchStudent"',
     'id="btnSwitchStudentReset"',
@@ -155,6 +157,7 @@ test("핵심 UI 요소 마크업 및 CI 워크플로우 존재 확인 (3단계 �
   ]) {
     assert.ok(indexHtml.includes(marker), `필수 마크업 누락: ${marker}`);
   }
+  assert.ok(stylesCss.includes("body.intro-open .fullscreen-hud") && stylesCss.includes("width: 100vw;\n  height: 100vh;\n  height: 100dvh;"), "소개 페이지 전체화면 CSS 규칙 누락");
   for (const fnMarker of [
     "shuffleQuizQuestion",
     "btnQuizTipJump",

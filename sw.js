@@ -4,7 +4,7 @@
  *    이미 저장된 컷은 즉시 캐시에서 열어 저속 교실 Wi-Fi에서도 빠르게 표시한다(Cache-First).
  * 같은 주소(github.io)의 다른 앱과 캐시 저장소를 함께 쓰므로 반드시 이 앱의 캐시만 정리한다. */
 const SHELL_PREFIX = "ota-monster-shell-v";
-const SHELL_CACHE = SHELL_PREFIX + "13";
+const SHELL_CACHE = SHELL_PREFIX + "14";
 const MEDIA_CACHE = "ota-monster-cuts-v1";
 const SHELL_ASSETS = [
   "./",
