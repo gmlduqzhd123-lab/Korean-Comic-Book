@@ -5098,15 +5098,29 @@ mark.search-hl {
    ========================================================================== */
 .fullscreen-hud {
   position: fixed;
-  top: 12px;
+  top: 10px;
+  left: 12px;
   right: 12px;
   z-index: 62;
   display: none;
   align-items: center;
-  gap: 5px;
-  padding: 5px 6px 5px 12px;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+body.app-fullscreen:not(.immersive) .fullscreen-hud {
+  display: flex;
+  animation: popIn 0.16s ease-out;
+}
+
+.fs-title-pill,
+.fs-controls-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.84);
+  background: rgba(15, 23, 42, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.18);
   color: #FFFFFF;
   box-shadow: 0 10px 28px rgba(2, 6, 23, 0.35);
@@ -5114,9 +5128,55 @@ mark.search-hl {
   -webkit-backdrop-filter: blur(10px);
 }
 
-body.app-fullscreen:not(.immersive) .fullscreen-hud {
-  display: inline-flex;
-  animation: popIn 0.16s ease-out;
+.fs-title-pill {
+  min-width: 0;
+  max-width: min(64vw, 680px);
+  gap: 8px;
+  padding: 5px 14px 5px 6px;
+}
+
+.fs-ep-badge {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.fs-ep-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 400;
+  color: #FFFFFF;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.fs-cut-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #CBD5E1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+body.ui-font-large .fs-ep-title {
+  font-size: 18px;
+}
+
+.fs-controls-pill {
+  flex: 0 0 auto;
+  gap: 5px;
+  padding: 5px 6px 5px 12px;
 }
 
 .fs-hud-label {
@@ -5189,6 +5249,10 @@ body.app-fullscreen .slide-view {
 }
 
 body.app-fullscreen .canvas-area {
+  padding: 56px 12px 10px;
+}
+
+body.app-fullscreen.immersive .canvas-area {
   padding: 8px 12px;
 }
 
@@ -5199,7 +5263,13 @@ body.app-fullscreen .img-frame {
 }
 
 body.app-fullscreen .webtoon-view {
-  padding-top: 56px;
+  padding-top: 58px;
+}
+
+@media (max-width: 860px) {
+  .fs-cut-title {
+    display: none;
+  }
 }
 
 @media (max-width: 760px) {
@@ -5208,18 +5278,56 @@ body.app-fullscreen .webtoon-view {
   }
 
   body.app-fullscreen .canvas-area {
+    padding: 50px 0 4px;
+  }
+
+  body.app-fullscreen.immersive .canvas-area {
     padding: 0;
   }
 
   .fullscreen-hud {
     top: 8px;
+    left: 8px;
     right: 8px;
-    padding: 4px 5px 4px 10px;
+    gap: 6px;
+  }
+
+  .fs-title-pill {
+    padding: 4px 10px 4px 5px;
+    gap: 6px;
+    max-width: 58vw;
+  }
+
+  .fs-ep-badge {
+    padding: 2px 7px;
+    font-size: 11px;
+  }
+
+  .fs-ep-title {
+    font-size: 13.5px;
+  }
+
+  .fs-controls-pill {
+    padding: 4px 5px 4px 9px;
     gap: 4px;
   }
 
   .fs-hud-label {
     font-size: 11px;
+  }
+}
+
+@media (max-width: 520px) {
+  .fs-hud-label {
+    display: none;
+  }
+
+  .fs-controls-pill {
+    padding: 4px 5px;
+  }
+
+  .fs-title-pill {
+    max-width: calc(100vw - 156px);
   }
 }
 
@@ -6088,12 +6196,19 @@ body.ui-font-large .flash-rule {
 <div class="immersive-progress-rail" id="immersiveProgressRail" aria-hidden="true">
   <div class="immersive-progress-fill" id="immersiveProgressFill"></div>
 </div>
-<div class="fullscreen-hud" id="fullscreenHud" aria-label="전체화면 컨트롤">
-  <span class="fs-hud-label" id="fsHudLabel">1화 · 001 / 100</span>
-  <button class="fs-hud-btn" id="btnFsPrev" type="button" title="이전 컷 (←)" aria-label="이전 컷">←</button>
-  <button class="fs-hud-btn" id="btnFsNext" type="button" title="다음 컷 (→)" aria-label="다음 컷">→</button>
-  <button class="fs-hud-btn fs-hud-spread" id="btnFsSpread" type="button" title="양면 펼침 보기 (S)" aria-pressed="false">양면</button>
-  <button class="fs-hud-btn fs-hud-exit" id="btnFsExit" type="button" title="전체화면 종료 (Esc / F)">✕ 종료</button>
+<div class="fullscreen-hud" id="fullscreenHud" aria-label="전체화면 화 제목 및 컨트롤">
+  <div class="fs-title-pill" id="fsTitlePill">
+    <span class="fs-ep-badge" id="fsEpBadge">1화</span>
+    <span class="fs-ep-title" id="fsEpTitle">낫다 vs 낳다</span>
+    <span class="fs-cut-title" id="fsCutTitle">· 편지 쓰기</span>
+  </div>
+  <div class="fs-controls-pill">
+    <span class="fs-hud-label" id="fsHudLabel">001 / 100</span>
+    <button class="fs-hud-btn" id="btnFsPrev" type="button" title="이전 컷 (←)" aria-label="이전 컷">←</button>
+    <button class="fs-hud-btn" id="btnFsNext" type="button" title="다음 컷 (→)" aria-label="다음 컷">→</button>
+    <button class="fs-hud-btn fs-hud-spread" id="btnFsSpread" type="button" title="양면 펼침 보기 (S)" aria-pressed="false">양면</button>
+    <button class="fs-hud-btn fs-hud-exit" id="btnFsExit" type="button" title="전체화면 종료 (Esc / F)">✕ 종료</button>
+  </div>
 </div>
 <div class="app" id="app">
   <div class="progress-rail" title="전체 읽기 진행률" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressRail">
@@ -8083,6 +8198,10 @@ const el = {
   btnImmersiveExit: document.getElementById("btnImmersiveExit"),
   immersiveProgressFill: document.getElementById("immersiveProgressFill"),
   fullscreenHud: document.getElementById("fullscreenHud"),
+  fsTitlePill: document.getElementById("fsTitlePill"),
+  fsEpBadge: document.getElementById("fsEpBadge"),
+  fsEpTitle: document.getElementById("fsEpTitle"),
+  fsCutTitle: document.getElementById("fsCutTitle"),
   fsHudLabel: document.getElementById("fsHudLabel"),
   btnFsPrev: document.getElementById("btnFsPrev"),
   btnFsNext: document.getElementById("btnFsNext"),
@@ -9261,6 +9380,7 @@ function cycleHideMode() {
   populateEpSelect();
   el.epSelect.value = String(getCutByNum(state.currentNum).ep);
   updateMaskingUI();
+  updateFullscreenUI();
   renderSidebar();
   if (state.mode === "webtoon") applyWebtoonMasking();
   const msgs = [
@@ -11269,17 +11389,47 @@ function updateFullscreenUI() {
       ? '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>'
       : '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>';
   }
-  if (el.fsHudLabel) {
-    const cut = getCutByNum(state.currentNum);
-    const ep = getEpById(cut.ep);
+  const cut = getCutByNum(state.currentNum);
+  const rightCut = (isSpreadActive() && state.spreadRightCutNum) ? getCutByNum(state.spreadRightCutNum) : null;
+  const ep = getEpById(cut.ep);
+  const hideTopic = state.hideMode === 2;
+  const hideCutTitle = state.hideMode >= 1;
+
+  if (el.fsEpBadge && el.fsEpTitle) {
     if (state.homeOpen) {
-      el.fsHudLabel.textContent = "표지 · 11화 책장";
-    } else if (state.mode === "webtoon") {
-      el.fsHudLabel.textContent = `웹툰 · ${ep.label} ${pad3(state.currentNum)}컷`;
-    } else if (isSpreadActive() && state.spreadRightCutNum) {
-      el.fsHudLabel.textContent = `${ep.label} · ${pad3(state.currentNum)}~${pad3(state.spreadRightCutNum)} / ${TOTAL_CUTS}`;
+      el.fsEpBadge.textContent = "홈";
+      el.fsEpTitle.textContent = "표지 · 11화 책장";
+      if (el.fsCutTitle) {
+        el.fsCutTitle.textContent = "";
+        el.fsCutTitle.style.display = "none";
+      }
+      if (el.fsTitlePill) el.fsTitlePill.title = "표지 · 11화 책장";
     } else {
-      el.fsHudLabel.textContent = `${ep.label} · ${pad3(state.currentNum)} / ${TOTAL_CUTS}`;
+      el.fsEpBadge.textContent = ep.label;
+      const topicText = hideTopic ? "🔒 주제 숨김" : ep.topic;
+      el.fsEpTitle.textContent = topicText;
+      const cutTitleStr = hideCutTitle
+        ? ""
+        : (rightCut ? `· ${cut.title} / ${rightCut.title}` : `· ${cut.title}`);
+      if (el.fsCutTitle) {
+        el.fsCutTitle.textContent = cutTitleStr;
+        el.fsCutTitle.style.display = cutTitleStr ? "" : "none";
+      }
+      if (el.fsTitlePill) {
+        el.fsTitlePill.title = `${ep.label} · ${topicText}${cutTitleStr ? ` ${cutTitleStr}` : ""}`;
+      }
+    }
+  }
+
+  if (el.fsHudLabel) {
+    if (state.homeOpen) {
+      el.fsHudLabel.textContent = `${state.readSet.size} / ${TOTAL_CUTS}컷`;
+    } else if (state.mode === "webtoon") {
+      el.fsHudLabel.textContent = `웹툰 · ${pad3(state.currentNum)} / ${TOTAL_CUTS}`;
+    } else if (rightCut) {
+      el.fsHudLabel.textContent = `${pad3(state.currentNum)}~${pad3(rightCut.num)} / ${TOTAL_CUTS}`;
+    } else {
+      el.fsHudLabel.textContent = `${pad3(state.currentNum)} / ${TOTAL_CUTS}`;
     }
   }
   const showSlideCtrls = state.mode === "slide" && !state.homeOpen;

@@ -416,6 +416,10 @@ const el = {
   btnImmersiveExit: document.getElementById("btnImmersiveExit"),
   immersiveProgressFill: document.getElementById("immersiveProgressFill"),
   fullscreenHud: document.getElementById("fullscreenHud"),
+  fsTitlePill: document.getElementById("fsTitlePill"),
+  fsEpBadge: document.getElementById("fsEpBadge"),
+  fsEpTitle: document.getElementById("fsEpTitle"),
+  fsCutTitle: document.getElementById("fsCutTitle"),
   fsHudLabel: document.getElementById("fsHudLabel"),
   btnFsPrev: document.getElementById("btnFsPrev"),
   btnFsNext: document.getElementById("btnFsNext"),
@@ -1594,6 +1598,7 @@ function cycleHideMode() {
   populateEpSelect();
   el.epSelect.value = String(getCutByNum(state.currentNum).ep);
   updateMaskingUI();
+  updateFullscreenUI();
   renderSidebar();
   if (state.mode === "webtoon") applyWebtoonMasking();
   const msgs = [
@@ -3602,17 +3607,47 @@ function updateFullscreenUI() {
       ? '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>'
       : '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>';
   }
-  if (el.fsHudLabel) {
-    const cut = getCutByNum(state.currentNum);
-    const ep = getEpById(cut.ep);
+  const cut = getCutByNum(state.currentNum);
+  const rightCut = (isSpreadActive() && state.spreadRightCutNum) ? getCutByNum(state.spreadRightCutNum) : null;
+  const ep = getEpById(cut.ep);
+  const hideTopic = state.hideMode === 2;
+  const hideCutTitle = state.hideMode >= 1;
+
+  if (el.fsEpBadge && el.fsEpTitle) {
     if (state.homeOpen) {
-      el.fsHudLabel.textContent = "표지 · 11화 책장";
-    } else if (state.mode === "webtoon") {
-      el.fsHudLabel.textContent = `웹툰 · ${ep.label} ${pad3(state.currentNum)}컷`;
-    } else if (isSpreadActive() && state.spreadRightCutNum) {
-      el.fsHudLabel.textContent = `${ep.label} · ${pad3(state.currentNum)}~${pad3(state.spreadRightCutNum)} / ${TOTAL_CUTS}`;
+      el.fsEpBadge.textContent = "홈";
+      el.fsEpTitle.textContent = "표지 · 11화 책장";
+      if (el.fsCutTitle) {
+        el.fsCutTitle.textContent = "";
+        el.fsCutTitle.style.display = "none";
+      }
+      if (el.fsTitlePill) el.fsTitlePill.title = "표지 · 11화 책장";
     } else {
-      el.fsHudLabel.textContent = `${ep.label} · ${pad3(state.currentNum)} / ${TOTAL_CUTS}`;
+      el.fsEpBadge.textContent = ep.label;
+      const topicText = hideTopic ? "🔒 주제 숨김" : ep.topic;
+      el.fsEpTitle.textContent = topicText;
+      const cutTitleStr = hideCutTitle
+        ? ""
+        : (rightCut ? `· ${cut.title} / ${rightCut.title}` : `· ${cut.title}`);
+      if (el.fsCutTitle) {
+        el.fsCutTitle.textContent = cutTitleStr;
+        el.fsCutTitle.style.display = cutTitleStr ? "" : "none";
+      }
+      if (el.fsTitlePill) {
+        el.fsTitlePill.title = `${ep.label} · ${topicText}${cutTitleStr ? ` ${cutTitleStr}` : ""}`;
+      }
+    }
+  }
+
+  if (el.fsHudLabel) {
+    if (state.homeOpen) {
+      el.fsHudLabel.textContent = `${state.readSet.size} / ${TOTAL_CUTS}컷`;
+    } else if (state.mode === "webtoon") {
+      el.fsHudLabel.textContent = `웹툰 · ${pad3(state.currentNum)} / ${TOTAL_CUTS}`;
+    } else if (rightCut) {
+      el.fsHudLabel.textContent = `${pad3(state.currentNum)}~${pad3(rightCut.num)} / ${TOTAL_CUTS}`;
+    } else {
+      el.fsHudLabel.textContent = `${pad3(state.currentNum)} / ${TOTAL_CUTS}`;
     }
   }
   const showSlideCtrls = state.mode === "slide" && !state.homeOpen;

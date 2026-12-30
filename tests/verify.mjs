@@ -140,6 +140,9 @@ test("접근성 검사: 모든 img alt, button type, input 접근성 라벨, ski
 
 test("핵심 UI 요소 마크업 및 CI 워크플로우 존재 확인 (3단계 안내, 정렬/카운트, 학생 전환, 판서 지우개·직선, 접근성·CI)", () => {
   for (const marker of [
+    'id="fsTitlePill"',
+    'id="fsEpBadge"',
+    'id="fsEpTitle"',
     'class="intro-steps"',
     'class="intro-main"',
     'id="btnIntroToggleFs"',

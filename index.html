@@ -38,12 +38,19 @@
 <div class="immersive-progress-rail" id="immersiveProgressRail" aria-hidden="true">
   <div class="immersive-progress-fill" id="immersiveProgressFill"></div>
 </div>
-<div class="fullscreen-hud" id="fullscreenHud" aria-label="전체화면 컨트롤">
-  <span class="fs-hud-label" id="fsHudLabel">1화 · 001 / 100</span>
-  <button class="fs-hud-btn" id="btnFsPrev" type="button" title="이전 컷 (←)" aria-label="이전 컷">←</button>
-  <button class="fs-hud-btn" id="btnFsNext" type="button" title="다음 컷 (→)" aria-label="다음 컷">→</button>
-  <button class="fs-hud-btn fs-hud-spread" id="btnFsSpread" type="button" title="양면 펼침 보기 (S)" aria-pressed="false">양면</button>
-  <button class="fs-hud-btn fs-hud-exit" id="btnFsExit" type="button" title="전체화면 종료 (Esc / F)">✕ 종료</button>
+<div class="fullscreen-hud" id="fullscreenHud" aria-label="전체화면 화 제목 및 컨트롤">
+  <div class="fs-title-pill" id="fsTitlePill">
+    <span class="fs-ep-badge" id="fsEpBadge">1화</span>
+    <span class="fs-ep-title" id="fsEpTitle">낫다 vs 낳다</span>
+    <span class="fs-cut-title" id="fsCutTitle">· 편지 쓰기</span>
+  </div>
+  <div class="fs-controls-pill">
+    <span class="fs-hud-label" id="fsHudLabel">001 / 100</span>
+    <button class="fs-hud-btn" id="btnFsPrev" type="button" title="이전 컷 (←)" aria-label="이전 컷">←</button>
+    <button class="fs-hud-btn" id="btnFsNext" type="button" title="다음 컷 (→)" aria-label="다음 컷">→</button>
+    <button class="fs-hud-btn fs-hud-spread" id="btnFsSpread" type="button" title="양면 펼침 보기 (S)" aria-pressed="false">양면</button>
+    <button class="fs-hud-btn fs-hud-exit" id="btnFsExit" type="button" title="전체화면 종료 (Esc / F)">✕ 종료</button>
+  </div>
 </div>
 <div class="app" id="app">
   <div class="progress-rail" title="전체 읽기 진행률" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressRail">

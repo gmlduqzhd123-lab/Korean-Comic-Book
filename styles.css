@@ -5073,15 +5073,29 @@ mark.search-hl {
    ========================================================================== */
 .fullscreen-hud {
   position: fixed;
-  top: 12px;
+  top: 10px;
+  left: 12px;
   right: 12px;
   z-index: 62;
   display: none;
   align-items: center;
-  gap: 5px;
-  padding: 5px 6px 5px 12px;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+body.app-fullscreen:not(.immersive) .fullscreen-hud {
+  display: flex;
+  animation: popIn 0.16s ease-out;
+}
+
+.fs-title-pill,
+.fs-controls-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.84);
+  background: rgba(15, 23, 42, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.18);
   color: #FFFFFF;
   box-shadow: 0 10px 28px rgba(2, 6, 23, 0.35);
@@ -5089,9 +5103,55 @@ mark.search-hl {
   -webkit-backdrop-filter: blur(10px);
 }
 
-body.app-fullscreen:not(.immersive) .fullscreen-hud {
-  display: inline-flex;
-  animation: popIn 0.16s ease-out;
+.fs-title-pill {
+  min-width: 0;
+  max-width: min(64vw, 680px);
+  gap: 8px;
+  padding: 5px 14px 5px 6px;
+}
+
+.fs-ep-badge {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.fs-ep-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 400;
+  color: #FFFFFF;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.fs-cut-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #CBD5E1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+body.ui-font-large .fs-ep-title {
+  font-size: 18px;
+}
+
+.fs-controls-pill {
+  flex: 0 0 auto;
+  gap: 5px;
+  padding: 5px 6px 5px 12px;
 }
 
 .fs-hud-label {
@@ -5164,6 +5224,10 @@ body.app-fullscreen .slide-view {
 }
 
 body.app-fullscreen .canvas-area {
+  padding: 56px 12px 10px;
+}
+
+body.app-fullscreen.immersive .canvas-area {
   padding: 8px 12px;
 }
 
@@ -5174,7 +5238,13 @@ body.app-fullscreen .img-frame {
 }
 
 body.app-fullscreen .webtoon-view {
-  padding-top: 56px;
+  padding-top: 58px;
+}
+
+@media (max-width: 860px) {
+  .fs-cut-title {
+    display: none;
+  }
 }
 
 @media (max-width: 760px) {
@@ -5183,18 +5253,56 @@ body.app-fullscreen .webtoon-view {
   }
 
   body.app-fullscreen .canvas-area {
+    padding: 50px 0 4px;
+  }
+
+  body.app-fullscreen.immersive .canvas-area {
     padding: 0;
   }
 
   .fullscreen-hud {
     top: 8px;
+    left: 8px;
     right: 8px;
-    padding: 4px 5px 4px 10px;
+    gap: 6px;
+  }
+
+  .fs-title-pill {
+    padding: 4px 10px 4px 5px;
+    gap: 6px;
+    max-width: 58vw;
+  }
+
+  .fs-ep-badge {
+    padding: 2px 7px;
+    font-size: 11px;
+  }
+
+  .fs-ep-title {
+    font-size: 13.5px;
+  }
+
+  .fs-controls-pill {
+    padding: 4px 5px 4px 9px;
     gap: 4px;
   }
 
   .fs-hud-label {
     font-size: 11px;
+  }
+}
+
+@media (max-width: 520px) {
+  .fs-hud-label {
+    display: none;
+  }
+
+  .fs-controls-pill {
+    padding: 4px 5px;
+  }
+
+  .fs-title-pill {
+    max-width: calc(100vw - 156px);
   }
 }
 
