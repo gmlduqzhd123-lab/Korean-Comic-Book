@@ -21,6 +21,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563EB'/%3E%3Cstop offset='100%25' stop-color='%230EA5E9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='43' font-family='sans-serif' font-size='34' font-weight='900' fill='white' text-anchor='middle'%3E%EC%98%A4%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fastly.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -921,9 +922,24 @@
         <div class="intro-copy">
           <span class="intro-eyebrow">📖 초등 · 중등 우리말 맞춤법 학습 앱</span>
           <h2 class="intro-title" id="introTitle">오타 몬스터를 물리치고<br>우리말 수호대가 되어 보세요!</h2>
-          <p class="intro-desc">
-            ‘낫다 vs 낳다’, ‘금세 vs 금새’, ‘어떻게 vs 어떡해’처럼 자주 헷갈리는 우리말 맞춤법과 띄어쓰기 11가지를 100컷 만화와 퀴즈·받아쓰기로 쉽고 재미있게 익힐 수 있어요.
-          </p>
+          <div class="intro-stats" aria-label="앱 핵심 구성 수치">
+            <div class="intro-stat-card">
+              <div class="intro-stat-val is-primary">11화</div>
+              <div class="intro-stat-lbl">핵심 맞춤법</div>
+            </div>
+            <div class="intro-stat-card">
+              <div class="intro-stat-val is-primary">100컷</div>
+              <div class="intro-stat-lbl">컬러 학습만화</div>
+            </div>
+            <div class="intro-stat-card">
+              <div class="intro-stat-val is-mint">55문항</div>
+              <div class="intro-stat-lbl">퀴즈 · 받아쓰기</div>
+            </div>
+            <div class="intro-stat-card">
+              <div class="intro-stat-val is-accent">교실용</div>
+              <div class="intro-stat-lbl">판서 · A4 · 임명장</div>
+            </div>
+          </div>
           <div class="intro-progress-row" id="introProgressRow" aria-live="polite"></div>
           <div class="intro-cta-row">
             <button class="nav-btn-mobile intro-cta-primary" id="btnIntroStart" type="button">▶ 만화 읽기 시작하기</button>
@@ -933,33 +949,75 @@
         </div>
       </div>
 
-      <ol class="intro-steps" aria-label="3단계 학습 방법 안내">
-        <li class="intro-step-pill"><span class="intro-step-num">1</span><span><strong>만화 읽기</strong> · 100컷을 슬라이드·웹툰·전체화면으로 감상</span></li>
-        <li class="intro-step-pill"><span class="intro-step-num">2</span><span><strong>비법·카드</strong> · 1줄 비법과 음성 듣기·암기 카드로 복습</span></li>
-        <li class="intro-step-pill"><span class="intro-step-num">3</span><span><strong>퀴즈·임명장</strong> · 정화 퀴즈·받아쓰기 풀고 임명장 받기</span></li>
-      </ol>
+      <div class="intro-flow-wrap">
+        <ol class="intro-steps" aria-label="3단계 학습 흐름도">
+          <li class="intro-step-pill intro-flow-card">
+            <div class="intro-flow-head">
+              <span class="intro-flow-title-wrap">
+                <span class="intro-step-num">1</span>
+                <span class="intro-flow-title">만화 감상</span>
+              </span>
+              <svg class="intro-flow-icon" viewBox="0 0 48 28" aria-hidden="true">
+                <rect x="1" y="2" width="21" height="24" rx="4" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="1.8"/>
+                <rect x="26" y="2" width="21" height="24" rx="4" fill="var(--surface-soft)" stroke="var(--border-strong)" stroke-width="1.8"/>
+                <line x1="6" y1="10" x2="17" y2="10" stroke="var(--primary)" stroke-width="2" stroke-linecap="round"/>
+                <line x1="6" y1="16" x2="14" y2="16" stroke="var(--primary)" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="intro-flow-chips">
+              <span class="intro-flow-chip">슬라이드</span>
+              <span class="intro-flow-chip">양면 2컷</span>
+              <span class="intro-flow-chip">웹툰</span>
+              <span class="intro-flow-chip">눈보호 테마</span>
+            </div>
+          </li>
 
-      <div class="intro-features" aria-label="앱 주요 기능 소개">
-        <div class="intro-feat-card">
-          <span class="intro-feat-icon" aria-hidden="true">📖</span>
-          <div class="intro-feat-title">편안한 만화 뷰어</div>
-          <div class="intro-feat-desc">슬라이드·양면(2컷)·웹툰·전체화면과 라이트·세피아·다크 눈 보호 테마</div>
-        </div>
-        <div class="intro-feat-card">
-          <span class="intro-feat-icon" aria-hidden="true">💡</span>
-          <div class="intro-feat-title">11화 비법 &amp; 암기 카드</div>
-          <div class="intro-feat-desc">1줄 핵심 규칙, O/X 비교 예문 우리말 음성 듣기(TTS), 스와이프 암기 카드</div>
-        </div>
-        <div class="intro-feat-card">
-          <span class="intro-feat-icon" aria-hidden="true">⚡</span>
-          <div class="intro-feat-title">정화 퀴즈 &amp; 받아쓰기</div>
-          <div class="intro-feat-desc">객관식 33문항·마법 연필 받아쓰기 22문항·오늘의 3문제·오답 집중 복습</div>
-        </div>
-        <div class="intro-feat-card">
-          <span class="intro-feat-icon" aria-hidden="true">🏫</span>
-          <div class="intro-feat-title">교실 수업 &amp; 임명장</div>
-          <div class="intro-feat-desc">판서·말풍선 가림막·조명·학급 점수판·A4 학습지·말끝 수호대 임명장</div>
-        </div>
+          <li class="intro-flow-arrow" aria-hidden="true">
+            <svg viewBox="0 0 36 24"><path d="M4 12 H28 M21 6 L29 12 L21 18" fill="none" stroke="var(--primary)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </li>
+
+          <li class="intro-step-pill intro-flow-card">
+            <div class="intro-flow-head">
+              <span class="intro-flow-title-wrap">
+                <span class="intro-step-num">2</span>
+                <span class="intro-flow-title">비법 · 암기 카드</span>
+              </span>
+              <svg class="intro-flow-icon" viewBox="0 0 48 28" aria-hidden="true">
+                <rect x="2" y="2" width="44" height="24" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/>
+                <circle cx="15" cy="14" r="5.5" fill="none" stroke="var(--mint)" stroke-width="2.2"/>
+                <path d="M29 9 L38 19 M38 9 L29 19" stroke="var(--rose)" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="intro-flow-chips">
+              <span class="intro-flow-chip">1줄 비법</span>
+              <span class="intro-flow-chip">🔊 음성 TTS</span>
+              <span class="intro-flow-chip">🃏 뒤집기 카드</span>
+            </div>
+          </li>
+
+          <li class="intro-flow-arrow" aria-hidden="true">
+            <svg viewBox="0 0 36 24"><path d="M4 12 H28 M21 6 L29 12 L21 18" fill="none" stroke="var(--mint)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </li>
+
+          <li class="intro-step-pill intro-flow-card">
+            <div class="intro-flow-head">
+              <span class="intro-flow-title-wrap">
+                <span class="intro-step-num is-mint">3</span>
+                <span class="intro-flow-title">퀴즈 · 임명장</span>
+              </span>
+              <svg class="intro-flow-icon" viewBox="0 0 48 28" aria-hidden="true">
+                <rect x="2" y="2" width="44" height="24" rx="5" fill="var(--mint-soft)" stroke="var(--mint)" stroke-width="1.8"/>
+                <path d="M16 14 L22 20 L33 9" fill="none" stroke="var(--mint)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="intro-flow-chips">
+              <span class="intro-flow-chip">정화 퀴즈</span>
+              <span class="intro-flow-chip">✏️ 받아쓰기</span>
+              <span class="intro-flow-chip">🏅 임명장</span>
+              <span class="intro-flow-chip">🏫 판서·A4</span>
+            </div>
+          </li>
+        </ol>
       </div>
     </div>
 

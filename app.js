@@ -3221,17 +3221,17 @@ async function downloadCertificatePng(readCount, clearedEps, todayStr) {
 
   // Kicker & Title
   ctx.fillStyle = "#B45309";
-  ctx.font = "800 20px 'Noto Sans KR', sans-serif";
+  ctx.font = "800 20px 'SUITE', 'Noto Sans KR', sans-serif";
   ctx.fillText("OTA MONSTER KOREAN GUARDIAN", 600, 218);
 
   ctx.fillStyle = "#1E3A8A";
-  ctx.font = "900 58px 'Jua', 'Noto Sans KR', sans-serif";
+  ctx.font = "700 56px 'Maplestory', 'Jua', 'SUITE', 'Noto Sans KR', sans-serif";
   ctx.fillText("말끝 수호대 공식 임명장", 600, 290);
 
   // Recipient Name
   const name = state.studentName.trim() || "우리말 지킴이";
   ctx.fillStyle = "#111827";
-  ctx.font = "900 38px 'Noto Sans KR', sans-serif";
+  ctx.font = "800 38px 'SUITE', 'Noto Sans KR', sans-serif";
   ctx.fillText(`수호대원: ${name}`, 600, 382);
 
   // Divider
@@ -3244,7 +3244,7 @@ async function downloadCertificatePng(readCount, clearedEps, todayStr) {
 
   // Body text
   ctx.fillStyle = "#374151";
-  ctx.font = "600 26px 'Noto Sans KR', sans-serif";
+  ctx.font = "600 26px 'SUITE', 'Noto Sans KR', sans-serif";
   ctx.fillText("위 대원은 「오타 몬스터 우리말 학습만화」를 성실히 읽고", 600, 480);
   ctx.fillText("바른 우리말 맞춤법과 띄어쓰기를 익혀, 오타 몬스터로부터", 600, 524);
   ctx.fillText("우리말을 지키는 말끝 수호대원으로 임명합니다.", 600, 568);
@@ -3263,12 +3263,12 @@ async function downloadCertificatePng(readCount, clearedEps, todayStr) {
   ctx.stroke();
 
   ctx.fillStyle = "#92400E";
-  ctx.font = "800 24px 'Noto Sans KR', sans-serif";
+  ctx.font = "800 24px 'SUITE', 'Noto Sans KR', sans-serif";
   ctx.fillText(`만화 읽음 ${readCount}/${TOTAL_CUTS}컷   ·   몬스터 정화 ${clearedEps}/${EPISODES.length}화`, 600, 651);
 
   // Footer seal text
   ctx.fillStyle = "#6B7280";
-  ctx.font = "700 22px 'Noto Sans KR', sans-serif";
+  ctx.font = "700 22px 'SUITE', 'Noto Sans KR', sans-serif";
   ctx.fillText(`${todayStr} · 말끝 수호대 본부 (말끄미 대장)`, 600, 738);
 
   // Official Red Seal Stamp (말끝 수호대장 印)
@@ -3285,10 +3285,10 @@ async function downloadCertificatePng(readCount, clearedEps, todayStr) {
   ctx.fillStyle = "#DC2626";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = "900 21px 'Jua', 'Noto Sans KR', sans-serif";
+  ctx.font = "700 21px 'Maplestory', 'Jua', 'SUITE', 'Noto Sans KR', sans-serif";
   ctx.fillText("말끝", 0, -25);
   ctx.fillText("수호대장", 0, 1);
-  ctx.font = "900 24px 'Noto Sans KR', serif";
+  ctx.font = "900 24px 'SUITE', 'Noto Sans KR', serif";
   ctx.fillText("印", 0, 29);
   ctx.restore();
 

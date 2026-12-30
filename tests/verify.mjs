@@ -145,6 +145,8 @@ test("핵심 UI 요소 마크업 및 CI 워크플로우 존재 확인 (3단계 �
     'id="fsEpTitle"',
     'class="intro-steps"',
     'class="intro-main"',
+    'class="intro-stats"',
+    'class="intro-flow-wrap"',
     'id="btnIntroToggleFs"',
     'id="btnIntroSwitchStudent"',
     'id="menuSwitchStudent"',
@@ -161,6 +163,7 @@ test("핵심 UI 요소 마크업 및 CI 워크플로우 존재 확인 (3단계 �
     assert.ok(indexHtml.includes(marker), `필수 마크업 누락: ${marker}`);
   }
   assert.ok(stylesCss.includes("body.intro-open .fullscreen-hud") && stylesCss.includes("width: 100vw;\n  height: 100vh;\n  height: 100dvh;"), "소개 페이지 전체화면 CSS 규칙 누락");
+  assert.ok(stylesCss.includes('font-family: "Maplestory"') && stylesCss.includes('font-family: "SUITE"') && stylesCss.includes("font-synthesis: none"), "메이플스토리+스위트 웹폰트 및 faux-bold 차단 규칙 누락");
   assert.ok(/el\.brandHome\.addEventListener\("click"[\s\S]{0,300}openIntroScreen\(\)/.test(appJs), "#brandHome 클릭 시 첫 소개 메인화면(openIntroScreen) 이동 연결 누락");
   for (const fnMarker of [
     "shuffleQuizQuestion",

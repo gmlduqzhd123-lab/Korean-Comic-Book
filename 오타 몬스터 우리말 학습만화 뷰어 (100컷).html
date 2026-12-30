@@ -19,6 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://gmlduqzhd123-lab.github.io/Korean-Comic-Book/og-image.jpg">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563EB'/%3E%3Cstop offset='100%25' stop-color='%230EA5E9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='43' font-family='sans-serif' font-size='34' font-weight='900' fill='white' text-anchor='middle'%3E%EC%98%A4%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fastly.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -26,6 +27,69 @@
 /* ==========================================================================
    오타 몬스터 우리말 학습만화 뷰어 (100컷) - Design System & Responsive Layout
    ========================================================================== */
+
+@font-face {
+  font-family: "Maplestory";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/MaplestoryOTFBold.woff") format("woff");
+}
+@font-face {
+  font-family: "Maplestory";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/MaplestoryOTFBold.woff") format("woff");
+}
+@font-face {
+  font-family: "SUITE";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/SUITE-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "SUITE";
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/SUITE-Medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "SUITE";
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/SUITE-SemiBold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "SUITE";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/SUITE-Bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "SUITE";
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/SUITE-ExtraBold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "SUITE";
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/SUITE-Heavy.woff2") format("woff2");
+}
+
+html, body {
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
 
 :root {
   --bg: #FBF7F0;
@@ -63,8 +127,8 @@
   --sidebar-w: 304px;
   --header-h: 58px;
   --wt-max-w: 780px;
-  --font-sans: "Noto Sans KR", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, -apple-system, sans-serif;
-  --font-display: "Jua", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+  --font-sans: "SUITE", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, -apple-system, sans-serif;
+  --font-display: "Maplestory", "Jua", "SUITE", "Noto Sans KR", sans-serif;
 }
 
 /* Warm Paper (Sepia) Theme for comfortable long reading */
@@ -5502,19 +5566,50 @@ body.intro-open .immersive-hud {
 .intro-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(30px, 3.3vw, 54px);
-  font-weight: 400;
-  line-height: 1.22;
+  font-size: clamp(30px, 3.2vw, 52px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.26;
   color: var(--ink);
 }
 
-.intro-desc {
-  margin: 0;
-  max-width: none;
-  font-size: clamp(14.5px, 1.25vw, 19px);
-  font-weight: 600;
-  line-height: 1.62;
+.intro-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 1vw, 14px);
+}
+
+.intro-stat-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 15px;
+  padding: clamp(10px, 1.3vh, 16px) clamp(10px, 1vw, 14px);
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.intro-stat-val {
+  font-family: var(--font-display);
+  font-size: clamp(19px, 1.7vw, 27px);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.intro-stat-val.is-primary { color: var(--primary); }
+.intro-stat-val.is-mint { color: var(--mint); }
+.intro-stat-val.is-accent { color: var(--accent); }
+
+.intro-stat-lbl {
+  font-size: clamp(11.5px, 0.9vw, 13.5px);
+  font-weight: 700;
   color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .intro-progress-row {
@@ -5531,14 +5626,14 @@ body.intro-open .immersive-hud {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .intro-cta-primary {
   height: clamp(46px, 5vh, 56px);
   padding: 0 clamp(22px, 2vw, 34px);
   font-size: clamp(15px, 1.2vw, 18px);
-  font-weight: 900;
+  font-weight: 800;
   box-shadow: 0 8px 20px rgba(37, 99, 235, 0.24);
 }
 
@@ -5546,42 +5641,6 @@ body.intro-open .immersive-hud {
   height: clamp(46px, 5vh, 56px);
   padding: 0 clamp(18px, 1.6vw, 26px);
   font-size: clamp(14px, 1.1vw, 16.5px);
-}
-
-.intro-features {
-  flex: 0 0 auto;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(10px, 1.1vw, 16px);
-}
-
-.intro-feat-card {
-  background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: 16px;
-  padding: clamp(14px, 1.8vh, 22px) clamp(15px, 1.4vw, 22px);
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  flex-direction: column;
-  gap: clamp(6px, 0.8vh, 10px);
-}
-
-.intro-feat-icon {
-  font-size: clamp(22px, 1.9vw, 28px);
-  line-height: 1;
-}
-
-.intro-feat-title {
-  font-size: clamp(14px, 1.1vw, 17px);
-  font-weight: 900;
-  color: var(--ink);
-}
-
-.intro-feat-desc {
-  font-size: clamp(12.5px, 0.95vw, 14.5px);
-  font-weight: 600;
-  color: var(--ink-muted);
-  line-height: 1.52;
 }
 
 .intro-footer {
@@ -5625,7 +5684,7 @@ body.intro-open .immersive-hud {
     gap: 22px;
   }
 
-  .intro-features {
+  .intro-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -5662,13 +5721,9 @@ body.intro-open .immersive-hud {
     font-size: 25px;
   }
 
-  .intro-desc {
-    font-size: 13.5px;
-  }
-
-  .intro-features {
+  .intro-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
   }
 
   .intro-cta-row {
@@ -5683,51 +5738,117 @@ body.intro-open .immersive-hud {
 }
 
 /* ==========================================================================
-   Phase 2: 3-Step Intro Guide, Grid Sort/Count, Quiz Hint, 2-Step Reset,
-            Privacy Disclosure, Reduced Motion & 320px Ultra-Narrow Mobile
+   Phase 2: 3-Step Visual Learning Flowchart, Grid Sort/Count, Quiz Hint,
+            2-Step Reset, Privacy Disclosure, Reduced Motion & 320px Mobile
    ========================================================================== */
+.intro-flow-wrap {
+  flex: 0 0 auto;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  padding: clamp(12px, 1.6vh, 18px) clamp(14px, 1.4vw, 20px);
+  box-shadow: var(--shadow-sm);
+}
+
 .intro-steps {
   list-style: none;
   flex: 0 0 auto;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(10px, 1.1vw, 16px);
+  grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr) 30px minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(8px, 0.9vw, 14px);
 }
 
 .intro-step-pill {
   display: flex;
-  align-items: center;
-  gap: 11px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(9px, 1.1vh, 13px);
   min-width: 0;
-  padding: clamp(11px, 1.3vh, 16px) clamp(14px, 1.3vw, 20px);
-  border-radius: 14px;
-  background: var(--surface);
+  padding: clamp(12px, 1.5vh, 18px) clamp(14px, 1.3vw, 18px);
+  border-radius: 15px;
+  background: var(--bg);
   border: 1.5px solid var(--border-strong);
-  box-shadow: var(--shadow-sm);
-  font-size: clamp(12.5px, 1vw, 15px);
+  font-size: clamp(12.5px, 1vw, 14.5px);
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.4;
   color: var(--ink);
 }
 
-.intro-step-pill > span:last-child {
+.intro-flow-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.intro-flow-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   min-width: 0;
+}
+
+.intro-flow-title {
+  font-family: var(--font-display);
+  font-size: clamp(15.5px, 1.25vw, 19.5px);
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.intro-flow-icon {
+  flex: 0 0 auto;
+  width: clamp(44px, 3.6vw, 54px);
+  height: auto;
+}
+
+.intro-flow-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.intro-flow-chip {
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: clamp(11.5px, 0.9vw, 13.5px);
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.intro-flow-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.intro-flow-arrow svg {
+  width: 28px;
+  height: 20px;
 }
 
 .intro-step-num {
   flex: 0 0 auto;
-  width: clamp(24px, 1.9vw, 30px);
-  height: clamp(24px, 1.9vw, 30px);
+  width: clamp(24px, 1.9vw, 28px);
+  height: clamp(24px, 1.9vw, 28px);
   border-radius: 999px;
   background: var(--primary);
   color: #FFFFFF;
-  font-size: clamp(12px, 0.95vw, 14px);
-  font-weight: 900;
+  font-size: clamp(12px, 0.95vw, 13.5px);
+  font-weight: 800;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.intro-step-num.is-mint {
+  background: var(--mint);
 }
 
 @media (max-width: 780px) {
@@ -5736,8 +5857,17 @@ body.intro-open .immersive-hud {
     gap: 8px;
   }
 
+  .intro-flow-wrap {
+    padding: 10px;
+    border-radius: 16px;
+  }
+
+  .intro-flow-arrow {
+    display: none;
+  }
+
   .intro-step-pill {
-    padding: 10px 12px;
+    padding: 11px 12px;
     font-size: 12.5px;
   }
 }
@@ -5982,8 +6112,14 @@ body.intro-open .immersive-hud {
     font-size: 20px;
   }
 
-  .intro-features {
-    grid-template-columns: 1fr;
+  .intro-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .intro-flow-chip {
+    padding: 3px 7px;
+    font-size: 11px;
   }
 
   .modal-overlay {
@@ -7085,9 +7221,24 @@ body.ui-font-large .flash-rule {
         <div class="intro-copy">
           <span class="intro-eyebrow">📖 초등 · 중등 우리말 맞춤법 학습 앱</span>
           <h2 class="intro-title" id="introTitle">오타 몬스터를 물리치고<br>우리말 수호대가 되어 보세요!</h2>
-          <p class="intro-desc">
-            ‘낫다 vs 낳다’, ‘금세 vs 금새’, ‘어떻게 vs 어떡해’처럼 자주 헷갈리는 우리말 맞춤법과 띄어쓰기 11가지를 100컷 만화와 퀴즈·받아쓰기로 쉽고 재미있게 익힐 수 있어요.
-          </p>
+          <div class="intro-stats" aria-label="앱 핵심 구성 수치">
+            <div class="intro-stat-card">
+              <div class="intro-stat-val is-primary">11화</div>
+              <div class="intro-stat-lbl">핵심 맞춤법</div>
+            </div>
+            <div class="intro-stat-card">
+              <div class="intro-stat-val is-primary">100컷</div>
+              <div class="intro-stat-lbl">컬러 학습만화</div>
+            </div>
+            <div class="intro-stat-card">
+              <div class="intro-stat-val is-mint">55문항</div>
+              <div class="intro-stat-lbl">퀴즈 · 받아쓰기</div>
+            </div>
+            <div class="intro-stat-card">
+              <div class="intro-stat-val is-accent">교실용</div>
+              <div class="intro-stat-lbl">판서 · A4 · 임명장</div>
+            </div>
+          </div>
           <div class="intro-progress-row" id="introProgressRow" aria-live="polite"></div>
           <div class="intro-cta-row">
             <button class="nav-btn-mobile intro-cta-primary" id="btnIntroStart" type="button">▶ 만화 읽기 시작하기</button>
@@ -7097,33 +7248,75 @@ body.ui-font-large .flash-rule {
         </div>
       </div>
 
-      <ol class="intro-steps" aria-label="3단계 학습 방법 안내">
-        <li class="intro-step-pill"><span class="intro-step-num">1</span><span><strong>만화 읽기</strong> · 100컷을 슬라이드·웹툰·전체화면으로 감상</span></li>
-        <li class="intro-step-pill"><span class="intro-step-num">2</span><span><strong>비법·카드</strong> · 1줄 비법과 음성 듣기·암기 카드로 복습</span></li>
-        <li class="intro-step-pill"><span class="intro-step-num">3</span><span><strong>퀴즈·임명장</strong> · 정화 퀴즈·받아쓰기 풀고 임명장 받기</span></li>
-      </ol>
+      <div class="intro-flow-wrap">
+        <ol class="intro-steps" aria-label="3단계 학습 흐름도">
+          <li class="intro-step-pill intro-flow-card">
+            <div class="intro-flow-head">
+              <span class="intro-flow-title-wrap">
+                <span class="intro-step-num">1</span>
+                <span class="intro-flow-title">만화 감상</span>
+              </span>
+              <svg class="intro-flow-icon" viewBox="0 0 48 28" aria-hidden="true">
+                <rect x="1" y="2" width="21" height="24" rx="4" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="1.8"/>
+                <rect x="26" y="2" width="21" height="24" rx="4" fill="var(--surface-soft)" stroke="var(--border-strong)" stroke-width="1.8"/>
+                <line x1="6" y1="10" x2="17" y2="10" stroke="var(--primary)" stroke-width="2" stroke-linecap="round"/>
+                <line x1="6" y1="16" x2="14" y2="16" stroke="var(--primary)" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="intro-flow-chips">
+              <span class="intro-flow-chip">슬라이드</span>
+              <span class="intro-flow-chip">양면 2컷</span>
+              <span class="intro-flow-chip">웹툰</span>
+              <span class="intro-flow-chip">눈보호 테마</span>
+            </div>
+          </li>
 
-      <div class="intro-features" aria-label="앱 주요 기능 소개">
-        <div class="intro-feat-card">
-          <span class="intro-feat-icon" aria-hidden="true">📖</span>
-          <div class="intro-feat-title">편안한 만화 뷰어</div>
-          <div class="intro-feat-desc">슬라이드·양면(2컷)·웹툰·전체화면과 라이트·세피아·다크 눈 보호 테마</div>
-        </div>
-        <div class="intro-feat-card">
-          <span class="intro-feat-icon" aria-hidden="true">💡</span>
-          <div class="intro-feat-title">11화 비법 &amp; 암기 카드</div>
-          <div class="intro-feat-desc">1줄 핵심 규칙, O/X 비교 예문 우리말 음성 듣기(TTS), 스와이프 암기 카드</div>
-        </div>
-        <div class="intro-feat-card">
-          <span class="intro-feat-icon" aria-hidden="true">⚡</span>
-          <div class="intro-feat-title">정화 퀴즈 &amp; 받아쓰기</div>
-          <div class="intro-feat-desc">객관식 33문항·마법 연필 받아쓰기 22문항·오늘의 3문제·오답 집중 복습</div>
-        </div>
-        <div class="intro-feat-card">
-          <span class="intro-feat-icon" aria-hidden="true">🏫</span>
-          <div class="intro-feat-title">교실 수업 &amp; 임명장</div>
-          <div class="intro-feat-desc">판서·말풍선 가림막·조명·학급 점수판·A4 학습지·말끝 수호대 임명장</div>
-        </div>
+          <li class="intro-flow-arrow" aria-hidden="true">
+            <svg viewBox="0 0 36 24"><path d="M4 12 H28 M21 6 L29 12 L21 18" fill="none" stroke="var(--primary)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </li>
+
+          <li class="intro-step-pill intro-flow-card">
+            <div class="intro-flow-head">
+              <span class="intro-flow-title-wrap">
+                <span class="intro-step-num">2</span>
+                <span class="intro-flow-title">비법 · 암기 카드</span>
+              </span>
+              <svg class="intro-flow-icon" viewBox="0 0 48 28" aria-hidden="true">
+                <rect x="2" y="2" width="44" height="24" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/>
+                <circle cx="15" cy="14" r="5.5" fill="none" stroke="var(--mint)" stroke-width="2.2"/>
+                <path d="M29 9 L38 19 M38 9 L29 19" stroke="var(--rose)" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="intro-flow-chips">
+              <span class="intro-flow-chip">1줄 비법</span>
+              <span class="intro-flow-chip">🔊 음성 TTS</span>
+              <span class="intro-flow-chip">🃏 뒤집기 카드</span>
+            </div>
+          </li>
+
+          <li class="intro-flow-arrow" aria-hidden="true">
+            <svg viewBox="0 0 36 24"><path d="M4 12 H28 M21 6 L29 12 L21 18" fill="none" stroke="var(--mint)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </li>
+
+          <li class="intro-step-pill intro-flow-card">
+            <div class="intro-flow-head">
+              <span class="intro-flow-title-wrap">
+                <span class="intro-step-num is-mint">3</span>
+                <span class="intro-flow-title">퀴즈 · 임명장</span>
+              </span>
+              <svg class="intro-flow-icon" viewBox="0 0 48 28" aria-hidden="true">
+                <rect x="2" y="2" width="44" height="24" rx="5" fill="var(--mint-soft)" stroke="var(--mint)" stroke-width="1.8"/>
+                <path d="M16 14 L22 20 L33 9" fill="none" stroke="var(--mint)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="intro-flow-chips">
+              <span class="intro-flow-chip">정화 퀴즈</span>
+              <span class="intro-flow-chip">✏️ 받아쓰기</span>
+              <span class="intro-flow-chip">🏅 임명장</span>
+              <span class="intro-flow-chip">🏫 판서·A4</span>
+            </div>
+          </li>
+        </ol>
       </div>
     </div>
 
@@ -11011,17 +11204,17 @@ async function downloadCertificatePng(readCount, clearedEps, todayStr) {
 
   // Kicker & Title
   ctx.fillStyle = "#B45309";
-  ctx.font = "800 20px 'Noto Sans KR', sans-serif";
+  ctx.font = "800 20px 'SUITE', 'Noto Sans KR', sans-serif";
   ctx.fillText("OTA MONSTER KOREAN GUARDIAN", 600, 218);
 
   ctx.fillStyle = "#1E3A8A";
-  ctx.font = "900 58px 'Jua', 'Noto Sans KR', sans-serif";
+  ctx.font = "700 56px 'Maplestory', 'Jua', 'SUITE', 'Noto Sans KR', sans-serif";
   ctx.fillText("말끝 수호대 공식 임명장", 600, 290);
 
   // Recipient Name
   const name = state.studentName.trim() || "우리말 지킴이";
   ctx.fillStyle = "#111827";
-  ctx.font = "900 38px 'Noto Sans KR', sans-serif";
+  ctx.font = "800 38px 'SUITE', 'Noto Sans KR', sans-serif";
   ctx.fillText(`수호대원: ${name}`, 600, 382);
 
   // Divider
@@ -11034,7 +11227,7 @@ async function downloadCertificatePng(readCount, clearedEps, todayStr) {
 
   // Body text
   ctx.fillStyle = "#374151";
-  ctx.font = "600 26px 'Noto Sans KR', sans-serif";
+  ctx.font = "600 26px 'SUITE', 'Noto Sans KR', sans-serif";
   ctx.fillText("위 대원은 「오타 몬스터 우리말 학습만화」를 성실히 읽고", 600, 480);
   ctx.fillText("바른 우리말 맞춤법과 띄어쓰기를 익혀, 오타 몬스터로부터", 600, 524);
   ctx.fillText("우리말을 지키는 말끝 수호대원으로 임명합니다.", 600, 568);
@@ -11053,12 +11246,12 @@ async function downloadCertificatePng(readCount, clearedEps, todayStr) {
   ctx.stroke();
 
   ctx.fillStyle = "#92400E";
-  ctx.font = "800 24px 'Noto Sans KR', sans-serif";
+  ctx.font = "800 24px 'SUITE', 'Noto Sans KR', sans-serif";
   ctx.fillText(`만화 읽음 ${readCount}/${TOTAL_CUTS}컷   ·   몬스터 정화 ${clearedEps}/${EPISODES.length}화`, 600, 651);
 
   // Footer seal text
   ctx.fillStyle = "#6B7280";
-  ctx.font = "700 22px 'Noto Sans KR', sans-serif";
+  ctx.font = "700 22px 'SUITE', 'Noto Sans KR', sans-serif";
   ctx.fillText(`${todayStr} · 말끝 수호대 본부 (말끄미 대장)`, 600, 738);
 
   // Official Red Seal Stamp (말끝 수호대장 印)
@@ -11075,10 +11268,10 @@ async function downloadCertificatePng(readCount, clearedEps, todayStr) {
   ctx.fillStyle = "#DC2626";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = "900 21px 'Jua', 'Noto Sans KR', sans-serif";
+  ctx.font = "700 21px 'Maplestory', 'Jua', 'SUITE', 'Noto Sans KR', sans-serif";
   ctx.fillText("말끝", 0, -25);
   ctx.fillText("수호대장", 0, 1);
-  ctx.font = "900 24px 'Noto Sans KR', serif";
+  ctx.font = "900 24px 'SUITE', 'Noto Sans KR', serif";
   ctx.fillText("印", 0, 29);
   ctx.restore();
 

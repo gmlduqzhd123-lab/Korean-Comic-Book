@@ -2,6 +2,69 @@
    오타 몬스터 우리말 학습만화 뷰어 (100컷) - Design System & Responsive Layout
    ========================================================================== */
 
+@font-face {
+  font-family: "Maplestory";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/MaplestoryOTFBold.woff") format("woff");
+}
+@font-face {
+  font-family: "Maplestory";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/MaplestoryOTFBold.woff") format("woff");
+}
+@font-face {
+  font-family: "SUITE";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/SUITE-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "SUITE";
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/SUITE-Medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "SUITE";
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/SUITE-SemiBold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "SUITE";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/SUITE-Bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "SUITE";
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/SUITE-ExtraBold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "SUITE";
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/SUITE-Heavy.woff2") format("woff2");
+}
+
+html, body {
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
 :root {
   --bg: #FBF7F0;
   --surface: #FFFFFF;
@@ -38,8 +101,8 @@
   --sidebar-w: 304px;
   --header-h: 58px;
   --wt-max-w: 780px;
-  --font-sans: "Noto Sans KR", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, -apple-system, sans-serif;
-  --font-display: "Jua", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+  --font-sans: "SUITE", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, -apple-system, sans-serif;
+  --font-display: "Maplestory", "Jua", "SUITE", "Noto Sans KR", sans-serif;
 }
 
 /* Warm Paper (Sepia) Theme for comfortable long reading */
@@ -5477,19 +5540,50 @@ body.intro-open .immersive-hud {
 .intro-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(30px, 3.3vw, 54px);
-  font-weight: 400;
-  line-height: 1.22;
+  font-size: clamp(30px, 3.2vw, 52px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.26;
   color: var(--ink);
 }
 
-.intro-desc {
-  margin: 0;
-  max-width: none;
-  font-size: clamp(14.5px, 1.25vw, 19px);
-  font-weight: 600;
-  line-height: 1.62;
+.intro-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 1vw, 14px);
+}
+
+.intro-stat-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 15px;
+  padding: clamp(10px, 1.3vh, 16px) clamp(10px, 1vw, 14px);
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.intro-stat-val {
+  font-family: var(--font-display);
+  font-size: clamp(19px, 1.7vw, 27px);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.intro-stat-val.is-primary { color: var(--primary); }
+.intro-stat-val.is-mint { color: var(--mint); }
+.intro-stat-val.is-accent { color: var(--accent); }
+
+.intro-stat-lbl {
+  font-size: clamp(11.5px, 0.9vw, 13.5px);
+  font-weight: 700;
   color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .intro-progress-row {
@@ -5506,14 +5600,14 @@ body.intro-open .immersive-hud {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .intro-cta-primary {
   height: clamp(46px, 5vh, 56px);
   padding: 0 clamp(22px, 2vw, 34px);
   font-size: clamp(15px, 1.2vw, 18px);
-  font-weight: 900;
+  font-weight: 800;
   box-shadow: 0 8px 20px rgba(37, 99, 235, 0.24);
 }
 
@@ -5521,42 +5615,6 @@ body.intro-open .immersive-hud {
   height: clamp(46px, 5vh, 56px);
   padding: 0 clamp(18px, 1.6vw, 26px);
   font-size: clamp(14px, 1.1vw, 16.5px);
-}
-
-.intro-features {
-  flex: 0 0 auto;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(10px, 1.1vw, 16px);
-}
-
-.intro-feat-card {
-  background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: 16px;
-  padding: clamp(14px, 1.8vh, 22px) clamp(15px, 1.4vw, 22px);
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  flex-direction: column;
-  gap: clamp(6px, 0.8vh, 10px);
-}
-
-.intro-feat-icon {
-  font-size: clamp(22px, 1.9vw, 28px);
-  line-height: 1;
-}
-
-.intro-feat-title {
-  font-size: clamp(14px, 1.1vw, 17px);
-  font-weight: 900;
-  color: var(--ink);
-}
-
-.intro-feat-desc {
-  font-size: clamp(12.5px, 0.95vw, 14.5px);
-  font-weight: 600;
-  color: var(--ink-muted);
-  line-height: 1.52;
 }
 
 .intro-footer {
@@ -5600,7 +5658,7 @@ body.intro-open .immersive-hud {
     gap: 22px;
   }
 
-  .intro-features {
+  .intro-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -5637,13 +5695,9 @@ body.intro-open .immersive-hud {
     font-size: 25px;
   }
 
-  .intro-desc {
-    font-size: 13.5px;
-  }
-
-  .intro-features {
+  .intro-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
   }
 
   .intro-cta-row {
@@ -5658,51 +5712,117 @@ body.intro-open .immersive-hud {
 }
 
 /* ==========================================================================
-   Phase 2: 3-Step Intro Guide, Grid Sort/Count, Quiz Hint, 2-Step Reset,
-            Privacy Disclosure, Reduced Motion & 320px Ultra-Narrow Mobile
+   Phase 2: 3-Step Visual Learning Flowchart, Grid Sort/Count, Quiz Hint,
+            2-Step Reset, Privacy Disclosure, Reduced Motion & 320px Mobile
    ========================================================================== */
+.intro-flow-wrap {
+  flex: 0 0 auto;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  padding: clamp(12px, 1.6vh, 18px) clamp(14px, 1.4vw, 20px);
+  box-shadow: var(--shadow-sm);
+}
+
 .intro-steps {
   list-style: none;
   flex: 0 0 auto;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(10px, 1.1vw, 16px);
+  grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr) 30px minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(8px, 0.9vw, 14px);
 }
 
 .intro-step-pill {
   display: flex;
-  align-items: center;
-  gap: 11px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(9px, 1.1vh, 13px);
   min-width: 0;
-  padding: clamp(11px, 1.3vh, 16px) clamp(14px, 1.3vw, 20px);
-  border-radius: 14px;
-  background: var(--surface);
+  padding: clamp(12px, 1.5vh, 18px) clamp(14px, 1.3vw, 18px);
+  border-radius: 15px;
+  background: var(--bg);
   border: 1.5px solid var(--border-strong);
-  box-shadow: var(--shadow-sm);
-  font-size: clamp(12.5px, 1vw, 15px);
+  font-size: clamp(12.5px, 1vw, 14.5px);
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.4;
   color: var(--ink);
 }
 
-.intro-step-pill > span:last-child {
+.intro-flow-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.intro-flow-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   min-width: 0;
+}
+
+.intro-flow-title {
+  font-family: var(--font-display);
+  font-size: clamp(15.5px, 1.25vw, 19.5px);
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.intro-flow-icon {
+  flex: 0 0 auto;
+  width: clamp(44px, 3.6vw, 54px);
+  height: auto;
+}
+
+.intro-flow-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.intro-flow-chip {
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: clamp(11.5px, 0.9vw, 13.5px);
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.intro-flow-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.intro-flow-arrow svg {
+  width: 28px;
+  height: 20px;
 }
 
 .intro-step-num {
   flex: 0 0 auto;
-  width: clamp(24px, 1.9vw, 30px);
-  height: clamp(24px, 1.9vw, 30px);
+  width: clamp(24px, 1.9vw, 28px);
+  height: clamp(24px, 1.9vw, 28px);
   border-radius: 999px;
   background: var(--primary);
   color: #FFFFFF;
-  font-size: clamp(12px, 0.95vw, 14px);
-  font-weight: 900;
+  font-size: clamp(12px, 0.95vw, 13.5px);
+  font-weight: 800;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.intro-step-num.is-mint {
+  background: var(--mint);
 }
 
 @media (max-width: 780px) {
@@ -5711,8 +5831,17 @@ body.intro-open .immersive-hud {
     gap: 8px;
   }
 
+  .intro-flow-wrap {
+    padding: 10px;
+    border-radius: 16px;
+  }
+
+  .intro-flow-arrow {
+    display: none;
+  }
+
   .intro-step-pill {
-    padding: 10px 12px;
+    padding: 11px 12px;
     font-size: 12.5px;
   }
 }
@@ -5957,8 +6086,14 @@ body.intro-open .immersive-hud {
     font-size: 20px;
   }
 
-  .intro-features {
-    grid-template-columns: 1fr;
+  .intro-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .intro-flow-chip {
+    padding: 3px 7px;
+    font-size: 11px;
   }
 
   .modal-overlay {
